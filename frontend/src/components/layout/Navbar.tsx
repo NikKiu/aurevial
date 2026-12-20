@@ -21,7 +21,7 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, loading: authLoading } = useAuth();
   const { tickers } = useWatchlist();
   const [query, setQuery] = useState("");
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -91,13 +91,14 @@ export function Navbar() {
           </Link>
 
           <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 lg:flex">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user))).map((item) => {
               const active = isActive(item.href);
               const showCount = item.href === "/watchlist" && tickers.length > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition xl:px-3 ${
                     active
                       ? "bg-brand-soft text-brand"
@@ -242,13 +243,14 @@ export function Navbar() {
             )}
           </form>
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user))).map((item) => {
               const active = isActive(item.href);
               const showCount = item.href === "/watchlist" && tickers.length > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
                     active

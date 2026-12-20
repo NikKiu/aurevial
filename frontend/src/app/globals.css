@@ -101,7 +101,6 @@ body {
 
 /* Landing page cinematic depth and local SpotlightCard treatment */
 @media (min-width: 1024px) {
-  .mobile-journey { display: none; }
   [data-panorama] { transform-style: preserve-3d; }
   [data-panorama]::before {
     content: ""; position: absolute; inset: 12% 0 auto; height: 85%; pointer-events: none;

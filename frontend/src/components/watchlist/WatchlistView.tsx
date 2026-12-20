@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { fetchStockDetail } from "@/lib/api";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
@@ -25,6 +27,8 @@ import { useWatchlist } from "./WatchlistProvider";
 const STARTER_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE"];
 
 export function WatchlistView() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const {
     tickers,
     loading: listLoading,
@@ -42,6 +46,10 @@ export function WatchlistView() {
   const [refreshToken, setRefreshToken] = useState(0);
 
   const tickersKey = tickers.join(",");
+
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/login");
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     if (listLoading) return;
@@ -93,6 +101,8 @@ export function WatchlistView() {
       setNewTicker("");
     }
   };
+
+  if (authLoading || !user) return <div className="min-h-48" aria-live="polite" />;
 
   return (
     <div className="space-y-6">

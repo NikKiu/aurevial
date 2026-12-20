@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { WatchlistProvider } from "@/components/watchlist/WatchlistProvider";
+import { DataPreloader } from "@/components/layout/DataPreloader";
 import "./globals.css";
 
 const SITE_URL = "https://full-stack-stocks-and-news.vercel.app";
@@ -63,6 +64,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <WatchlistProvider>
+              <DataPreloader />
               <Suspense
                 fallback={
                   <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />

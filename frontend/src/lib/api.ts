@@ -13,6 +13,9 @@ import type {
 export const API_BASE_URL = getSafeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
 
 const REQUEST_TIMEOUT_MS = 55_000;
+const CACHE_TTL_MS = 3 * 60_000;
+const responseCache = new Map<string, { value: unknown; expires: number }>();
+const inFlight = new Map<string, Promise<unknown>>();
 
 export type ApiErrorKind =
   | "not_found"
@@ -36,6 +39,16 @@ export class ApiError extends Error {
 
 async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promise<T> {
   const normalizedPath = `/${path.replace(/^\/+/, "")}`;
+  const cached = responseCache.get(normalizedPath);
+  if (cached && cached.expires > Date.now()) return cached.value as T;
+  const pending = inFlight.get(normalizedPath);
+  if (pending) return pending as Promise<T>;
+  const task = requestJsonUncached<T>(normalizedPath, externalSignal);
+  inFlight.set(normalizedPath, task);
+  try { return await task; } finally { if (inFlight.get(normalizedPath) === task) inFlight.delete(normalizedPath); }
+}
+
+async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
 
@@ -111,7 +124,9 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
       );
     }
 
-    return (await response.json()) as T;
+    const body = (await response.json()) as T;
+    responseCache.set(normalizedPath, { value: body, expires: Date.now() + CACHE_TTL_MS });
+    return body;
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;

@@ -625,7 +625,7 @@ export function HorizontalChartJourney({
       {/* ==================== DESKTOP: HORIZONTAL CHART JOURNEY ==================== */}
       <div
         ref={trackRef}
-        className="hidden h-[460vh] lg:block"
+        className="hidden"
         aria-label="Horizontale Markt-Reise entlang der Kurslinie"
       >
         <div className="sticky top-16 flex h-[calc(100svh-4rem)] w-full flex-col overflow-hidden">
@@ -1116,7 +1116,7 @@ export function HorizontalChartJourney({
       </div>
 
       {/* ==================== MOBILE & TABLET: VERTICAL CHART LINE ==================== */}
-      <div ref={mobileRef} className="mobile-journey relative overflow-x-clip lg:hidden [perspective:900px]">
+      <div ref={mobileRef} className="mobile-journey relative overflow-x-clip [perspective:900px]">
         <div className="sticky top-20 z-30 mx-auto w-fit rounded-full border border-line-strong/80 bg-surface/90 px-4 py-2 font-mono text-xs font-semibold text-ink shadow-lg backdrop-blur-xl" aria-live="polite">
           {STATION_NODES[activeStation]?.shortLabel ?? "00 · Einstieg"}
         </div>
