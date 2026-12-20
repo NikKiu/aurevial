@@ -4,10 +4,19 @@ import { LandingView } from "@/components/landing/LandingView";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "MarketPulse — Moderne Aktien-, Markt- & News-Analyse",
+    absolute: "MarketPulse — Finanzmärkte klar lesen",
   },
   description:
-    "2026 Editorial-Fintech Plattform für Live-Indizes, Tages-Marktreports, Google-News-Stil Finanznachrichten und transparente Aktien-Scores.",
+    "Redaktionelle Finanzplattform für fünf globale Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist.",
+  openGraph: {
+    type: "website",
+    locale: "de_DE",
+    url: "https://full-stack-stocks-and-news.vercel.app",
+    siteName: "MarketPulse",
+    title: "MarketPulse — Finanzmärkte klar lesen",
+    description:
+      "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und geräteübergreifende Watchlist.",
+  },
 };
 
 export default function HomePage() {
