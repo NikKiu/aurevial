@@ -1,0 +1,94 @@
+"use client";
+
+function getScoreColor(score: number): { stroke: string; text: string; bg: string } {
+  if (score >= 75) {
+    return {
+      stroke: "#34d399",
+      text: "text-emerald-400",
+      bg: "bg-emerald-500/10",
+    };
+  }
+  if (score >= 60) {
+    return {
+      stroke: "#2dd4bf",
+      text: "text-teal-300",
+      bg: "bg-teal-500/10",
+    };
+  }
+  if (score >= 40) {
+    return {
+      stroke: "#fbbf24",
+      text: "text-amber-300",
+      bg: "bg-amber-500/10",
+    };
+  }
+  return {
+    stroke: "#f87171",
+    text: "text-rose-400",
+    bg: "bg-rose-500/10",
+  };
+}
+
+export function ScoreBadge({
+  score,
+  size = "md",
+}: {
+  score: number;
+  size?: "sm" | "md" | "lg";
+}) {
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const color = getScoreColor(clamped);
+
+  if (size === "sm") {
+    return (
+      <span
+        className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${color.bg} ${color.text}`}
+      >
+        {clamped}
+      </span>
+    );
+  }
+
+  const radius = size === "lg" ? 26 : 16;
+  const dimension = size === "lg" ? 64 : 40;
+  const strokeWidth = size === "lg" ? 4.5 : 3.2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - clamped / 100);
+
+  return (
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: dimension, height: dimension }}
+      aria-label={`Score ${clamped} von 100`}
+    >
+      <svg className="-rotate-90" width={dimension} height={dimension} viewBox={`0 0 ${dimension} ${dimension}`}>
+        <circle
+          cx={dimension / 2}
+          cy={dimension / 2}
+          r={radius}
+          fill="none"
+          stroke="rgba(148, 163, 184, 0.16)"
+          strokeWidth={strokeWidth}
+        />
+        <circle
+          cx={dimension / 2}
+          cy={dimension / 2}
+          r={radius}
+          fill="none"
+          stroke={color.stroke}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span
+        className={`font-mono font-semibold tabular-nums ${color.text} ${
+          size === "lg" ? "text-lg" : "text-xs"
+        }`}
+      >
+        {clamped}
+      </span>
+    </div>
+  );
+}

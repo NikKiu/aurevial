@@ -1,0 +1,183 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+SignalCategory = Literal["Strong Buy", "Watch", "Hold", "Avoid"]
+SentimentLabel = Literal["positive", "neutral", "negative"]
+ChartRange = Literal["1M", "6M", "1Y"]
+MarketMood = Literal["bullish", "neutral", "bearish"]
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    service: str = "stocks-and-news-api"
+    timestamp: str
+    cache_ttl_seconds: int
+    cache_entries: int
+
+
+class IndexQuote(BaseModel):
+    symbol: str
+    name: str
+    region: str
+    price: float | None = None
+    change: float | None = None
+    change_percent: float | None = None
+    currency: str
+    sparkline: list[float] = Field(default_factory=list)
+
+
+class MoverItem(BaseModel):
+    ticker: str
+    name: str
+    price: float
+    change: float
+    change_percent: float
+    currency: str
+    volume: int | None = None
+    sector: str | None = None
+
+
+class NewsItem(BaseModel):
+    title: str
+    publisher: str
+    link: str
+    published_at: str | None = None
+    related_ticker: str | None = None
+    sentiment_score: float
+    sentiment_label: SentimentLabel
+    matched_keywords: list[str] = Field(default_factory=list)
+
+
+class DailyReportSection(BaseModel):
+    heading: str
+    content: str
+
+
+class DailyMarketReport(BaseModel):
+    headline: str
+    market_mood: MarketMood
+    mood_label: str
+    summary: str
+    highlights: list[str]
+    sections: list[DailyReportSection]
+    generated_at: str
+
+
+class MarketReportResponse(BaseModel):
+    indices: list[IndexQuote]
+    top_gainers: list[MoverItem]
+    top_losers: list[MoverItem]
+    news: list[NewsItem]
+    report: DailyMarketReport
+    updated_at: str
+    warnings: list[str] = Field(default_factory=list)
+
+
+class PricePoint(BaseModel):
+    date: str
+    open: float | None = None
+    high: float | None = None
+    low: float | None = None
+    close: float
+    volume: int | None = None
+    sma_30: float | None = None
+
+
+class AnalystTargets(BaseModel):
+    current_price: float | None = None
+    low: float | None = None
+    mean: float | None = None
+    median: float | None = None
+    high: float | None = None
+    upside_percent: float | None = None
+    analyst_count: int | None = None
+    recommendation_key: str | None = None
+
+
+class RatingDistribution(BaseModel):
+    strong_buy: int = 0
+    buy: int = 0
+    hold: int = 0
+    sell: int = 0
+    strong_sell: int = 0
+    total: int = 0
+
+
+class ScoreComponent(BaseModel):
+    key: Literal["analyst", "sentiment", "momentum"]
+    name: str
+    score: float | None = None
+    base_weight: float
+    effective_weight: float
+    available: bool
+    detail: str
+
+
+class ScoreBreakdown(BaseModel):
+    total_score: int
+    signal: SignalCategory
+    components: list[ScoreComponent]
+    summary_reason: str
+    data_completeness: float
+    redistributed_weights: bool
+
+
+class StockMetrics(BaseModel):
+    market_cap: float | None = None
+    pe_ratio: float | None = None
+    forward_pe: float | None = None
+    fifty_two_week_high: float | None = None
+    fifty_two_week_low: float | None = None
+    volume: int | None = None
+    average_volume: int | None = None
+    return_30d_percent: float | None = None
+    distance_to_sma50_percent: float | None = None
+    distance_to_sma200_percent: float | None = None
+
+
+class StockDetailResponse(BaseModel):
+    ticker: str
+    name: str
+    exchange: str | None = None
+    currency: str
+    sector: str | None = None
+    industry: str | None = None
+    price: float
+    previous_close: float | None = None
+    change: float | None = None
+    change_percent: float | None = None
+    range: ChartRange
+    history: list[PricePoint]
+    metrics: StockMetrics
+    analyst_targets: AnalystTargets
+    rating_distribution: RatingDistribution
+    news: list[NewsItem]
+    score: ScoreBreakdown
+    updated_at: str
+
+
+class RecommendationItem(BaseModel):
+    ticker: str
+    name: str
+    sector: str | None = None
+    currency: str
+    price: float
+    change_percent: float | None = None
+    score: int
+    signal: SignalCategory
+    analyst_upside_percent: float | None = None
+    target_mean: float | None = None
+    sentiment_score: float | None = None
+    momentum_score: float | None = None
+    return_30d_percent: float | None = None
+    reason: str
+    redistributed_weights: bool = False
+
+
+class RecommendationsResponse(BaseModel):
+    items: list[RecommendationItem]
+    total_count: int
+    applied_filter: str | None = None
+    counts_by_signal: dict[str, int]
+    updated_at: str

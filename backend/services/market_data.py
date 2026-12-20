@@ -1,0 +1,964 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+import logging
+import math
+import os
+import re
+import threading
+import time
+from typing import Any
+from urllib.parse import quote
+
+import pandas as pd
+import requests
+import yfinance as yf
+
+from models.schemas import (
+    AnalystTargets,
+    ChartRange,
+    IndexQuote,
+    MarketReportResponse,
+    MoverItem,
+    NewsItem,
+    PricePoint,
+    RatingDistribution,
+    RecommendationItem,
+    RecommendationsResponse,
+    SignalCategory,
+    StockDetailResponse,
+    StockMetrics,
+)
+from services.analyzer import calculate_stock_score, enrich_news_with_sentiment
+from services.cache import market_cache
+from services.report_generator import generate_daily_report
+
+logger = logging.getLogger(__name__)
+
+# Configure writable tz cache for read-only container filesystems (e.g. Hugging Face Spaces).
+_YF_CACHE_DIR = os.getenv("YFINANCE_CACHE_DIR", "/tmp/yfinance_cache")
+_YF_INIT_LOCK = threading.Lock()
+try:
+    os.makedirs(_YF_CACHE_DIR, exist_ok=True)
+    if hasattr(yf, "set_tz_cache_location"):
+        yf.set_tz_cache_location(_YF_CACHE_DIR)
+except Exception as exc:
+    logger.warning("Konnte yfinance Cache-Verzeichnis nicht setzen: %s", exc)
+
+try:
+    if hasattr(yf, "config") and hasattr(yf.config, "network"):
+        yf.config.network.retries = 2
+except Exception as exc:
+    logger.debug("Konnte yfinance Retry-Konfiguration nicht setzen: %s", exc)
+
+_TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,15}$")
+
+
+def _fetch_chart_fallback(symbol: str, period: str, interval: str = "1d") -> pd.DataFrame:
+    """Fallback directly to Yahoo Finance v8 chart JSON via requests when curl_cffi times out."""
+    url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}"
+        f"?range={quote(period, safe='')}&interval={quote(interval, safe='')}"
+    )
+    try:
+        resp = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=15,
+        )
+        if resp.status_code == 404:
+            return pd.DataFrame()
+        resp.raise_for_status()
+        payload = resp.json()
+        chart = payload.get("chart") or {}
+        if chart.get("error"):
+            return pd.DataFrame()
+        results = chart.get("result") or []
+        if not results:
+            return pd.DataFrame()
+
+        first = results[0] or {}
+        timestamps = first.get("timestamp") or []
+        quote_list = ((first.get("indicators") or {}).get("quote")) or []
+        if not timestamps or not quote_list:
+            return pd.DataFrame()
+
+        quotes = quote_list[0] or {}
+        index = pd.to_datetime(timestamps, unit="s", utc=True)
+        df = pd.DataFrame(
+            {
+                "Open": quotes.get("open"),
+                "High": quotes.get("high"),
+                "Low": quotes.get("low"),
+                "Close": quotes.get("close"),
+                "Volume": quotes.get("volume"),
+            },
+            index=index,
+        )
+        return df.dropna(subset=["Close"])
+    except Exception as exc:
+        logger.debug("Chart-Fallback für %s fehlgeschlagen: %s", symbol, exc)
+        return pd.DataFrame()
+
+
+def _history_with_retry(
+    ticker_obj: Any,
+    symbol: str,
+    period: str,
+    interval: str = "1d",
+    retries: int = 1,
+) -> pd.DataFrame:
+    """Fetch history with timeout=25, short retry, and direct requests chart fallback."""
+    last_exc: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            df = ticker_obj.history(
+                period=period,
+                interval=interval,
+                auto_adjust=False,
+                timeout=25,
+            )
+            if df is not None and not df.empty:
+                return df
+            if attempt < retries:
+                time.sleep(0.4)
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(0.5)
+
+    fallback_df = _fetch_chart_fallback(symbol=symbol, period=period, interval=interval)
+    if not fallback_df.empty:
+        logger.info("Chart-Fallback erfolgreich für %s (%s)", symbol, period)
+        return fallback_df
+
+    if last_exc is not None:
+        raise last_exc
+    return pd.DataFrame()
+
+
+class InvalidTickerError(ValueError):
+    """Raised when a ticker symbol fails syntax validation."""
+
+
+class TickerNotFoundError(LookupError):
+    """Raised when no quote or historical data exists for a ticker."""
+
+
+class UpstreamDataError(RuntimeError):
+    """Raised when Yahoo Finance cannot be reached and no cached data exists."""
+
+
+INDICES: tuple[dict[str, str], ...] = (
+    {"symbol": "^GDAXI", "name": "DAX", "region": "DE", "currency": "EUR"},
+    {"symbol": "^GSPC", "name": "S&P 500", "region": "US", "currency": "USD"},
+    {"symbol": "^IXIC", "name": "NASDAQ Composite", "region": "US", "currency": "USD"},
+    {"symbol": "^DJI", "name": "Dow Jones", "region": "US", "currency": "USD"},
+    {"symbol": "^STOXX50E", "name": "EURO STOXX 50", "region": "EU", "currency": "EUR"},
+)
+
+DEFAULT_WATCHLIST: dict[str, dict[str, str]] = {
+    "AAPL": {"name": "Apple Inc.", "sector": "Technology", "currency": "USD"},
+    "MSFT": {"name": "Microsoft Corp.", "sector": "Technology", "currency": "USD"},
+    "NVDA": {"name": "NVIDIA Corp.", "sector": "Semiconductors", "currency": "USD"},
+    "AMZN": {"name": "Amazon.com Inc.", "sector": "Consumer Cyclical", "currency": "USD"},
+    "GOOGL": {"name": "Alphabet Inc.", "sector": "Communication", "currency": "USD"},
+    "META": {"name": "Meta Platforms Inc.", "sector": "Communication", "currency": "USD"},
+    "TSLA": {"name": "Tesla Inc.", "sector": "Automotive", "currency": "USD"},
+    "LLY": {"name": "Eli Lilly and Co.", "sector": "Healthcare", "currency": "USD"},
+    "SAP.DE": {"name": "SAP SE", "sector": "Technology", "currency": "EUR"},
+    "SIE.DE": {"name": "Siemens AG", "sector": "Industrials", "currency": "EUR"},
+    "ALV.DE": {"name": "Allianz SE", "sector": "Financial Services", "currency": "EUR"},
+    "DTE.DE": {"name": "Deutsche Telekom AG", "sector": "Communication", "currency": "EUR"},
+    "IFX.DE": {"name": "Infineon Technologies AG", "sector": "Semiconductors", "currency": "EUR"},
+    "RHM.DE": {"name": "Rheinmetall AG", "sector": "Defense & Industrials", "currency": "EUR"},
+}
+
+MARKET_NEWS_PROXIES: tuple[str, ...] = ("^GSPC", "^GDAXI", "^IXIC", "AAPL", "NVDA", "SAP.DE")
+
+_SIGNAL_LOOKUP: dict[str, SignalCategory] = {
+    "strong buy": "Strong Buy",
+    "strong_buy": "Strong Buy",
+    "strong-buy": "Strong Buy",
+    "watch": "Watch",
+    "hold": "Hold",
+    "avoid": "Avoid",
+}
+
+
+def _safe_float(value: Any, decimals: int | None = None) -> float | None:
+    if value is None:
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(num) or math.isinf(num):
+        return None
+    return round(num, decimals) if decimals is not None else num
+
+
+def _safe_int(value: Any) -> int | None:
+    num = _safe_float(value)
+    if num is None:
+        return None
+    return int(round(num))
+
+
+def validate_ticker(raw_ticker: str) -> str:
+    cleaned = (raw_ticker or "").strip().upper()
+    if not cleaned or not _TICKER_RE.match(cleaned):
+        raise InvalidTickerError(
+            f"Ungültiges Ticker-Symbol: '{raw_ticker}'. Erlaubt sind Buchstaben, Ziffern sowie '.', '-', '^', '='."
+        )
+    return cleaned
+
+
+def normalize_signal_filter(signal: str | None) -> SignalCategory | None:
+    if signal is None or not signal.strip():
+        return None
+    key = signal.strip().lower()
+    if key in ("all", "alle"):
+        return None
+    normalized = _SIGNAL_LOOKUP.get(key)
+    if normalized is None:
+        raise ValueError(
+            f"Ungültiger Signal-Filter: '{signal}'. Erlaubt sind: Strong Buy, Watch, Hold, Avoid."
+        )
+    return normalized
+
+
+def _parse_iso_timestamp(raw_ts: Any) -> str | None:
+    if raw_ts is None:
+        return None
+    if isinstance(raw_ts, (int, float)) and not math.isnan(float(raw_ts)):
+        try:
+            return datetime.fromtimestamp(float(raw_ts), tz=timezone.utc).isoformat()
+        except (OSError, OverflowError, ValueError):
+            return None
+    if isinstance(raw_ts, str):
+        stripped = raw_ts.strip()
+        if not stripped:
+            return None
+        try:
+            normalized = stripped.replace("Z", "+00:00")
+            parsed = datetime.fromisoformat(normalized)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc).isoformat()
+        except ValueError:
+            return stripped
+    return None
+
+
+def parse_news_items(raw_news: Any, related_ticker: str | None = None) -> list[dict[str, Any]]:
+    """Parse both yfinance >=0.2.52/1.x nested `content` schema and legacy flat schema."""
+    if not isinstance(raw_news, list):
+        return []
+
+    parsed: list[dict[str, Any]] = []
+    for entry in raw_news:
+        if not isinstance(entry, dict):
+            continue
+
+        content = entry.get("content")
+        if isinstance(content, dict):
+            title = str(content.get("title") or "").strip()
+            provider = content.get("provider")
+            publisher = (
+                str(provider.get("displayName") or "").strip()
+                if isinstance(provider, dict)
+                else str(provider or "").strip()
+            )
+            canonical = content.get("canonicalUrl")
+            click_through = content.get("clickThroughUrl")
+            link = ""
+            if isinstance(canonical, dict) and canonical.get("url"):
+                link = str(canonical["url"]).strip()
+            elif isinstance(click_through, dict) and click_through.get("url"):
+                link = str(click_through["url"]).strip()
+            elif content.get("url"):
+                link = str(content["url"]).strip()
+            published_at = _parse_iso_timestamp(
+                content.get("pubDate") or content.get("displayTime")
+            )
+        else:
+            title = str(entry.get("title") or "").strip()
+            publisher = str(entry.get("publisher") or "").strip()
+            link = str(entry.get("link") or "").strip()
+            published_at = _parse_iso_timestamp(entry.get("providerPublishTime"))
+
+        if not title:
+            continue
+
+        parsed.append(
+            {
+                "title": title,
+                "publisher": publisher or "Yahoo Finance",
+                "link": link,
+                "published_at": published_at,
+                "related_ticker": related_ticker,
+            }
+        )
+    return parsed
+
+
+def _dedupe_and_sort_news(items: list[NewsItem], limit: int = 14) -> list[NewsItem]:
+    seen_titles: set[str] = set()
+    seen_links: set[str] = set()
+    deduped: list[NewsItem] = []
+
+    def sort_key(item: NewsItem) -> str:
+        return item.published_at or ""
+
+    for item in sorted(items, key=sort_key, reverse=True):
+        norm_title = re.sub(r"\s+", " ", item.title.lower()).strip()
+        norm_link = item.link.strip().lower()
+        if norm_title in seen_titles:
+            continue
+        if norm_link and norm_link in seen_links:
+            continue
+        seen_titles.add(norm_title)
+        if norm_link:
+            seen_links.add(norm_link)
+        deduped.append(item)
+        if len(deduped) >= limit:
+            break
+
+    return deduped
+
+
+def _extract_rating_distribution(ticker_obj: Any) -> RatingDistribution:
+    for attr in ("recommendations_summary", "recommendations"):
+        try:
+            df = getattr(ticker_obj, attr, None)
+        except Exception:
+            continue
+        if df is None or not isinstance(df, pd.DataFrame) or df.empty:
+            continue
+
+        try:
+            row: pd.Series
+            if "period" in df.columns:
+                matches = df[df["period"].astype(str).str.lower() == "0m"]
+                row = matches.iloc[0] if not matches.empty else df.iloc[0]
+            else:
+                row = df.iloc[0]
+
+            strong_buy = _safe_int(row.get("strongBuy")) or 0
+            buy = _safe_int(row.get("buy")) or 0
+            hold = _safe_int(row.get("hold")) or 0
+            sell = _safe_int(row.get("sell")) or 0
+            strong_sell = _safe_int(row.get("strongSell")) or 0
+            total = strong_buy + buy + hold + sell + strong_sell
+            if total > 0:
+                return RatingDistribution(
+                    strong_buy=strong_buy,
+                    buy=buy,
+                    hold=hold,
+                    sell=sell,
+                    strong_sell=strong_sell,
+                    total=total,
+                )
+        except Exception as exc:
+            logger.debug("Konnte %s nicht auslesen: %s", attr, exc)
+
+    return RatingDistribution()
+
+
+def _extract_analyst_targets(
+    ticker_obj: Any,
+    info: dict[str, Any],
+    current_price: float | None,
+) -> AnalystTargets:
+    raw_targets: dict[str, Any] = {}
+    try:
+        targets_attr = ticker_obj.analyst_price_targets
+        if isinstance(targets_attr, dict):
+            raw_targets = targets_attr
+        elif hasattr(targets_attr, "to_dict"):
+            raw_targets = targets_attr.to_dict()
+    except Exception as exc:
+        logger.debug("analyst_price_targets nicht verfügbar: %s", exc)
+
+    low = _safe_float(raw_targets.get("low") or info.get("targetLowPrice"), 2)
+    mean = _safe_float(raw_targets.get("mean") or info.get("targetMeanPrice"), 2)
+    median = _safe_float(raw_targets.get("median") or info.get("targetMedianPrice"), 2)
+    high = _safe_float(raw_targets.get("high") or info.get("targetHighPrice"), 2)
+    analyst_count = _safe_int(info.get("numberOfAnalystOpinions"))
+    recommendation_key = info.get("recommendationKey")
+    rec_key_str = str(recommendation_key).strip() if recommendation_key else None
+
+    upside_percent: float | None = None
+    if current_price is not None and current_price > 0 and mean is not None and mean > 0:
+        upside_percent = round(((mean - current_price) / current_price) * 100.0, 2)
+
+    return AnalystTargets(
+        current_price=_safe_float(current_price, 2),
+        low=low,
+        mean=mean,
+        median=median,
+        high=high,
+        upside_percent=upside_percent,
+        analyst_count=analyst_count,
+        recommendation_key=rec_key_str,
+    )
+
+
+def _fetch_stock_core(ticker: str) -> dict[str, Any]:
+    """Fetch and normalize full 1Y stock snapshot, cached under stock_core:{ticker}."""
+    cache_key = f"stock_core:{ticker}"
+    cached = market_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        ticker_obj = yf.Ticker(ticker)
+        hist = _history_with_retry(ticker_obj, ticker, period="1y", interval="1d", retries=1)
+
+        info: dict[str, Any] = {}
+        try:
+            raw_info = ticker_obj.info
+            if isinstance(raw_info, dict):
+                info = raw_info
+        except Exception as exc:
+            logger.debug("info für %s fehlgeschlagen: %s", ticker, exc)
+
+        fallback_market_cap = _safe_float(info.get("marketCap"))
+
+        if hist is None or hist.empty:
+            fallback_price = _safe_float(
+                info.get("currentPrice") or info.get("regularMarketPrice")
+            )
+            if fallback_price is None or fallback_price <= 0:
+                raise TickerNotFoundError(
+                    f"Für das Symbol '{ticker}' wurden keine Kursdaten gefunden."
+                )
+            close_series = pd.Series(dtype=float)
+            history_points: list[PricePoint] = []
+            last_close = fallback_price
+            previous_close = _safe_float(
+                info.get("previousClose") or info.get("regularMarketPreviousClose"),
+                2,
+            )
+            latest_volume = _safe_int(info.get("volume") or info.get("regularMarketVolume"))
+        else:
+            hist = hist.dropna(subset=["Close"]).copy()
+            if hist.empty:
+                raise TickerNotFoundError(
+                    f"Für das Symbol '{ticker}' wurden keine gültigen Schlusskurse gefunden."
+                )
+            close_series = hist["Close"].astype(float)
+            sma_30_series = close_series.rolling(window=30, min_periods=10).mean()
+
+            history_points = []
+            for idx, row in hist.iterrows():
+                close_val = _safe_float(row.get("Close"), 2)
+                if close_val is None:
+                    continue
+                date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
+                sma_val = _safe_float(sma_30_series.loc[idx], 2) if idx in sma_30_series.index else None
+                history_points.append(
+                    PricePoint(
+                        date=date_str,
+                        open=_safe_float(row.get("Open"), 2),
+                        high=_safe_float(row.get("High"), 2),
+                        low=_safe_float(row.get("Low"), 2),
+                        close=close_val,
+                        volume=_safe_int(row.get("Volume")),
+                        sma_30=sma_val,
+                    )
+                )
+
+            last_close = history_points[-1].close
+            previous_close = (
+                history_points[-2].close
+                if len(history_points) >= 2
+                else _safe_float(
+                    info.get("previousClose") or info.get("regularMarketPreviousClose"),
+                    2,
+                )
+            )
+            latest_volume = history_points[-1].volume or _safe_int(
+                info.get("volume") or info.get("regularMarketVolume")
+            )
+
+        current_price = (
+            _safe_float(info.get("currentPrice") or info.get("regularMarketPrice"), 2)
+            or round(last_close, 2)
+        )
+        # Prefer historical previous close if info lacks it.
+        if previous_close is None:
+            previous_close = _safe_float(info.get("previousClose"), 2)
+
+        change: float | None = None
+        change_percent: float | None = None
+        if previous_close is not None and previous_close > 0:
+            change = round(current_price - previous_close, 2)
+            change_percent = round((change / previous_close) * 100.0, 2)
+
+        # Momentum metrics derived from the full 1Y close series.
+        return_30d_percent: float | None = None
+        distance_to_sma30_percent: float | None = None
+        distance_to_sma50_percent: float | None = None
+        distance_to_sma200_percent: float | None = None
+        if len(close_series) >= 2:
+            latest_hist_close = float(close_series.iloc[-1])
+            if len(close_series) >= 22:
+                base_30d = float(close_series.iloc[-22])
+                if base_30d > 0:
+                    return_30d_percent = round(((latest_hist_close - base_30d) / base_30d) * 100.0, 2)
+            elif len(close_series) >= 10:
+                base_start = float(close_series.iloc[0])
+                if base_start > 0:
+                    return_30d_percent = round(((latest_hist_close - base_start) / base_start) * 100.0, 2)
+
+            if len(close_series) >= 30:
+                sma30 = float(close_series.rolling(window=30).mean().iloc[-1])
+                if sma30 > 0:
+                    distance_to_sma30_percent = round(((latest_hist_close - sma30) / sma30) * 100.0, 2)
+            if len(close_series) >= 50:
+                sma50 = float(close_series.rolling(window=50).mean().iloc[-1])
+                if sma50 > 0:
+                    distance_to_sma50_percent = round(((latest_hist_close - sma50) / sma50) * 100.0, 2)
+            if len(close_series) >= 200:
+                sma200 = float(close_series.rolling(window=200).mean().iloc[-1])
+                if sma200 > 0:
+                    distance_to_sma200_percent = round(((latest_hist_close - sma200) / sma200) * 100.0, 2)
+
+        raw_news: Any = []
+        try:
+            raw_news = ticker_obj.news or []
+        except Exception as exc:
+            logger.debug("news für %s fehlgeschlagen: %s", ticker, exc)
+
+        parsed_news = parse_news_items(raw_news, related_ticker=ticker)
+        news_items = _dedupe_and_sort_news(enrich_news_with_sentiment(parsed_news), limit=12)
+
+        analyst_targets = _extract_analyst_targets(ticker_obj, info, current_price)
+        rating_distribution = _extract_rating_distribution(ticker_obj)
+        score = calculate_stock_score(
+            analyst_targets=analyst_targets,
+            rating_distribution=rating_distribution,
+            news=news_items,
+            return_30d_percent=return_30d_percent,
+            distance_to_sma50_percent=distance_to_sma50_percent,
+            distance_to_sma30_percent=distance_to_sma30_percent,
+            current_price=current_price,
+        )
+
+        watchlist_meta = DEFAULT_WATCHLIST.get(ticker, {})
+        name = str(
+            info.get("shortName")
+            or info.get("longName")
+            or watchlist_meta.get("name")
+            or ticker
+        ).strip()
+        currency = str(
+            info.get("currency")
+            or watchlist_meta.get("currency")
+            or ("EUR" if ticker.endswith(".DE") else "USD")
+        ).upper()
+        sector = info.get("sector") or watchlist_meta.get("sector")
+        industry = info.get("industry")
+        exchange = info.get("exchange") or info.get("fullExchangeName")
+
+        fifty_two_high = _safe_float(info.get("fiftyTwoWeekHigh"), 2)
+        fifty_two_low = _safe_float(info.get("fiftyTwoWeekLow"), 2)
+        if not close_series.empty:
+            if fifty_two_high is None:
+                fifty_two_high = _safe_float(close_series.max(), 2)
+            if fifty_two_low is None:
+                fifty_two_low = _safe_float(close_series.min(), 2)
+
+        metrics = StockMetrics(
+            market_cap=fallback_market_cap,
+            pe_ratio=_safe_float(info.get("trailingPE"), 2),
+            forward_pe=_safe_float(info.get("forwardPE"), 2),
+            fifty_two_week_high=fifty_two_high,
+            fifty_two_week_low=fifty_two_low,
+            volume=latest_volume,
+            average_volume=_safe_int(info.get("averageVolume")),
+            return_30d_percent=return_30d_percent,
+            distance_to_sma50_percent=distance_to_sma50_percent,
+            distance_to_sma200_percent=distance_to_sma200_percent,
+        )
+
+        core_payload: dict[str, Any] = {
+            "ticker": ticker,
+            "name": name,
+            "exchange": exchange,
+            "currency": currency,
+            "sector": sector,
+            "industry": industry,
+            "price": round(current_price, 2),
+            "previous_close": previous_close,
+            "change": change,
+            "change_percent": change_percent,
+            "history_1y": history_points,
+            "metrics": metrics,
+            "analyst_targets": analyst_targets,
+            "rating_distribution": rating_distribution,
+            "news": news_items,
+            "score": score,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        # Cache full TTL when history is present; short TTL if history was temporarily empty.
+        market_cache.set(cache_key, core_payload, ttl=None if history_points else 30)
+        return core_payload
+
+    except (TickerNotFoundError, InvalidTickerError):
+        raise
+    except Exception as exc:
+        stale = market_cache.get_stale(cache_key)
+        if stale is not None:
+            logger.warning("Nutze abgelaufenen Cache für %s nach Upstream-Fehler: %s", ticker, exc)
+            return stale
+        logger.exception("Fehler beim Abrufen von %s", ticker)
+        raise UpstreamDataError(
+            f"Marktdaten für '{ticker}' konnten vorübergehend nicht abgerufen werden."
+        ) from exc
+
+
+def _slice_history(history_1y: list[PricePoint], chart_range: ChartRange) -> list[PricePoint]:
+    if chart_range == "1Y" or len(history_1y) <= 22:
+        return history_1y
+
+    days_back = 31 if chart_range == "1M" else 183
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days_back)).strftime("%Y-%m-%d")
+    sliced = [pt for pt in history_1y if pt.date >= cutoff]
+    if len(sliced) >= 2:
+        return sliced
+
+    fallback_len = 22 if chart_range == "1M" else 126
+    return history_1y[-fallback_len:]
+
+
+def get_stock_detail(raw_ticker: str, chart_range: ChartRange = "6M") -> StockDetailResponse:
+    ticker = validate_ticker(raw_ticker)
+    core = _fetch_stock_core(ticker)
+    return StockDetailResponse(
+        ticker=core["ticker"],
+        name=core["name"],
+        exchange=core["exchange"],
+        currency=core["currency"],
+        sector=core["sector"],
+        industry=core["industry"],
+        price=core["price"],
+        previous_close=core["previous_close"],
+        change=core["change"],
+        change_percent=core["change_percent"],
+        range=chart_range,
+        history=_slice_history(core["history_1y"], chart_range),
+        metrics=core["metrics"],
+        analyst_targets=core["analyst_targets"],
+        rating_distribution=core["rating_distribution"],
+        news=core["news"],
+        score=core["score"],
+        updated_at=core["updated_at"],
+    )
+
+
+def _fetch_single_index(cfg: dict[str, str]) -> IndexQuote:
+    symbol = cfg["symbol"]
+    try:
+        with _YF_INIT_LOCK:
+            hist = _history_with_retry(yf.Ticker(symbol), symbol, period="1mo", interval="1d", retries=1)
+        if hist is None or hist.empty:
+            return IndexQuote(
+                symbol=symbol,
+                name=cfg["name"],
+                region=cfg["region"],
+                currency=cfg["currency"],
+            )
+        closes = hist["Close"].dropna().astype(float)
+        if closes.empty:
+            return IndexQuote(
+                symbol=symbol,
+                name=cfg["name"],
+                region=cfg["region"],
+                currency=cfg["currency"],
+            )
+        latest = float(closes.iloc[-1])
+        prev = float(closes.iloc[-2]) if len(closes) >= 2 else latest
+        change = latest - prev
+        change_pct = (change / prev * 100.0) if prev > 0 else 0.0
+        sparkline = [round(float(val), 2) for val in closes.tail(15).tolist()]
+        return IndexQuote(
+            symbol=symbol,
+            name=cfg["name"],
+            region=cfg["region"],
+            price=round(latest, 2),
+            change=round(change, 2),
+            change_percent=round(change_pct, 2),
+            currency=cfg["currency"],
+            sparkline=sparkline,
+        )
+    except Exception as exc:
+        logger.warning("Index %s konnte nicht geladen werden: %s", symbol, exc)
+        return IndexQuote(
+            symbol=symbol,
+            name=cfg["name"],
+            region=cfg["region"],
+            currency=cfg["currency"],
+        )
+
+
+def _extract_ticker_df(batch_df: pd.DataFrame, ticker: str, total_tickers: int) -> pd.DataFrame | None:
+    if batch_df is None or batch_df.empty:
+        return None
+    if isinstance(batch_df.columns, pd.MultiIndex):
+        lvl0 = set(batch_df.columns.get_level_values(0))
+        lvl1 = set(batch_df.columns.get_level_values(1))
+        if ticker in lvl0:
+            return batch_df[ticker]
+        if ticker in lvl1:
+            return batch_df.xs(ticker, axis=1, level=1)
+        return None
+    if total_tickers == 1:
+        return batch_df
+    return None
+
+
+def _fetch_watchlist_movers() -> tuple[list[MoverItem], list[MoverItem]]:
+    symbols = list(DEFAULT_WATCHLIST.keys())
+    try:
+        batch_df = yf.download(
+            tickers=symbols,
+            period="5d",
+            interval="1d",
+            group_by="ticker",
+            threads=False,
+            progress=False,
+            auto_adjust=False,
+            timeout=25,
+        )
+    except Exception as exc:
+        logger.warning("Batch-Download für Top Mover fehlgeschlagen: %s", exc)
+        return [], []
+
+    movers: list[MoverItem] = []
+    for symbol in symbols:
+        sub_df = _extract_ticker_df(batch_df, symbol, len(symbols))
+        if sub_df is None or sub_df.empty or "Close" not in sub_df.columns:
+            continue
+        clean = sub_df.dropna(subset=["Close"])
+        if len(clean) < 2:
+            continue
+        last_close = _safe_float(clean["Close"].iloc[-1])
+        prev_close = _safe_float(clean["Close"].iloc[-2])
+        if last_close is None or prev_close is None or prev_close <= 0:
+            continue
+        change = last_close - prev_close
+        change_pct = (change / prev_close) * 100.0
+        vol = _safe_int(clean["Volume"].iloc[-1]) if "Volume" in clean.columns else None
+        meta = DEFAULT_WATCHLIST[symbol]
+        movers.append(
+            MoverItem(
+                ticker=symbol,
+                name=meta["name"],
+                price=round(last_close, 2),
+                change=round(change, 2),
+                change_percent=round(change_pct, 2),
+                currency=meta["currency"],
+                volume=vol,
+                sector=meta["sector"],
+            )
+        )
+
+    if not movers:
+        return [], []
+
+    sorted_desc = sorted(movers, key=lambda m: m.change_percent, reverse=True)
+    gainers_pool = [m for m in sorted_desc if m.change_percent >= 0]
+    gainers = gainers_pool[:5] if gainers_pool else sorted_desc[:3]
+    gainer_tickers = {m.ticker for m in gainers}
+
+    sorted_asc = sorted(movers, key=lambda m: m.change_percent)
+    losers = [m for m in sorted_asc if m.ticker not in gainer_tickers][:5]
+    return gainers, losers
+
+
+def _fetch_proxy_news(symbol: str) -> list[dict[str, Any]]:
+    try:
+        raw = yf.Ticker(symbol).news or []
+        return parse_news_items(raw, related_ticker=None if symbol.startswith("^") else symbol)
+    except Exception as exc:
+        logger.debug("Markt-News für %s fehlgeschlagen: %s", symbol, exc)
+        return []
+
+
+def get_market_report() -> MarketReportResponse:
+    cache_key = "market_report"
+    cached = market_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    warnings: list[str] = []
+    try:
+        index_results: dict[str, IndexQuote] = {}
+        raw_news_collected: list[dict[str, Any]] = []
+
+        # Fetch indices first (warms tz cache safely without SQLite contention).
+        for cfg in INDICES:
+            index_results[cfg["symbol"]] = _fetch_single_index(cfg)
+
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            news_futures = {
+                executor.submit(_fetch_proxy_news, sym): sym for sym in MARKET_NEWS_PROXIES
+            }
+            movers_future = executor.submit(_fetch_watchlist_movers)
+
+            for future in as_completed(news_futures):
+                try:
+                    raw_news_collected.extend(future.result())
+                except Exception as exc:
+                    logger.debug("News-Future fehlgeschlagen: %s", exc)
+
+            top_gainers, top_losers = movers_future.result()
+
+        indices = [
+            index_results.get(
+                cfg["symbol"],
+                IndexQuote(
+                    symbol=cfg["symbol"],
+                    name=cfg["name"],
+                    region=cfg["region"],
+                    currency=cfg["currency"],
+                ),
+            )
+            for cfg in INDICES
+        ]
+
+        if all(idx.price is None for idx in indices):
+            warnings.append("Leitindizes konnten aktuell nicht abgerufen werden.")
+        if not top_gainers and not top_losers:
+            warnings.append("Watchlist-Bewegungen stehen vorübergehend nicht zur Verfügung.")
+
+        news_items = _dedupe_and_sort_news(enrich_news_with_sentiment(raw_news_collected), limit=14)
+        if not news_items:
+            warnings.append("Aktuelle Markt-Schlagzeilen konnten nicht geladen werden.")
+
+        if all(idx.price is None for idx in indices) and not top_gainers and not news_items:
+            stale = market_cache.get_stale(cache_key)
+            if stale is not None:
+                return stale
+            raise UpstreamDataError("Der Marktdaten-Anbieter liefert aktuell keine Daten.")
+
+        report = generate_daily_report(
+            indices=indices,
+            top_gainers=top_gainers,
+            top_losers=top_losers,
+            news=news_items,
+        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        response = MarketReportResponse(
+            indices=indices,
+            top_gainers=top_gainers,
+            top_losers=top_losers,
+            news=news_items,
+            report=report,
+            updated_at=now_iso,
+            warnings=warnings,
+        )
+        market_cache.set(cache_key, response)
+        return response
+
+    except UpstreamDataError:
+        raise
+    except Exception as exc:
+        stale = market_cache.get_stale(cache_key)
+        if stale is not None:
+            logger.warning("Nutze abgelaufenen Markt-Report nach Fehler: %s", exc)
+            return stale
+        logger.exception("Fehler beim Erstellen des Markt-Reports")
+        raise UpstreamDataError("Markt-Report konnte vorübergehend nicht erstellt werden.") from exc
+
+
+def _build_all_recommendations() -> tuple[list[RecommendationItem], str]:
+    cache_key = "recommendations_all"
+    cached = market_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    tickers = list(DEFAULT_WATCHLIST.keys())
+    items: list[RecommendationItem] = []
+
+    def analyze_one(symbol: str) -> RecommendationItem | None:
+        try:
+            detail = get_stock_detail(symbol, chart_range="6M")
+        except Exception as exc:
+            logger.warning("Watchlist-Analyse für %s übersprungen: %s", symbol, exc)
+            return None
+
+        comp_map = {comp.key: comp.score for comp in detail.score.components}
+        return RecommendationItem(
+            ticker=detail.ticker,
+            name=detail.name,
+            sector=detail.sector,
+            currency=detail.currency,
+            price=detail.price,
+            change_percent=detail.change_percent,
+            score=detail.score.total_score,
+            signal=detail.score.signal,
+            analyst_upside_percent=detail.analyst_targets.upside_percent,
+            target_mean=detail.analyst_targets.mean,
+            sentiment_score=comp_map.get("sentiment"),
+            momentum_score=comp_map.get("momentum"),
+            return_30d_percent=detail.metrics.return_30d_percent,
+            reason=detail.score.summary_reason,
+            redistributed_weights=detail.score.redistributed_weights,
+        )
+
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        futures = [executor.submit(analyze_one, symbol) for symbol in tickers]
+        for future in as_completed(futures):
+            result = future.result()
+            if result is not None:
+                items.append(result)
+
+    if not items:
+        stale = market_cache.get_stale(cache_key)
+        if stale is not None:
+            return stale
+        raise UpstreamDataError("Die Watchlist-Empfehlungen konnten vorübergehend nicht berechnet werden.")
+
+    items.sort(
+        key=lambda item: (
+            item.score,
+            item.analyst_upside_percent if item.analyst_upside_percent is not None else -9999.0,
+            item.ticker,
+        ),
+        reverse=True,
+    )
+    updated_at = datetime.now(timezone.utc).isoformat()
+    payload = (items, updated_at)
+    market_cache.set(cache_key, payload)
+    return payload
+
+
+def get_recommendations(signal_filter: str | None = None) -> RecommendationsResponse:
+    normalized_filter = normalize_signal_filter(signal_filter)
+    all_items, updated_at = _build_all_recommendations()
+
+    counts: dict[str, int] = {
+        "Strong Buy": 0,
+        "Watch": 0,
+        "Hold": 0,
+        "Avoid": 0,
+    }
+    for item in all_items:
+        counts[item.signal] = counts.get(item.signal, 0) + 1
+
+    filtered = (
+        [item for item in all_items if item.signal == normalized_filter]
+        if normalized_filter is not None
+        else all_items
+    )
+
+    return RecommendationsResponse(
+        items=filtered,
+        total_count=len(all_items),
+        applied_filter=normalized_filter,
+        counts_by_signal=counts,
+        updated_at=updated_at,
+    )

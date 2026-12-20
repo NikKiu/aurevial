@@ -1,0 +1,179 @@
+export type SignalCategory = "Strong Buy" | "Watch" | "Hold" | "Avoid";
+export type SentimentLabel = "positive" | "neutral" | "negative";
+export type ChartRange = "1M" | "6M" | "1Y";
+export type MarketMood = "bullish" | "neutral" | "bearish";
+
+export interface HealthResponse {
+  status: "ok";
+  service: string;
+  timestamp: string;
+  cache_ttl_seconds: number;
+  cache_entries: number;
+}
+
+export interface IndexQuote {
+  symbol: string;
+  name: string;
+  region: string;
+  price: number | null;
+  change: number | null;
+  change_percent: number | null;
+  currency: string;
+  sparkline: number[];
+}
+
+export interface MoverItem {
+  ticker: string;
+  name: string;
+  price: number;
+  change: number;
+  change_percent: number;
+  currency: string;
+  volume: number | null;
+  sector: string | null;
+}
+
+export interface NewsItem {
+  title: string;
+  publisher: string;
+  link: string;
+  published_at: string | null;
+  related_ticker: string | null;
+  sentiment_score: number;
+  sentiment_label: SentimentLabel;
+  matched_keywords: string[];
+}
+
+export interface DailyReportSection {
+  heading: string;
+  content: string;
+}
+
+export interface DailyMarketReport {
+  headline: string;
+  market_mood: MarketMood;
+  mood_label: string;
+  summary: string;
+  highlights: string[];
+  sections: DailyReportSection[];
+  generated_at: string;
+}
+
+export interface MarketReportResponse {
+  indices: IndexQuote[];
+  top_gainers: MoverItem[];
+  top_losers: MoverItem[];
+  news: NewsItem[];
+  report: DailyMarketReport;
+  updated_at: string;
+  warnings: string[];
+}
+
+export interface PricePoint {
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number;
+  volume: number | null;
+  sma_30: number | null;
+}
+
+export interface AnalystTargets {
+  current_price: number | null;
+  low: number | null;
+  mean: number | null;
+  median: number | null;
+  high: number | null;
+  upside_percent: number | null;
+  analyst_count: number | null;
+  recommendation_key: string | null;
+}
+
+export interface RatingDistribution {
+  strong_buy: number;
+  buy: number;
+  hold: number;
+  sell: number;
+  strong_sell: number;
+  total: number;
+}
+
+export interface ScoreComponent {
+  key: "analyst" | "sentiment" | "momentum";
+  name: string;
+  score: number | null;
+  base_weight: number;
+  effective_weight: number;
+  available: boolean;
+  detail: string;
+}
+
+export interface ScoreBreakdown {
+  total_score: number;
+  signal: SignalCategory;
+  components: ScoreComponent[];
+  summary_reason: string;
+  data_completeness: number;
+  redistributed_weights: boolean;
+}
+
+export interface StockMetrics {
+  market_cap: number | null;
+  pe_ratio: number | null;
+  forward_pe: number | null;
+  fifty_two_week_high: number | null;
+  fifty_two_week_low: number | null;
+  volume: number | null;
+  average_volume: number | null;
+  return_30d_percent: number | null;
+  distance_to_sma50_percent: number | null;
+  distance_to_sma200_percent: number | null;
+}
+
+export interface StockDetailResponse {
+  ticker: string;
+  name: string;
+  exchange: string | null;
+  currency: string;
+  sector: string | null;
+  industry: string | null;
+  price: number;
+  previous_close: number | null;
+  change: number | null;
+  change_percent: number | null;
+  range: ChartRange;
+  history: PricePoint[];
+  metrics: StockMetrics;
+  analyst_targets: AnalystTargets;
+  rating_distribution: RatingDistribution;
+  news: NewsItem[];
+  score: ScoreBreakdown;
+  updated_at: string;
+}
+
+export interface RecommendationItem {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  currency: string;
+  price: number;
+  change_percent: number | null;
+  score: number;
+  signal: SignalCategory;
+  analyst_upside_percent: number | null;
+  target_mean: number | null;
+  sentiment_score: number | null;
+  momentum_score: number | null;
+  return_30d_percent: number | null;
+  reason: string;
+  redistributed_weights: boolean;
+}
+
+export interface RecommendationsResponse {
+  items: RecommendationItem[];
+  total_count: number;
+  applied_filter: SignalCategory | null;
+  counts_by_signal: Record<string, number>;
+  updated_at: string;
+}

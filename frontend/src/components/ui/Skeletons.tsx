@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+function ColdStartHint() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 3500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <p className="rounded-lg border border-sky-500/20 bg-sky-500/5 px-4 py-2.5 text-xs text-sky-300/90">
+      Das Backend verarbeitet gerade Live-Marktdaten oder wacht aus dem Ruhemodus auf. Einen Moment bitte…
+    </p>
+  );
+}
+
+function PulseBlock({ className }: { className: string }) {
+  return <div className={`animate-pulse rounded-lg bg-slate-800/60 ${className}`} />;
+}
+
+export function MarketReportSkeleton() {
+  return (
+    <div className="space-y-6">
+      <ColdStartHint />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-4 space-y-3">
+            <PulseBlock className="h-4 w-20" />
+            <PulseBlock className="h-6 w-28" />
+            <PulseBlock className="h-4 w-16" />
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 rounded-xl border border-slate-800/80 bg-[#0f141b] p-6 space-y-4">
+          <PulseBlock className="h-5 w-32" />
+          <PulseBlock className="h-7 w-4/5" />
+          <PulseBlock className="h-16 w-full" />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 pt-2">
+            <PulseBlock className="h-24 w-full" />
+            <PulseBlock className="h-24 w-full" />
+            <PulseBlock className="h-24 w-full" />
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-6 space-y-4">
+          <PulseBlock className="h-5 w-36" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <PulseBlock key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function RecommendationsSkeleton() {
+  return (
+    <div className="space-y-5">
+      <ColdStartHint />
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <PulseBlock key={i} className="h-9 w-28 rounded-full" />
+        ))}
+      </div>
+      <div className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-4 space-y-3">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <PulseBlock key={i} className="h-14 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StockDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <ColdStartHint />
+      <div className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <PulseBlock className="h-8 w-56" />
+            <PulseBlock className="h-4 w-40" />
+          </div>
+          <PulseBlock className="h-12 w-36" />
+        </div>
+      </div>
+      <div className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-6 space-y-4">
+        <PulseBlock className="h-6 w-32" />
+        <PulseBlock className="h-[320px] w-full" />
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <PulseBlock className="h-64 w-full rounded-xl" />
+        <PulseBlock className="h-64 w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,145 @@
+import type {
+  ChartRange,
+  MarketReportResponse,
+  RecommendationsResponse,
+  SignalCategory,
+  StockDetailResponse,
+} from "./types";
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:7860"
+).replace(/\/+$/, "");
+
+const REQUEST_TIMEOUT_MS = 35_000;
+
+export type ApiErrorKind =
+  | "not_found"
+  | "bad_request"
+  | "sleeping"
+  | "server_error"
+  | "network";
+
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status?: number;
+
+  constructor(kind: ApiErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promise<T> {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  const forwardAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timer);
+      throw new DOMException("Aborted", "AbortError");
+    }
+    externalSignal.addEventListener("abort", forwardAbort, { once: true });
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (typeof body?.detail === "string") {
+          detail = body.detail;
+        }
+      } catch {
+        // Response body is not JSON.
+      }
+
+      if (response.status === 404) {
+        throw new ApiError(
+          "not_found",
+          detail || "Das angeforderte Symbol wurde nicht gefunden.",
+          404
+        );
+      }
+      if (response.status === 400 || response.status === 422) {
+        throw new ApiError(
+          "bad_request",
+          detail || "Ungültige Anfrageparameter.",
+          response.status
+        );
+      }
+      if (response.status === 502 || response.status === 503 || response.status === 504) {
+        throw new ApiError(
+          "sleeping",
+          detail || "Das Analyse-Backend startet gerade oder ist vorübergehend nicht erreichbar.",
+          response.status
+        );
+      }
+      throw new ApiError(
+        "server_error",
+        detail || `Serverfehler (${response.status}) beim Abrufen der Marktdaten.`,
+        response.status
+      );
+    }
+
+    return (await response.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
+    if (err instanceof DOMException && err.name === "AbortError") {
+      if (timedOut) {
+        throw new ApiError(
+          "sleeping",
+          "Zeitüberschreitung: Der Analyse-Server startet vermutlich aus dem Ruhemodus. Bitte in wenigen Sekunden erneut versuchen."
+        );
+      }
+      throw err;
+    }
+    throw new ApiError(
+      "network",
+      `Keine Verbindung zur API (${API_BASE_URL}). Prüfe, ob das Backend läuft oder gerade aufwacht.`
+    );
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", forwardAbort);
+    }
+  }
+}
+
+export function fetchMarketReport(signal?: AbortSignal): Promise<MarketReportResponse> {
+  return requestJson<MarketReportResponse>("/api/market-report", signal);
+}
+
+export function fetchStockDetail(
+  ticker: string,
+  range: ChartRange = "6M",
+  signal?: AbortSignal
+): Promise<StockDetailResponse> {
+  const encoded = encodeURIComponent(ticker.trim().toUpperCase());
+  const params = new URLSearchParams({ range });
+  return requestJson<StockDetailResponse>(`/api/stock/${encoded}?${params.toString()}`, signal);
+}
+
+export function fetchRecommendations(
+  signalFilter?: SignalCategory,
+  abortSignal?: AbortSignal
+): Promise<RecommendationsResponse> {
+  const query = signalFilter ? `?${new URLSearchParams({ signal: signalFilter }).toString()}` : "";
+  return requestJson<RecommendationsResponse>(`/api/recommendations${query}`, abortSignal);
+}

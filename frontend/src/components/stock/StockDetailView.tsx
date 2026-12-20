@@ -1,0 +1,241 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import { fetchStockDetail } from "@/lib/api";
+import { formatCompactNumber, formatDecimal, formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
+import type { ChartRange, StockDetailResponse } from "@/lib/types";
+import { NewsFeed } from "@/components/market/NewsFeed";
+import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { SignalBadge } from "@/components/ui/SignalBadge";
+import { StockDetailSkeleton } from "@/components/ui/Skeletons";
+import { StateFeedback } from "@/components/ui/StateFeedback";
+import { AnalystTargetsCard } from "./AnalystTargetsCard";
+import { ScoreBreakdownCard } from "./ScoreBreakdownCard";
+import { StockPriceChart } from "./StockPriceChart";
+import { TickerSearchBar } from "./TickerSearchBar";
+
+export function StockDetailView({ ticker }: { ticker: string }) {
+  const normalizedTicker = ticker.trim().toUpperCase();
+  const [range, setRange] = useState<ChartRange>("6M");
+  const [data, setData] = useState<StockDetailResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingRange, setLoadingRange] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const loadStock = useCallback(
+    async (targetRange: ChartRange, isRangeSwitch = false) => {
+      if (isRangeSwitch) {
+        setLoadingRange(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+
+      try {
+        const res = await fetchStockDetail(normalizedTicker, targetRange);
+        setData(res);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+      } finally {
+        setLoading(false);
+        setLoadingRange(false);
+      }
+    },
+    [normalizedTicker]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    fetchStockDetail(normalizedTicker, "6M", controller.signal)
+      .then((res) => {
+        if (!active) return;
+        setRange("6M");
+        setData(res);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
+        }
+        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [normalizedTicker]);
+
+  const handleRangeChange = (nextRange: ChartRange) => {
+    if (nextRange === range) return;
+    setRange(nextRange);
+    void loadStock(nextRange, true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <TickerSearchBar initialValue={normalizedTicker} compact showChips={false} />
+
+      {loading && !data ? (
+        <StockDetailSkeleton />
+      ) : error && !data ? (
+        <StateFeedback
+          error={error}
+          ticker={normalizedTicker}
+          onRetry={() => void loadStock(range, false)}
+        />
+      ) : data ? (
+        <>
+          {/* Header */}
+          <section className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-5 sm:p-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl font-semibold tracking-tight text-slate-100 sm:text-3xl">
+                    {data.name}
+                  </h1>
+                  <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
+                    {data.ticker}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 sm:text-sm">
+                  {[data.exchange, data.sector, data.industry].filter(Boolean).join(" · ") ||
+                    "Börsennotiertes Wertpapier"}
+                </p>
+                <p className="font-mono text-[11px] text-slate-500">
+                  Stand: {formatTimestamp(data.updated_at)}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 sm:flex-col sm:items-end sm:gap-2">
+                <div className="text-left sm:text-right">
+                  <p className="font-mono text-3xl font-semibold tracking-tight text-slate-100 tabular-nums">
+                    {formatPrice(data.price, data.currency)}
+                  </p>
+                  <p
+                    className={`mt-0.5 font-mono text-sm font-medium tabular-nums ${
+                      data.change_percent === null
+                        ? "text-slate-500"
+                        : (data.change_percent ?? 0) >= 0
+                        ? "text-emerald-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    {data.change !== null
+                      ? `${data.change >= 0 ? "+" : ""}${formatPrice(data.change, data.currency)} `
+                      : ""}
+                    ({formatPercent(data.change_percent)})
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <SignalBadge signal={data.score.signal} />
+                  <ScoreBadge score={data.score.total_score} size="md" />
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Metrics Row */}
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-800/70 pt-4 sm:grid-cols-3 lg:grid-cols-6">
+              <div>
+                <p className="text-[11px] text-slate-500">Marktkapitalisierung</p>
+                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                  {formatCompactNumber(data.metrics.market_cap, data.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">KGV / Forward</p>
+                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                  {formatDecimal(data.metrics.pe_ratio, 1)} /{" "}
+                  {formatDecimal(data.metrics.forward_pe, 1)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">52W-Spanne</p>
+                <p className="mt-0.5 font-mono text-xs text-slate-200 tabular-nums sm:text-sm">
+                  {data.metrics.fifty_two_week_low !== null &&
+                  data.metrics.fifty_two_week_high !== null
+                    ? `${formatDecimal(data.metrics.fifty_two_week_low, 1)} – ${formatDecimal(
+                        data.metrics.fifty_two_week_high,
+                        1
+                      )}`
+                    : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">30T-Performance</p>
+                <p
+                  className={`mt-0.5 font-mono text-sm tabular-nums ${
+                    data.metrics.return_30d_percent === null
+                      ? "text-slate-500"
+                      : data.metrics.return_30d_percent >= 0
+                      ? "text-emerald-400"
+                      : "text-rose-400"
+                  }`}
+                >
+                  {formatPercent(data.metrics.return_30d_percent)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">Abstand SMA-50</p>
+                <p
+                  className={`mt-0.5 font-mono text-sm tabular-nums ${
+                    data.metrics.distance_to_sma50_percent === null
+                      ? "text-slate-500"
+                      : data.metrics.distance_to_sma50_percent >= 0
+                      ? "text-emerald-400"
+                      : "text-rose-400"
+                  }`}
+                >
+                  {formatPercent(data.metrics.distance_to_sma50_percent)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">Volumen</p>
+                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                  {formatCompactNumber(data.metrics.volume)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Chart */}
+          <StockPriceChart
+            history={data.history}
+            currency={data.currency}
+            range={range}
+            onRangeChange={handleRangeChange}
+            loadingRange={loadingRange}
+          />
+
+          {/* Analyst Targets & Score Breakdown */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <AnalystTargetsCard
+              targets={data.analyst_targets}
+              ratings={data.rating_distribution}
+              currency={data.currency}
+              currentPrice={data.price}
+            />
+            <ScoreBreakdownCard score={data.score} />
+          </div>
+
+          {/* News */}
+          <NewsFeed
+            title={`Nachrichten zu ${data.ticker}`}
+            items={data.news}
+            emptyMessage={`Für ${data.ticker} wurden aktuell keine Schlagzeilen gefunden.`}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
