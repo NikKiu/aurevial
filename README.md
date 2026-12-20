@@ -1,3 +1,14 @@
+---
+title: MarketPulse Stocks & News API
+emoji: 📈
+colorFrom: blue
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: FastAPI Backend für Aktien- und Marktanalyse
+---
+
 # MarketPulse — Full-Stack Aktien- & Marktanalyse
 
 Eine produktionsreife, voll responsive Full-Stack-Webapp zur Aktien- und Marktanalyse mit strikter Trennung zwischen **Backend (FastAPI + Docker)** und **Frontend (Next.js App Router + TypeScript + Tailwind CSS)**. Beide Teile kommunizieren ausschließlich über REST/JSON.
@@ -153,7 +164,7 @@ npm run build
 
 1. Erstelle auf [huggingface.co/spaces](https://huggingface.co/spaces) einen neuen Space.
 2. Wähle als SDK **Docker** (Blank) und lege einen Namen fest (z. B. `marketpulse-api`).
-3. Übertrage den Inhalt des Ordners `backend/` (`Dockerfile`, `requirements.txt`, `main.py`, `models/`, `services/`, `.dockerignore`) in das Space-Repository.
+3. Übertrage dieses Repository direkt in dein Space-Repository (oder nutze Git-Sync). Dank des Root-`Dockerfile`, der `.dockerignore` und des YAML-Headers in dieser `README.md` (`sdk: docker`, `app_port: 7860`) baut Hugging Face Spaces automatisch das Backend aus `backend/` und ignoriert `frontend/`. *(Alternativ kann der Inhalt von `backend/` samt `backend/Dockerfile` weiterhin standalone betrieben werden.)*
 4. Setze unter **Settings → Variables and secrets** die Umgebungsvariablen:
    - `ENVIRONMENT`: `production` (deaktiviert `/docs`, `/redoc` und `/openapi.json` sowie Detail-Fehlermeldungen).
    - `ALLOWED_ORIGINS`: zunächst `http://localhost:3000` (nach dem Vercel-Deploy ergänzt du deine Vercel-URL, z. B. `https://dein-projekt.vercel.app`).

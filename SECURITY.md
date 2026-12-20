@@ -42,8 +42,8 @@ Dieser Bericht dokumentiert das Security-Audit (orientiert an **OWASP Top 10** u
   - [`backend/services/cache.py`](backend/services/cache.py): `CACHE_TTL_SECONDS` (`10..3600`), `CACHE_MAX_ENTRIES` (`16..1024`) und `max_stale_age` (Standard: `max(3 * TTL, 900)` s).
   - [`backend/services/analyzer.py`](backend/services/analyzer.py): kürzt Schlagzeilen vor dem Regex-Scoring auf `500` Zeichen.
   - [`backend/services/market_data.py`](backend/services/market_data.py): delegiert Ticker-Prüfung und News-Sanitizing (`title`, `publisher`, `link`) vollständig an `core.security`.
-- **Docker ([`backend/Dockerfile`](backend/Dockerfile)):**
-  - `ENVIRONMENT=production`, `LOG_LEVEL=INFO`, `PIP_NO_CACHE_DIR=1`.
+- **Docker ([`Dockerfile`](Dockerfile) & [`backend/Dockerfile`](backend/Dockerfile)):**
+  - Beide Dockerfiles (Root für Hugging Face Spaces Monorepo-Deploy, `backend/Dockerfile` für Standalone-Builds) sind identisch gehärtet: `ENVIRONMENT=production`, `LOG_LEVEL=INFO`, `PIP_NO_CACHE_DIR=1`.
   - Non-Root-Benutzer `user` (`UID 1000`, `/usr/sbin/nologin`); `/app` per `chmod -R a-w /app` schreibgeschützt; nur `/tmp/yfinance_cache` & `/tmp/.cache` beschreibbar.
   - Integrierter `HEALTHCHECK` auf `http://127.0.0.1:7860/health` und `uvicorn`-Start mit `--no-server-header --proxy-headers`.
 
