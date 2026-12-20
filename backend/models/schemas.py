@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -6,6 +7,13 @@ SignalCategory = Literal["Strong Buy", "Watch", "Hold", "Avoid"]
 SentimentLabel = Literal["positive", "neutral", "negative"]
 ChartRange = Literal["1M", "6M", "1Y"]
 MarketMood = Literal["bullish", "neutral", "bearish"]
+
+
+class SignalFilterEnum(str, Enum):
+    STRONG_BUY = "Strong Buy"
+    WATCH = "Watch"
+    HOLD = "Hold"
+    AVOID = "Avoid"
 
 
 class HealthResponse(BaseModel):

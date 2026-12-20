@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+from core.security import sanitize_external_url, sanitize_text, validate_ticker_symbol
 from models.schemas import (
     AnalystTargets,
     ChartRange,
@@ -49,8 +50,6 @@ try:
         yf.config.network.retries = 2
 except Exception as exc:
     logger.debug("Konnte yfinance Retry-Konfiguration nicht setzen: %s", exc)
-
-_TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,15}$")
 
 
 def _fetch_chart_fallback(symbol: str, period: str, interval: str = "1d") -> pd.DataFrame:
@@ -205,12 +204,10 @@ def _safe_int(value: Any) -> int | None:
 
 
 def validate_ticker(raw_ticker: str) -> str:
-    cleaned = (raw_ticker or "").strip().upper()
-    if not cleaned or not _TICKER_RE.match(cleaned):
-        raise InvalidTickerError(
-            f"Ungültiges Ticker-Symbol: '{raw_ticker}'. Erlaubt sind Buchstaben, Ziffern sowie '.', '-', '^', '='."
-        )
-    return cleaned
+    try:
+        return validate_ticker_symbol(raw_ticker)
+    except ValueError as exc:
+        raise InvalidTickerError(str(exc)) from exc
 
 
 def normalize_signal_filter(signal: str | None) -> SignalCategory | None:
@@ -222,7 +219,7 @@ def normalize_signal_filter(signal: str | None) -> SignalCategory | None:
     normalized = _SIGNAL_LOOKUP.get(key)
     if normalized is None:
         raise ValueError(
-            f"Ungültiger Signal-Filter: '{signal}'. Erlaubt sind: Strong Buy, Watch, Hold, Avoid."
+            "Ungültiger Signal-Filter. Erlaubt sind: Strong Buy, Watch, Hold, Avoid."
         )
     return normalized
 
@@ -236,7 +233,7 @@ def _parse_iso_timestamp(raw_ts: Any) -> str | None:
         except (OSError, OverflowError, ValueError):
             return None
     if isinstance(raw_ts, str):
-        stripped = raw_ts.strip()
+        stripped = sanitize_text(raw_ts, max_length=64)
         if not stripped:
             return None
         try:
@@ -262,29 +259,29 @@ def parse_news_items(raw_news: Any, related_ticker: str | None = None) -> list[d
 
         content = entry.get("content")
         if isinstance(content, dict):
-            title = str(content.get("title") or "").strip()
+            title = sanitize_text(content.get("title"), max_length=300)
             provider = content.get("provider")
-            publisher = (
-                str(provider.get("displayName") or "").strip()
-                if isinstance(provider, dict)
-                else str(provider or "").strip()
+            raw_publisher = (
+                provider.get("displayName") if isinstance(provider, dict) else provider
             )
+            publisher = sanitize_text(raw_publisher, max_length=120)
             canonical = content.get("canonicalUrl")
             click_through = content.get("clickThroughUrl")
-            link = ""
+            raw_link = ""
             if isinstance(canonical, dict) and canonical.get("url"):
-                link = str(canonical["url"]).strip()
+                raw_link = str(canonical["url"])
             elif isinstance(click_through, dict) and click_through.get("url"):
-                link = str(click_through["url"]).strip()
+                raw_link = str(click_through["url"])
             elif content.get("url"):
-                link = str(content["url"]).strip()
+                raw_link = str(content["url"])
+            link = sanitize_external_url(raw_link)
             published_at = _parse_iso_timestamp(
                 content.get("pubDate") or content.get("displayTime")
             )
         else:
-            title = str(entry.get("title") or "").strip()
-            publisher = str(entry.get("publisher") or "").strip()
-            link = str(entry.get("link") or "").strip()
+            title = sanitize_text(entry.get("title"), max_length=300)
+            publisher = sanitize_text(entry.get("publisher"), max_length=120)
+            link = sanitize_external_url(str(entry.get("link") or ""))
             published_at = _parse_iso_timestamp(entry.get("providerPublishTime"))
 
         if not title:

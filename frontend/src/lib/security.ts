@@ -1,0 +1,78 @@
+export const TICKER_MAX_LENGTH = 15;
+export const TICKER_REGEX = /^(?!.*\.\.)[A-Z0-9^][A-Z0-9.\-^=]{0,14}$/;
+
+const CONTROL_CHARS_RE = /[\x00-\x1f\x7f]/;
+const MAX_URL_LENGTH = 2048;
+
+export interface TickerValidationResult {
+  valid: boolean;
+  normalized: string;
+  error?: string;
+}
+
+export function validateTickerInput(raw: string): TickerValidationResult {
+  const normalized = (raw || "").trim().toUpperCase();
+  if (!normalized) {
+    return {
+      valid: false,
+      normalized,
+      error: "Bitte gib ein gültiges Ticker-Symbol ein (z. B. AAPL oder SAP.DE).",
+    };
+  }
+  if (normalized.length > TICKER_MAX_LENGTH || !TICKER_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: "Ungültiges Symbol. Erlaubt sind 1–15 Zeichen (A–Z, 0–9, ., -, ^, =) ohne '..'.",
+    };
+  }
+  return { valid: true, normalized };
+}
+
+export function safeDecodeTicker(raw: string): string {
+  let decoded = raw || "";
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    // Keep raw value on malformed percent-encoding instead of throwing during SSR.
+  }
+  return decoded.trim().slice(0, 32).toUpperCase();
+}
+
+export function getSafeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH) return null;
+  if (CONTROL_CHARS_RE.test(trimmed)) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    if (!parsed.hostname || parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function getSafeApiBaseUrl(raw: string | undefined): string {
+  const fallback = "http://localhost:7860";
+  const candidate = (raw || fallback).trim();
+  if (!candidate || CONTROL_CHARS_RE.test(candidate) || !/^https?:\/\//i.test(candidate)) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return fallback;
+    }
+    return candidate.replace(/\/+$/, "");
+  } catch {
+    return fallback;
+  }
+}

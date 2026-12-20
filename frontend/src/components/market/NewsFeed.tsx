@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import { formatRelativeTime } from "@/lib/format";
+import { getSafeExternalUrl } from "@/lib/security";
 import type { NewsItem, SentimentLabel } from "@/lib/types";
 
 const SENTIMENT_META: Record<SentimentLabel, { label: string; className: string }> = {
@@ -44,15 +45,15 @@ export function NewsFeed({
           {items.map((item, idx) => {
             const sentiment = SENTIMENT_META[item.sentiment_label] || SENTIMENT_META.neutral;
             const relTime = formatRelativeTime(item.published_at);
-            const hasLink = Boolean(item.link && item.link.startsWith("http"));
+            const safeLink = getSafeExternalUrl(item.link);
 
             return (
               <li key={`${item.title}-${idx}`} className="py-3.5 first:pt-1 last:pb-1">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    {hasLink ? (
+                    {safeLink ? (
                       <a
-                        href={item.link}
+                        href={safeLink}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-slate-100 transition hover:text-sky-300"

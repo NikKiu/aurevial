@@ -169,7 +169,10 @@ def classify_signal(score: int) -> SignalCategory:
 
 def score_headline_sentiment(title: str) -> tuple[float, SentimentLabel, list[str]]:
     """Score a news headline from 0 (very negative) to 100 (very positive)."""
-    if not title or not title.strip():
+    if not title:
+        return 50.0, "neutral", []
+    title = title.strip()[:500]
+    if not title:
         return 50.0, "neutral", []
 
     occupied_spans: list[tuple[int, int]] = []

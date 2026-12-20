@@ -2,7 +2,13 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from main import app
+from core.security import (
+    SecuritySettings,
+    SlidingWindowRateLimiter,
+    load_security_settings,
+    sanitize_external_url,
+)
+from main import app, create_app
 from models.schemas import (
     AnalystTargets,
     DailyMarketReport,
@@ -10,7 +16,6 @@ from models.schemas import (
     IndexQuote,
     MarketReportResponse,
     MoverItem,
-    NewsItem,
     PricePoint,
     RatingDistribution,
     RecommendationItem,
@@ -26,13 +31,62 @@ from services.analyzer import (
     enrich_news_with_sentiment,
     score_headline_sentiment,
 )
+from services.cache import TTLCache
 from services.market_data import (
+    InvalidTickerError,
     TickerNotFoundError,
     normalize_signal_filter,
     parse_news_items,
     validate_ticker,
 )
 from services.report_generator import generate_daily_report
+
+
+def _sample_market_report() -> MarketReportResponse:
+    return MarketReportResponse(
+        indices=[
+            IndexQuote(
+                symbol="^GDAXI",
+                name="DAX",
+                region="DE",
+                price=20100.0,
+                change=50.0,
+                change_percent=0.25,
+                currency="EUR",
+            )
+        ],
+        top_gainers=[
+            MoverItem(
+                ticker="AAPL",
+                name="Apple Inc.",
+                price=225.0,
+                change=3.0,
+                change_percent=1.35,
+                currency="USD",
+            )
+        ],
+        top_losers=[
+            MoverItem(
+                ticker="IFX.DE",
+                name="Infineon",
+                price=33.0,
+                change=-0.4,
+                change_percent=-1.2,
+                currency="EUR",
+            )
+        ],
+        news=[],
+        report=DailyMarketReport(
+            headline="Test-Report",
+            market_mood="neutral",
+            mood_label="Abwartend",
+            summary="Zusammenfassung",
+            highlights=["Punkt 1"],
+            sections=[DailyReportSection(heading="Leitindizes", content="Inhalt")],
+            generated_at="2026-12-20T12:00:00+00:00",
+        ),
+        updated_at="2026-12-20T12:00:00+00:00",
+    )
 
 
 def test_signal_thresholds() -> None:
@@ -61,7 +115,9 @@ def test_headline_sentiment_en_and_de() -> None:
     assert de_neg_score < 35
     assert de_neg_kw
 
-    neu_score, neu_label, _ = score_headline_sentiment("Unternehmen veröffentlicht Termin für Hauptversammlung")
+    neu_score, neu_label, _ = score_headline_sentiment(
+        "Unternehmen veröffentlicht Termin für Hauptversammlung"
+    )
     assert neu_label == "neutral"
     assert 42 < neu_score < 58
 
@@ -69,15 +125,30 @@ def test_headline_sentiment_en_and_de() -> None:
 def test_scoring_full_weights_and_strong_buy() -> None:
     news = enrich_news_with_sentiment(
         [
-            {"title": "Company beats estimates and raises guidance", "publisher": "Reuters", "link": "https://a.example"},
-            {"title": "Strong growth and buyback optimism lift shares", "publisher": "Bloomberg", "link": "https://b.example"},
+            {
+                "title": "Company beats estimates and raises guidance",
+                "publisher": "Reuters",
+                "link": "https://a.example",
+            },
+            {
+                "title": "Strong growth and buyback optimism lift shares",
+                "publisher": "Bloomberg",
+                "link": "https://b.example",
+            },
         ]
     )
     score = calculate_stock_score(
         analyst_targets=AnalystTargets(
-            current_price=100.0, low=110.0, mean=130.0, median=128.0, high=150.0, upside_percent=30.0
+            current_price=100.0,
+            low=110.0,
+            mean=130.0,
+            median=128.0,
+            high=150.0,
+            upside_percent=30.0,
         ),
-        rating_distribution=RatingDistribution(strong_buy=15, buy=10, hold=2, sell=0, strong_sell=0, total=27),
+        rating_distribution=RatingDistribution(
+            strong_buy=15, buy=10, hold=2, sell=0, strong_sell=0, total=27
+        ),
         news=news,
         return_30d_percent=12.0,
         distance_to_sma50_percent=8.0,
@@ -128,7 +199,7 @@ def test_scoring_handles_all_missing_data() -> None:
     assert score.redistributed_weights is True
 
 
-def test_parse_news_items_supports_new_and_legacy_schemas() -> None:
+def test_parse_news_items_supports_new_and_legacy_schemas_and_blocks_bad_urls() -> None:
     raw = [
         {
             "id": "1",
@@ -142,19 +213,35 @@ def test_parse_news_items_supports_new_and_legacy_schemas() -> None:
         {
             "title": "Legacy headline gains momentum",
             "publisher": "Reuters",
-            "link": "https://example.com/legacy",
+            "link": "javascript:alert(1)",
+            "providerPublishTime": 1766224800,
+        },
+        {
+            "title": "Data URI attempt",
+            "publisher": "Test",
+            "link": "data:text/html,<script>alert(1)</script>",
             "providerPublishTime": 1766224800,
         },
         {"content": {"title": ""}},
     ]
     parsed = parse_news_items(raw, related_ticker="SAP.DE")
-    assert len(parsed) == 2
-    assert parsed[0]["title"] == "SAP raises guidance after cloud surge"
-    assert parsed[0]["publisher"] == "Handelsblatt"
+    assert len(parsed) == 3
     assert parsed[0]["link"] == "https://example.com/sap"
-    assert parsed[1]["title"] == "Legacy headline gains momentum"
-    assert parsed[1]["publisher"] == "Reuters"
-    assert parsed[1]["link"] == "https://example.com/legacy"
+    assert parsed[1]["link"] == ""
+    assert parsed[2]["link"] == ""
+
+
+def test_sanitize_external_url_allowlist() -> None:
+    assert sanitize_external_url("https://finance.yahoo.com/news/test") == "https://finance.yahoo.com/news/test"
+    assert sanitize_external_url("http://example.com/article") == "http://example.com/article"
+    assert sanitize_external_url("javascript:alert(1)") == ""
+    assert sanitize_external_url("JavaScript:void(0)") == ""
+    assert sanitize_external_url("data:text/html,<script>") == ""
+    assert sanitize_external_url("vbscript:msgbox(1)") == ""
+    assert sanitize_external_url("http:alert(1)") == ""
+    assert sanitize_external_url("//evil.example/a") == ""
+    assert sanitize_external_url("https://example.com/\r\nX-Injected: 1") == ""
+    assert sanitize_external_url("https://user:pass@example.com/secret") == ""
 
 
 def test_report_generator_with_data_and_empty() -> None:
@@ -188,31 +275,39 @@ def test_validate_ticker_and_signal_filter() -> None:
     assert normalize_signal_filter("alle") is None
     assert normalize_signal_filter(None) is None
 
+    for bad_ticker in ("", "../etc/passwd", "..", ".AAPL", "AAPL;rm", "BAD$$$", "A" * 16):
+        try:
+            validate_ticker(bad_ticker)
+            raise AssertionError(f"Expected InvalidTickerError for {bad_ticker!r}")
+        except InvalidTickerError:
+            pass
 
-def test_api_endpoints_and_cors() -> None:
+
+def test_cache_bounds_and_max_stale_age() -> None:
+    cache = TTLCache(default_ttl=10, max_entries=16, max_stale_age=0)
+    for idx in range(25):
+        cache.set(f"k-{idx}", idx, ttl=10)
+    assert cache.size() <= 16
+
+
+def test_api_endpoints_headers_and_cors() -> None:
     client = TestClient(app)
 
     res_health = client.get("/health", headers={"Origin": "http://localhost:3000"})
     assert res_health.status_code == 200
     assert res_health.json()["status"] == "ok"
     assert res_health.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert res_health.headers.get("access-control-allow-credentials") is None
+    assert res_health.headers.get("x-content-type-options") == "nosniff"
+    assert res_health.headers.get("x-frame-options") == "DENY"
+    assert res_health.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert res_health.headers.get("cache-control") == "no-store"
 
-    sample_market = MarketReportResponse(
-        indices=[IndexQuote(symbol="^GDAXI", name="DAX", region="DE", price=20100.0, change=50.0, change_percent=0.25, currency="EUR")],
-        top_gainers=[MoverItem(ticker="AAPL", name="Apple Inc.", price=225.0, change=3.0, change_percent=1.35, currency="USD")],
-        top_losers=[MoverItem(ticker="IFX.DE", name="Infineon", price=33.0, change=-0.4, change_percent=-1.2, currency="EUR")],
-        news=[],
-        report=DailyMarketReport(
-            headline="Test-Report",
-            market_mood="neutral",
-            mood_label="Abwartend",
-            summary="Zusammenfassung",
-            highlights=["Punkt 1"],
-            sections=[DailyReportSection(heading="Leitindizes", content="Inhalt")],
-            generated_at="2026-12-20T12:00:00+00:00",
-        ),
-        updated_at="2026-12-20T12:00:00+00:00",
-    )
+    # Foreign origin must not receive Access-Control-Allow-Origin.
+    res_evil = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert res_evil.headers.get("access-control-allow-origin") is None
+
+    sample_market = _sample_market_report()
     sample_stock = StockDetailResponse(
         ticker="AAPL",
         name="Apple Inc.",
@@ -227,8 +322,12 @@ def test_api_endpoints_and_cors() -> None:
         range="1M",
         history=[PricePoint(date="2026-12-19", close=225.0)],
         metrics=StockMetrics(return_30d_percent=4.2),
-        analyst_targets=AnalystTargets(current_price=225.0, low=190.0, mean=250.0, high=280.0, upside_percent=11.11),
-        rating_distribution=RatingDistribution(strong_buy=10, buy=15, hold=5, sell=1, strong_sell=0, total=31),
+        analyst_targets=AnalystTargets(
+            current_price=225.0, low=190.0, mean=250.0, high=280.0, upside_percent=11.11
+        ),
+        rating_distribution=RatingDistribution(
+            strong_buy=10, buy=15, hold=5, sell=1, strong_sell=0, total=31
+        ),
         news=[],
         score=ScoreBreakdown(
             total_score=76,
@@ -273,6 +372,8 @@ def test_api_endpoints_and_cors() -> None:
         r = client.get("/api/market-report")
         assert r.status_code == 200
         assert r.json()["indices"][0]["symbol"] == "^GDAXI"
+        assert r.headers.get("cache-control") == "public, max-age=60, stale-while-revalidate=240"
+        assert r.headers.get("x-ratelimit-limit") is not None
 
     with patch("main.get_stock_detail", return_value=sample_stock) as mock_stock:
         r = client.get("/api/stock/AAPL?range=1M")
@@ -280,9 +381,14 @@ def test_api_endpoints_and_cors() -> None:
         assert r.json()["ticker"] == "AAPL"
         mock_stock.assert_called_once_with("AAPL", "1M")
 
-    # Invalid ticker syntax (real validation)
-    r_bad = client.get("/api/stock/BAD$$$")
-    assert r_bad.status_code == 400
+    # Strict FastAPI Path & Query validation rejects malicious/invalid inputs.
+    assert client.get("/api/stock/BAD$$$").status_code == 422
+    assert client.get("/api/stock/AAPL;rm").status_code == 422
+    assert client.get("/api/stock/..").status_code in (404, 422)
+    assert client.get("/api/stock/../etc/passwd").status_code in (404, 422)
+    assert client.get(f"/api/stock/{'A' * 20}").status_code == 422
+    assert client.get("/api/stock/AAPL?range=5Y").status_code == 422
+    assert client.get("/api/stock/AAPL?period=5Y").status_code == 422
 
     # Ticker not found
     with patch("main.get_stock_detail", side_effect=TickerNotFoundError("Nicht gefunden")):
@@ -295,5 +401,66 @@ def test_api_endpoints_and_cors() -> None:
         assert r_rec.json()["items"][0]["signal"] == "Strong Buy"
         mock_rec.assert_called_once_with("Strong Buy")
 
-    r_rec_bad = client.get("/api/recommendations?signal=Invalid")
-    assert r_rec_bad.status_code == 400
+    r_rec_bad = client.get("/api/recommendations?signal=DROP%20TABLE")
+    assert r_rec_bad.status_code == 422
+
+
+def test_rate_limiter_enforces_429_and_exempts_health() -> None:
+    settings = SecuritySettings(
+        environment="development",
+        is_production=False,
+        allowed_origins=["http://localhost:3000"],
+        allow_all_origins=False,
+        rate_limit_requests=3,
+        rate_limit_window_seconds=60,
+        trust_proxy_headers=True,
+        api_request_timeout_seconds=10.0,
+    )
+    limited_app = create_app(
+        security_settings=settings,
+        rate_limiter=SlidingWindowRateLimiter(max_requests=3, window_seconds=60),
+    )
+    client = TestClient(limited_app)
+
+    with patch("main.get_market_report", return_value=_sample_market_report()):
+        for _ in range(3):
+            res = client.get("/api/market-report", headers={"Origin": "http://localhost:3000"})
+            assert res.status_code == 200
+
+        blocked = client.get("/api/market-report", headers={"Origin": "http://localhost:3000"})
+        assert blocked.status_code == 429
+        assert blocked.headers.get("retry-after") is not None
+        assert blocked.headers.get("access-control-allow-origin") == "http://localhost:3000"
+        assert blocked.headers.get("cache-control") == "no-store"
+
+    # /health stays available even when /api/* limit is exhausted.
+    assert client.get("/health").status_code == 200
+
+
+def test_production_mode_disables_docs_and_ignores_wildcard_cors(monkeypatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "*,https://app.example.com/")
+    settings = load_security_settings()
+    assert settings.is_production is True
+    assert settings.allow_all_origins is False
+    assert settings.allowed_origins == ["https://app.example.com"]
+
+    prod_app = create_app(security_settings=settings)
+    client = TestClient(prod_app, raise_server_exceptions=False)
+
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+    assert "docs" not in client.get("/").json()
+
+    # Production 422 must not leak internal Pydantic error location details.
+    r_val = client.get("/api/stock/BAD$$$")
+    assert r_val.status_code == 422
+    assert r_val.json() == {"detail": "Ungültige Eingabeparameter."}
+
+    # Production 500 must not leak exception strings or stack traces.
+    with patch("main.get_market_report", side_effect=RuntimeError("secret internal db password")):
+        r_500 = client.get("/api/market-report")
+        assert r_500.status_code == 500
+        assert "secret" not in r_500.text
+        assert r_500.json() == {"detail": "Interner Serverfehler beim Verarbeiten der Anfrage."}

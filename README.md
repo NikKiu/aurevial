@@ -155,10 +155,13 @@ npm run build
 2. Wähle als SDK **Docker** (Blank) und lege einen Namen fest (z. B. `marketpulse-api`).
 3. Übertrage den Inhalt des Ordners `backend/` (`Dockerfile`, `requirements.txt`, `main.py`, `models/`, `services/`, `.dockerignore`) in das Space-Repository.
 4. Setze unter **Settings → Variables and secrets** die Umgebungsvariablen:
-   - `ALLOWED_ORIGINS`: zunächst `http://localhost:3000` (nach dem Vercel-Deploy ergänzt du deine Vercel-URL, z. B. `https://dein-projekt.vercel.app,http://localhost:3000`).
-   - Optional `CACHE_TTL_SECONDS`: `300` (Standard: 5 Minuten).
+   - `ENVIRONMENT`: `production` (deaktiviert `/docs`, `/redoc` und `/openapi.json` sowie Detail-Fehlermeldungen).
+   - `ALLOWED_ORIGINS`: zunächst `http://localhost:3000` (nach dem Vercel-Deploy ergänzt du deine Vercel-URL, z. B. `https://dein-projekt.vercel.app`).
+   - Optional `CACHE_TTL_SECONDS`: `300` (Standard: 5 Minuten) sowie `RATE_LIMIT_REQUESTS`: `60`.
 5. Hugging Face Spaces baut das `Dockerfile` automatisch und stellt die API auf Port `7860` bereit.
 6. Prüfe den Health-Endpunkt deiner Space-URL (Muster: `https://<username>-<space-name>.hf.space/health`).
+
+> Details zum Security-Audit, allen Härtungsmaßnahmen und der vollständigen Deployment-Checkliste findest du in [SECURITY.md](SECURITY.md).
 
 ### Teil B: Frontend auf Vercel
 

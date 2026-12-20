@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
+import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
 import { POPULAR_STOCKS } from "@/lib/stocks";
 
 const CHIP_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE", "SIE.DE", "RHM.DE", "TSLA", "AMZN"];
@@ -20,6 +21,7 @@ export function TickerSearchBar({
   const router = useRouter();
   const [input, setInput] = useState(initialValue);
   const [focused, setFocused] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const suggestions = useMemo(() => {
     const q = input.trim().toLowerCase();
@@ -31,10 +33,14 @@ export function TickerSearchBar({
   }, [input]);
 
   const navigateTo = (symbol: string) => {
-    const cleaned = symbol.trim().toUpperCase();
-    if (!cleaned) return;
+    const result = validateTickerInput(symbol);
+    if (!result.valid) {
+      setValidationError(result.error || "Ungültiges Ticker-Symbol.");
+      return;
+    }
+    setValidationError(null);
     setFocused(false);
-    router.push(`/stock/${encodeURIComponent(cleaned)}`);
+    router.push(`/stock/${encodeURIComponent(result.normalized)}`);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -44,7 +50,7 @@ export function TickerSearchBar({
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleSubmit} className="relative" role="search">
+      <form onSubmit={handleSubmit} className="relative" role="search" noValidate>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
@@ -55,16 +61,24 @@ export function TickerSearchBar({
             <input
               id="ticker-search-input"
               type="search"
+              maxLength={TICKER_MAX_LENGTH}
               autoComplete="off"
+              spellCheck={false}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (validationError) setValidationError(null);
+              }}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
               placeholder="Symbol oder Name eingeben (z. B. AAPL, NVDA, SAP.DE)"
               aria-label="Aktiensymbol oder Unternehmensname suchen"
-              className={`w-full rounded-xl border border-slate-700/80 bg-[#0f141b] text-slate-100 placeholder:text-slate-500 transition focus:border-sky-400/60 focus:outline-none ${
-                compact ? "py-2.5 pl-10 pr-4 text-sm" : "py-3.5 pl-11 pr-4 text-sm sm:text-base"
-              }`}
+              aria-invalid={Boolean(validationError)}
+              className={`w-full rounded-xl border bg-[#0f141b] text-slate-100 placeholder:text-slate-500 transition focus:outline-none ${
+                validationError
+                  ? "border-rose-500/60 focus:border-rose-400"
+                  : "border-slate-700/80 focus:border-sky-400/60"
+              } ${compact ? "py-2.5 pl-10 pr-4 text-sm" : "py-3.5 pl-11 pr-4 text-sm sm:text-base"}`}
             />
 
             {focused && suggestions.length > 0 && (
@@ -108,6 +122,12 @@ export function TickerSearchBar({
             Analysieren
           </button>
         </div>
+
+        {validationError && (
+          <p role="alert" className="mt-2 text-xs text-rose-400">
+            {validationError}
+          </p>
+        )}
       </form>
 
       {showChips && (

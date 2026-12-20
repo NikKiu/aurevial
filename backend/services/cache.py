@@ -4,21 +4,29 @@ import time
 from typing import Any
 
 
-def _read_default_ttl() -> int:
-    raw = os.getenv("CACHE_TTL_SECONDS", "300")
+def _read_bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
+    raw = os.getenv(name, str(default))
     try:
-        ttl = int(raw)
-        return max(ttl, 10)
+        value = int(raw)
+        return max(minimum, min(maximum, value))
     except ValueError:
-        return 300
+        return default
 
 
 class TTLCache:
-    """Thread-safe in-memory TTL cache with stale fallback support."""
+    """Thread-safe, bounded in-memory TTL cache with max-age stale fallback."""
 
-    def __init__(self, default_ttl: int = 300, max_entries: int = 256) -> None:
-        self.default_ttl = default_ttl
-        self.max_entries = max_entries
+    def __init__(
+        self,
+        default_ttl: int = 300,
+        max_entries: int = 256,
+        max_stale_age: int | None = None,
+    ) -> None:
+        self.default_ttl = max(10, min(3600, default_ttl))
+        self.max_entries = max(16, min(1024, max_entries))
+        self.max_stale_age = (
+            max(self.default_ttl * 3, 900) if max_stale_age is None else max(0, max_stale_age)
+        )
         self._lock = threading.RLock()
         self._store: dict[str, tuple[float, Any]] = {}
 
@@ -35,17 +43,22 @@ class TTLCache:
             return value
 
     def get_stale(self, key: str) -> Any | None:
-        """Return cached value even if expired (for transient upstream fallbacks)."""
+        """Return cached value only if within max_stale_age; otherwise evict and return None."""
+        now = time.monotonic()
         with self._lock:
             entry = self._store.get(key)
             if entry is None:
                 return None
-            return entry[1]
+            expires_at, value = entry
+            if now > expires_at + self.max_stale_age:
+                self._store.pop(key, None)
+                return None
+            return value
 
     def set(self, key: str, value: Any, ttl: int | None = None) -> None:
-        """Store a value with a relative TTL in seconds."""
-        effective_ttl = self.default_ttl if ttl is None else ttl
-        expires_at = time.monotonic() + max(effective_ttl, 0)
+        """Store a value with a bounded relative TTL in seconds."""
+        effective_ttl = self.default_ttl if ttl is None else max(0, min(3600, ttl))
+        expires_at = time.monotonic() + effective_ttl
         with self._lock:
             if key not in self._store and len(self._store) >= self.max_entries:
                 self._evict_locked()
@@ -72,4 +85,7 @@ class TTLCache:
             self._store.pop(oldest_key, None)
 
 
-market_cache = TTLCache(default_ttl=_read_default_ttl(), max_entries=256)
+market_cache = TTLCache(
+    default_ttl=_read_bounded_int("CACHE_TTL_SECONDS", 300, 10, 3600),
+    max_entries=_read_bounded_int("CACHE_MAX_ENTRIES", 256, 16, 1024),
+)

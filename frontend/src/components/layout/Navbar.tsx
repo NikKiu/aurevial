@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 
+import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
+
 const NAV_ITEMS = [
   { href: "/", label: "Markt-Report" },
   { href: "/recommendations", label: "Kaufempfehlungen" },
@@ -15,6 +17,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (href: string) => {
@@ -24,11 +27,15 @@ export function Navbar() {
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const cleaned = query.trim().toUpperCase();
-    if (!cleaned) return;
+    const result = validateTickerInput(query);
+    if (!result.valid) {
+      setSearchError("Ungültiges Symbol (1–15 Zeichen).");
+      return;
+    }
+    setSearchError(null);
     setMobileOpen(false);
     setQuery("");
-    router.push(`/stock/${encodeURIComponent(cleaned)}`);
+    router.push(`/stock/${encodeURIComponent(result.normalized)}`);
   };
 
   return (
@@ -95,18 +102,38 @@ export function Navbar() {
           onSubmit={handleSearch}
           className="hidden w-full max-w-xs items-center md:flex"
           role="search"
+          noValidate
         >
           <div className="relative w-full">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               id="nav-ticker-search"
               type="search"
+              maxLength={TICKER_MAX_LENGTH}
+              spellCheck={false}
+              autoComplete="off"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (searchError) setSearchError(null);
+              }}
               placeholder="Ticker suchen (z. B. AAPL, SAP.DE)"
               aria-label="Ticker suchen"
-              className="w-full rounded-lg border border-slate-700/70 bg-[#0f141b] py-1.5 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-sky-400/60 focus:outline-none"
+              aria-invalid={Boolean(searchError)}
+              className={`w-full rounded-lg border bg-[#0f141b] py-1.5 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 transition focus:outline-none ${
+                searchError
+                  ? "border-rose-500/60 focus:border-rose-400"
+                  : "border-slate-700/70 focus:border-sky-400/60"
+              }`}
             />
+            {searchError && (
+              <p
+                role="alert"
+                className="absolute left-0 top-full mt-1 rounded bg-[#0f141b] px-2 py-0.5 text-[11px] text-rose-400 shadow"
+              >
+                {searchError}
+              </p>
+            )}
           </div>
         </form>
 
@@ -124,19 +151,35 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-slate-800/80 bg-[#0b1016] px-4 pb-4 pt-3 md:hidden">
-          <form onSubmit={handleSearch} className="mb-3" role="search">
+          <form onSubmit={handleSearch} className="mb-3" role="search" noValidate>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 id="mobile-nav-ticker-search"
                 type="search"
+                maxLength={TICKER_MAX_LENGTH}
+                spellCheck={false}
+                autoComplete="off"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (searchError) setSearchError(null);
+                }}
                 placeholder="AAPL, NVDA, SAP.DE …"
                 aria-label="Ticker suchen"
-                className="w-full rounded-lg border border-slate-700/70 bg-[#0f141b] py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none"
+                aria-invalid={Boolean(searchError)}
+                className={`w-full rounded-lg border bg-[#0f141b] py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none ${
+                  searchError
+                    ? "border-rose-500/60 focus:border-rose-400"
+                    : "border-slate-700/70 focus:border-sky-400/60"
+                }`}
               />
             </div>
+            {searchError && (
+              <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                {searchError}
+              </p>
+            )}
           </form>
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {

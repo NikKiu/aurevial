@@ -23,6 +23,8 @@ export function StateFeedback({
       : error.message || "Ein unerwarteter Fehler ist aufgetreten.";
 
   const isNotFound = apiError?.kind === "not_found";
+  const isRateLimited = apiError?.kind === "rate_limited";
+  const isBadRequest = apiError?.kind === "bad_request";
   const isSleeping = apiError?.kind === "sleeping" || apiError?.kind === "network";
 
   return (
@@ -33,14 +35,14 @@ export function StateFeedback({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
-            isNotFound
+            isNotFound || isRateLimited || isBadRequest
               ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
               : isSleeping
               ? "border-sky-500/25 bg-sky-500/10 text-sky-400"
               : "border-rose-500/25 bg-rose-500/10 text-rose-400"
           }`}
         >
-          {isNotFound ? (
+          {isNotFound || isBadRequest ? (
             <SearchX className="h-5 w-5" />
           ) : isSleeping ? (
             <ServerCrash className="h-5 w-5" />
@@ -53,6 +55,10 @@ export function StateFeedback({
           <h2 className="text-lg font-semibold tracking-tight text-slate-100">
             {isNotFound
               ? `Ticker „${ticker || "Unbekannt"}“ nicht gefunden`
+              : isRateLimited
+              ? "Anfragelimit erreicht"
+              : isBadRequest
+              ? "Ungültiges Symbol oder Anfrageformat"
               : isSleeping
               ? "Analyse-Backend startet oder ist nicht erreichbar"
               : "Daten konnten nicht geladen werden"}

@@ -1,3 +1,4 @@
+import { getSafeApiBaseUrl, validateTickerInput } from "./security";
 import type {
   ChartRange,
   MarketReportResponse,
@@ -6,15 +7,14 @@ import type {
   StockDetailResponse,
 } from "./types";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:7860"
-).replace(/\/+$/, "");
+export const API_BASE_URL = getSafeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
 
 const REQUEST_TIMEOUT_MS = 35_000;
 
 export type ApiErrorKind =
   | "not_found"
   | "bad_request"
+  | "rate_limited"
   | "sleeping"
   | "server_error"
   | "network";
@@ -54,18 +54,22 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "strict-origin-when-cross-origin",
       signal: controller.signal,
     });
 
     if (!response.ok) {
       let detail = "";
-      try {
-        const body = (await response.json()) as { detail?: string };
-        if (typeof body?.detail === "string") {
-          detail = body.detail;
+      if (response.status < 500) {
+        try {
+          const body = (await response.json()) as { detail?: string };
+          if (typeof body?.detail === "string") {
+            detail = body.detail.slice(0, 240);
+          }
+        } catch {
+          // Response body is not JSON.
         }
-      } catch {
-        // Response body is not JSON.
       }
 
       if (response.status === 404) {
@@ -73,6 +77,13 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
           "not_found",
           detail || "Das angeforderte Symbol wurde nicht gefunden.",
           404
+        );
+      }
+      if (response.status === 429) {
+        throw new ApiError(
+          "rate_limited",
+          "Zu viele Anfragen in kurzer Zeit. Bitte warte einen Moment und versuche es erneut.",
+          429
         );
       }
       if (response.status === 400 || response.status === 422) {
@@ -85,13 +96,13 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
       if (response.status === 502 || response.status === 503 || response.status === 504) {
         throw new ApiError(
           "sleeping",
-          detail || "Das Analyse-Backend startet gerade oder ist vorübergehend nicht erreichbar.",
+          "Das Analyse-Backend startet gerade oder ist vorübergehend nicht erreichbar.",
           response.status
         );
       }
       throw new ApiError(
         "server_error",
-        detail || `Serverfehler (${response.status}) beim Abrufen der Marktdaten.`,
+        "Beim Abrufen der Marktdaten ist ein unerwarteter Serverfehler aufgetreten.",
         response.status
       );
     }
@@ -112,7 +123,7 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
     }
     throw new ApiError(
       "network",
-      `Keine Verbindung zur API (${API_BASE_URL}). Prüfe, ob das Backend läuft oder gerade aufwacht.`
+      "Keine Verbindung zum Analyse-Backend möglich. Bitte prüfe, ob der Server erreichbar ist oder gerade aufwacht."
     );
   } finally {
     clearTimeout(timer);
@@ -131,7 +142,13 @@ export function fetchStockDetail(
   range: ChartRange = "6M",
   signal?: AbortSignal
 ): Promise<StockDetailResponse> {
-  const encoded = encodeURIComponent(ticker.trim().toUpperCase());
+  const validation = validateTickerInput(ticker);
+  if (!validation.valid) {
+    return Promise.reject(
+      new ApiError("bad_request", validation.error || "Ungültiges Ticker-Symbol.", 400)
+    );
+  }
+  const encoded = encodeURIComponent(validation.normalized);
   const params = new URLSearchParams({ range });
   return requestJson<StockDetailResponse>(`/api/stock/${encoded}?${params.toString()}`, signal);
 }
