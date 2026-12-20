@@ -37,7 +37,7 @@ export default function ImpressumPage() {
         <h2 className="text-base font-semibold text-ink">Kontakt</h2>
         <p>
           Bei Fragen oder Hinweisen erreichst du das Projekt unter:{" "}
-          <span className="font-medium text-ink">[ni_ku@gmx.net]</span>
+          <span className="font-medium text-ink">ni_ku@gmx.net</span>
         </p>
       </section>
 
