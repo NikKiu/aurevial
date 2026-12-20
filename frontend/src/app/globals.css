@@ -9,11 +9,11 @@
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --brand: #059669;
-  --brand-hover: #047857;
-  --brand-soft: rgba(16, 185, 129, 0.1);
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --brand: #047857;
+  --brand-hover: #065f46;
+  --brand-soft: rgba(4, 120, 87, 0.1);
   color-scheme: light;
 }
 
@@ -24,11 +24,11 @@
   --border-subtle: #22262e;
   --border-strong: #323846;
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --brand: #10b981;
   --brand-hover: #34d399;
-  --brand-soft: rgba(16, 185, 129, 0.14);
+  --brand-soft: rgba(16, 185, 129, 0.15);
   color-scheme: dark;
 }
 

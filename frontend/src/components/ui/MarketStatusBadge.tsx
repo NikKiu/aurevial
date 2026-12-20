@@ -44,11 +44,11 @@ export function MarketStatusBadge({
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-elevated font-medium whitespace-nowrap text-ink-muted ${
-          compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
+        className={`inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-elevated text-xs font-medium whitespace-nowrap text-ink-secondary ${
+          compact ? "px-2 py-0.5" : "px-2.5 py-0.5"
         }`}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-ink-muted/40" />
+        <span className="h-1.5 w-1.5 rounded-full bg-ink-muted/60" />
         <span>Handelszeit</span>
       </span>
     );
@@ -57,18 +57,18 @@ export function MarketStatusBadge({
   return (
     <span
       title={info.hoursHint}
-      className={`inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap ${
-        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
+      className={`inline-flex items-center gap-1.5 rounded-full border text-xs font-medium whitespace-nowrap ${
+        compact ? "px-2 py-0.5" : "px-2.5 py-0.5"
       } ${
         isOpen
-          ? "border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "border-line bg-elevated text-ink-muted"
+          ? "border-emerald-600/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "border-line-strong/80 bg-elevated text-ink-secondary"
       }`}
     >
       <span
         aria-hidden="true"
         className={`h-1.5 w-1.5 rounded-full ${
-          isOpen ? "bg-emerald-500" : "bg-ink-muted/70"
+          isOpen ? "bg-emerald-600 dark:bg-emerald-400" : "bg-ink-muted"
         }`}
       />
       <span>{info.label}</span>
