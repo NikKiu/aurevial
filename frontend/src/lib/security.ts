@@ -61,8 +61,11 @@ export function getSafeExternalUrl(raw: string | null | undefined): string | nul
 }
 
 export function getSafeApiBaseUrl(raw: string | undefined): string {
-  const fallback = "http://localhost:7860";
-  const candidate = (raw || fallback).trim();
+  const fallback =
+    process.env.NODE_ENV === "production"
+      ? "https://full-stack-stocks-and-news.onrender.com"
+      : "http://localhost:7860";
+  const candidate = (raw || fallback).trim().replace(/\/+$/, "");
   if (!candidate || CONTROL_CHARS_RE.test(candidate) || !/^https?:\/\//i.test(candidate)) {
     return fallback;
   }

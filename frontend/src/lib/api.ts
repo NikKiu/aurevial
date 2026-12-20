@@ -9,7 +9,7 @@ import type {
 
 export const API_BASE_URL = getSafeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
 
-const REQUEST_TIMEOUT_MS = 35_000;
+const REQUEST_TIMEOUT_MS = 55_000;
 
 export type ApiErrorKind =
   | "not_found"
@@ -32,6 +32,7 @@ export class ApiError extends Error {
 }
 
 async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promise<T> {
+  const normalizedPath = `/${path.replace(/^\/+/, "")}`;
   const controller = new AbortController();
   let timedOut = false;
 
@@ -50,7 +51,7 @@ async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promi
   }
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",

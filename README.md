@@ -15,6 +15,11 @@ Eine produktionsreife, voll responsive Full-Stack-Webapp zur Aktien- und Marktan
 
 > **Wichtiger Hinweis:** Alle Scores, Stimmungsindikatoren und Kaufempfehlungen werden automatisiert auf Basis öffentlicher Marktdaten (`yfinance`) berechnet. Sie dienen ausschließlich Informations- und Demonstrationszwecken und stellen **keine Anlageberatung** im Sinne des WpHG dar.
 
+## Live-Deployment
+
+- **Frontend (Vercel):** https://full-stack-stocks-and-news.vercel.app
+- **Backend API (Render):** https://full-stack-stocks-and-news.onrender.com (Health-Check: `/health`)
+
 ---
 
 ## Architektur & Projektstruktur
@@ -160,17 +165,17 @@ npm run build
 
 ## Deployment
 
-### Teil A: Backend auf Hugging Face Spaces (Docker SDK)
+### Teil A: Backend auf Render (Docker)
 
-1. Erstelle auf [huggingface.co/spaces](https://huggingface.co/spaces) einen neuen Space.
-2. Wähle als SDK **Docker** (Blank) und lege einen Namen fest (z. B. `marketpulse-api`).
-3. Übertrage dieses Repository direkt in dein Space-Repository (oder nutze Git-Sync). Dank des Root-`Dockerfile`, der `.dockerignore` und des YAML-Headers in dieser `README.md` (`sdk: docker`, `app_port: 7860`) baut Hugging Face Spaces automatisch das Backend aus `backend/` und ignoriert `frontend/`. *(Alternativ kann der Inhalt von `backend/` samt `backend/Dockerfile` weiterhin standalone betrieben werden.)*
-4. Setze unter **Settings → Variables and secrets** die Umgebungsvariablen:
+1. Erstelle auf [render.com](https://render.com) einen neuen **Web Service** und verbinde dieses GitHub-Repository.
+2. Runtime: **Docker** (nutzt das gehärtete Root-`Dockerfile`, das automatisch Renders `PORT`-Variable verwendet; Fallback `7860`).
+3. Setze unter **Environment Variables**:
    - `ENVIRONMENT`: `production` (deaktiviert `/docs`, `/redoc` und `/openapi.json` sowie Detail-Fehlermeldungen).
-   - `ALLOWED_ORIGINS`: zunächst `http://localhost:3000` (nach dem Vercel-Deploy ergänzt du deine Vercel-URL, z. B. `https://dein-projekt.vercel.app`).
-   - Optional `CACHE_TTL_SECONDS`: `300` (Standard: 5 Minuten) sowie `RATE_LIMIT_REQUESTS`: `60`.
-5. Hugging Face Spaces baut das `Dockerfile` automatisch und stellt die API auf Port `7860` bereit.
-6. Prüfe den Health-Endpunkt deiner Space-URL (Muster: `https://<username>-<space-name>.hf.space/health`).
+   - `ALLOWED_ORIGINS`: `https://full-stack-stocks-and-news.vercel.app` (ohne abschließenden Slash).
+   - Optional: `CACHE_TTL_SECONDS=300`, `CACHE_MAX_ENTRIES=256`, `RATE_LIMIT_REQUESTS=60`, `RATE_LIMIT_WINDOW_SECONDS=60`, `API_REQUEST_TIMEOUT_SECONDS=45`.
+4. Health-Check-Pfad in Render: `/health` (Live-URL: `https://full-stack-stocks-and-news.onrender.com/health`).
+
+*(Optional alternativ auf **Hugging Face Spaces** mit Docker SDK: Dank Root-`Dockerfile`, `.dockerignore` und YAML-Header in dieser `README.md` (`sdk: docker`, `app_port: 7860`) funktioniert das Repository unverändert auch dort.)*
 
 > Details zum Security-Audit, allen Härtungsmaßnahmen und der vollständigen Deployment-Checkliste findest du in [SECURITY.md](SECURITY.md).
 
@@ -180,11 +185,11 @@ npm run build
 2. Stelle unter **Project Settings → Root Directory** den Wert `frontend` ein.
 3. Framework Preset: **Next.js** (wird automatisch erkannt).
 4. Setze unter **Environment Variables**:
-   - `NEXT_PUBLIC_API_URL`: deine Hugging-Face-Space-URL ohne abschließenden Slash, z. B. `https://<username>-<space-name>.hf.space`.
-5. Klicke auf **Deploy**.
-6. **Wichtig (CORS):** Trage die vergebene Vercel-Produktions-URL (z. B. `https://dein-projekt.vercel.app`) in Hugging Face Spaces unter `ALLOWED_ORIGINS` nach (kommagetrennt ohne abschließenden Slash) und starte den Space kurz neu.
+   - `NEXT_PUBLIC_API_URL`: `https://full-stack-stocks-and-news.onrender.com` (ohne abschließenden Slash; wird automatisch in `connect-src` der CSP übernommen).
+5. Live-URL: `https://full-stack-stocks-and-news.vercel.app`.
+6. **Wichtig (CORS):** Stelle sicher, dass `ALLOWED_ORIGINS` im Render-Backend exakt auf `https://full-stack-stocks-and-news.vercel.app` (ohne abschließenden Slash) steht.
 
-> **Hinweis zu Kaltstarts:** Kostenlose Hugging-Face-Spaces wechseln bei Inaktivität in den Ruhemodus. Das Frontend zeigt währenddessen einen verständlichen Hinweis und bietet einen direkten Wiederholungsversuch an.
+> **Hinweis zu Kaltstarts:** Kostenlose Cloud-Instanzen (z. B. Render Free Tier) wechseln bei Inaktivität in den Ruhemodus. Das Frontend nutzt ein 55-Sekunden-Timeout, zeigt währenddessen einen verständlichen Hinweis und bietet einen direkten Wiederholungsversuch an.
 
 ---
 

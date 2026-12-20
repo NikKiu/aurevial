@@ -53,6 +53,10 @@ test("safeDecodeTicker handles malformed percent-encoding without throwing", () 
 
 test("getSafeApiBaseUrl rejects unsafe schemes and strips trailing slash", () => {
   assert.equal(
+    getSafeApiBaseUrl("https://full-stack-stocks-and-news.onrender.com///"),
+    "https://full-stack-stocks-and-news.onrender.com"
+  );
+  assert.equal(
     getSafeApiBaseUrl("https://example-space.hf.space/"),
     "https://example-space.hf.space"
   );

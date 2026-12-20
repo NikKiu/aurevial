@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
+const PROD_API_ORIGIN = "https://full-stack-stocks-and-news.onrender.com";
+const DEV_API_ORIGIN = "http://localhost:7860";
 
 function resolveApiOrigin(rawUrl: string | undefined): string {
-  const fallback = "http://localhost:7860";
-  const candidate = (rawUrl || fallback).trim();
+  const fallback = isProduction ? PROD_API_ORIGIN : DEV_API_ORIGIN;
+  const candidate = (rawUrl || fallback).trim().replace(/\/+$/, "");
   try {
     const parsed = new URL(candidate);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {

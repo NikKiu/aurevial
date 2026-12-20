@@ -60,42 +60,46 @@ Dieser Bericht dokumentiert das Security-Audit (orientiert an **OWASP Top 10** u
 - **Komponenten & API-Client:**
   - [`NewsFeed.tsx`](frontend/src/components/market/NewsFeed.tsx): nutzt `getSafeExternalUrl(item.link)` + `rel="noopener noreferrer"`.
   - [`TickerSearchBar.tsx`](frontend/src/components/stock/TickerSearchBar.tsx) & [`Navbar.tsx`](frontend/src/components/layout/Navbar.tsx): `maxLength={15}`, `spellCheck={false}`, `validateTickerInput(...)` vor Navigation.
-  - [`api.ts`](frontend/src/lib/api.ts): `AbortController`-Timeout (35 s), `credentials: "omit"`, `validateTickerInput` vor dem Request, `429`-Behandlung (`rate_limited`), keine Preisgabe interner Backend-URLs oder `5xx`-Details.
+  - [`api.ts`](frontend/src/lib/api.ts): `AbortController`-Timeout (55 s), `credentials: "omit"`, Slash-Normalisierung gegen `//api/...`, `validateTickerInput` vor dem Request, `429`-Behandlung (`rate_limited`), keine Preisgabe interner Backend-URLs oder `5xx`-Details.
   - [`StateFeedback.tsx`](frontend/src/components/ui/StateFeedback.tsx): dedizierte Hinweise für `429` (`rate_limited`) und `400`/`422` (`bad_request`).
 
 ---
 
 ## 3. Checkliste für das sichere Produktions-Deployment
 
-### Hugging Face Spaces (Backend, Docker SDK, Port `7860`)
+### Render (Backend, Docker, dynamischer `PORT` / Fallback `7860`)
+- **Live-URL:** `https://full-stack-stocks-and-news.onrender.com`
 
-| Variable | Pflicht | Empfohlener Wert | Hinweis |
+| Variable | Pflicht | Finaler Wert | Hinweis |
 | --- | :---: | --- | --- |
 | `ENVIRONMENT` | **Ja** | `production` | Deaktiviert `/docs`, `/redoc`, `/openapi.json` und Detail-Fehler |
-| `ALLOWED_ORIGINS` | **Ja** | `https://<dein-frontend>.vercel.app` | Keine Wildcards (`*`), kein abschließender Slash |
+| `ALLOWED_ORIGINS` | **Ja** | `https://full-stack-stocks-and-news.vercel.app` | Keine Wildcards (`*`), kein abschließender Slash |
+| `PORT` | Auto | *(von Render gesetzt)* | Dockerfile liest `${PORT:-7860}` automatisch für `uvicorn` & `HEALTHCHECK` |
 | `RATE_LIMIT_REQUESTS` | Optional | `60` | Max. Anfragen pro IP und Zeitfenster für `/api/*` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Optional | `60` | Länge des Sliding-Windows in Sekunden |
-| `TRUST_PROXY_HEADERS` | Optional | `true` | Nutzt `X-Forwarded-For` hinter dem HF-Reverse-Proxy |
+| `TRUST_PROXY_HEADERS` | Optional | `true` | Nutzt `X-Forwarded-For` hinter dem Render-Reverse-Proxy |
 | `CACHE_TTL_SECONDS` | Optional | `300` | In-Memory-Cache-TTL (10–3600 s) |
 | `CACHE_MAX_ENTRIES` | Optional | `256` | Obergrenze Cache-Einträge (16–1024) |
 | `API_REQUEST_TIMEOUT_SECONDS` | Optional | `45` | Timeout pro externem `yfinance`-Aufruf (5–120 s) |
 
 ### Vercel (Frontend, Root Directory: `frontend`)
+- **Live-URL:** `https://full-stack-stocks-and-news.vercel.app`
 
-| Variable | Pflicht | Empfohlener Wert | Hinweis |
+| Variable | Pflicht | Finaler Wert | Hinweis |
 | --- | :---: | --- | --- |
-| `NEXT_PUBLIC_API_URL` | **Ja** | `https://<user>-<space>.hf.space` | HTTPS ohne abschließenden Slash; wird in CSP `connect-src` aufgenommen |
+| `NEXT_PUBLIC_API_URL` | **Ja** | `https://full-stack-stocks-and-news.onrender.com` | HTTPS ohne abschließenden Slash; wird in CSP `connect-src` aufgenommen |
 
 ### Post-Deploy-Prüfung (empfohlen)
 ```bash
 # 1. Docs müssen in Produktion 404 liefern:
-curl -s -o /dev/null -w "%{http_code}\n" https://<user>-<space>.hf.space/docs
+curl -s -o /dev/null -w "%{http_code}\n" https://full-stack-stocks-and-news.onrender.com/docs
 
-# 2. Security-Header am Backend prüfen:
-curl -sI https://<user>-<space>.hf.space/health
+# 2. Security-Header & CORS am Backend prüfen:
+curl -sI -H "Origin: https://full-stack-stocks-and-news.vercel.app" \
+  https://full-stack-stocks-and-news.onrender.com/health
 
 # 3. Security-Header & CSP am Frontend prüfen:
-curl -sI https://<dein-frontend>.vercel.app/
+curl -sI https://full-stack-stocks-and-news.vercel.app/
 ```
 
 ---

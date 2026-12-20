@@ -464,3 +464,13 @@ def test_production_mode_disables_docs_and_ignores_wildcard_cors(monkeypatch) ->
         assert r_500.status_code == 500
         assert "secret" not in r_500.text
         assert r_500.json() == {"detail": "Interner Serverfehler beim Verarbeiten der Anfrage."}
+
+    # Default production CORS origin (when ALLOWED_ORIGINS is unset) points to Vercel without slash.
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    default_prod_settings = load_security_settings()
+    assert default_prod_settings.allowed_origins == ["https://full-stack-stocks-and-news.vercel.app"]
+
+    # Trailing slash on ALLOWED_ORIGINS is normalized away.
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://full-stack-stocks-and-news.vercel.app/")
+    normalized_settings = load_security_settings()
+    assert normalized_settings.allowed_origins == ["https://full-stack-stocks-and-news.vercel.app"]

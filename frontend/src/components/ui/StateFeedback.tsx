@@ -68,8 +68,8 @@ export function StateFeedback({
 
           {isSleeping && (
             <p className="text-xs leading-relaxed text-slate-500">
-              Hinweis: Auf kostenlosen Cloud-Instanzen (z. B. Hugging Face Spaces) schläft das
-              Backend nach Inaktivität kurz ein. Ein Kaltstart dauert typischerweise 15–30 Sekunden.
+              Hinweis: Auf kostenlosen Cloud-Instanzen (z. B. Render) schläft das Backend nach
+              Inaktivität kurz ein. Ein Kaltstart dauert typischerweise 20–50 Sekunden.
             </p>
           )}
 

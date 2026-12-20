@@ -132,6 +132,10 @@ class SecuritySettings:
     api_request_timeout_seconds: float
 
 
+DEFAULT_PRODUCTION_ORIGIN = "https://full-stack-stocks-and-news.vercel.app"
+DEFAULT_DEV_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+
+
 def load_security_settings() -> SecuritySettings:
     """Load and validate security settings from environment variables."""
     raw_env = os.getenv("ENVIRONMENT", "development").strip().lower()
@@ -140,7 +144,7 @@ def load_security_settings() -> SecuritySettings:
     )
     is_production = environment == "production"
 
-    default_origins = "" if is_production else "http://localhost:3000,http://127.0.0.1:3000"
+    default_origins = DEFAULT_PRODUCTION_ORIGIN if is_production else DEFAULT_DEV_ORIGINS
     raw_origins = os.getenv("ALLOWED_ORIGINS", default_origins)
 
     validated_origins: list[str] = []
