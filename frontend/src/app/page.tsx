@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 
-import { MarketReportView } from "@/components/market/MarketReportView";
+import { LandingView } from "@/components/landing/LandingView";
 
 export const metadata: Metadata = {
-  title: "Markt-Report",
+  title: {
+    absolute: "MarketPulse — Moderne Aktien-, Markt- & News-Analyse",
+  },
   description:
-    "Tages-Marktreport mit DAX, S&P 500, NASDAQ, Top Movern und automatisiertem News-Sentiment.",
+    "2026 Editorial-Fintech Plattform für Live-Indizes, Tages-Marktreports, Google-News-Stil Finanznachrichten und transparente Aktien-Scores.",
 };
 
 export default function HomePage() {
-  return <MarketReportView />;
+  return <LandingView />;
 }

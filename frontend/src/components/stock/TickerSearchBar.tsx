@@ -54,7 +54,7 @@ export function TickerSearchBar({
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
-              className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 ${
+              className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted ${
                 compact ? "h-4 w-4" : "h-5 w-5"
               }`}
             />
@@ -74,17 +74,17 @@ export function TickerSearchBar({
               placeholder="Symbol oder Name eingeben (z. B. AAPL, NVDA, SAP.DE)"
               aria-label="Aktiensymbol oder Unternehmensname suchen"
               aria-invalid={Boolean(validationError)}
-              className={`w-full rounded-xl border bg-[#0f141b] text-slate-100 placeholder:text-slate-500 transition focus:outline-none ${
+              className={`w-full rounded-xl border bg-surface text-ink placeholder:text-ink-muted transition focus:outline-none ${
                 validationError
-                  ? "border-rose-500/60 focus:border-rose-400"
-                  : "border-slate-700/80 focus:border-sky-400/60"
+                  ? "border-rose-500/70 focus:border-rose-500"
+                  : "border-line focus:border-brand"
               } ${compact ? "py-2.5 pl-10 pr-4 text-sm" : "py-3.5 pl-11 pr-4 text-sm sm:text-base"}`}
             />
 
             {focused && suggestions.length > 0 && (
               <ul
                 role="listbox"
-                className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-700/80 bg-[#0f141b] shadow-2xl"
+                className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
               >
                 {suggestions.map((entry) => (
                   <li key={entry.ticker}>
@@ -94,15 +94,15 @@ export function TickerSearchBar({
                         e.preventDefault();
                         navigateTo(entry.ticker);
                       }}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-slate-800/70"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-elevated"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono font-semibold text-slate-100">
+                        <span className="font-mono font-semibold text-ink">
                           {entry.ticker}
                         </span>
-                        <span className="ml-2 text-xs text-slate-400">{entry.name}</span>
+                        <span className="ml-2 text-xs text-ink-secondary">{entry.name}</span>
                       </div>
-                      <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                      <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
                         {entry.region}
                       </span>
                     </button>
@@ -115,7 +115,7 @@ export function TickerSearchBar({
           <button
             id="ticker-search-submit"
             type="submit"
-            className={`shrink-0 rounded-xl bg-sky-500 px-5 font-semibold text-slate-950 transition hover:bg-sky-400 ${
+            className={`shrink-0 rounded-xl bg-brand px-5 font-semibold text-white transition hover:bg-brand-hover ${
               compact ? "py-2.5 text-sm" : "py-3.5 text-sm"
             }`}
           >
@@ -124,7 +124,7 @@ export function TickerSearchBar({
         </div>
 
         {validationError && (
-          <p role="alert" className="mt-2 text-xs text-rose-400">
+          <p role="alert" className="mt-2 text-xs text-rose-600 dark:text-rose-400">
             {validationError}
           </p>
         )}
@@ -132,13 +132,13 @@ export function TickerSearchBar({
 
       {showChips && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-slate-500">Schnellwahl:</span>
+          <span className="mr-1 text-xs text-ink-muted">Schnellwahl:</span>
           {CHIP_TICKERS.map((sym) => (
             <button
               key={sym}
               type="button"
               onClick={() => navigateTo(sym)}
-              className="rounded-md border border-slate-800 bg-[#0f141b] px-2.5 py-1 font-mono text-xs text-slate-300 transition hover:border-sky-400/50 hover:text-sky-300"
+              className="rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink-secondary transition hover:border-brand hover:text-brand"
             >
               {sym}
             </button>

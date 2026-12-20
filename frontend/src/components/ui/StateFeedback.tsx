@@ -11,10 +11,14 @@ export function StateFeedback({
   error,
   ticker,
   onRetry,
+  backHref = "/market",
+  backLabel = "Zum Markt-Report",
 }: {
   error: Error | ApiError | string;
   ticker?: string;
   onRetry?: () => void;
+  backHref?: string;
+  backLabel?: string;
 }) {
   const apiError = error instanceof ApiError ? error : null;
   const message =
@@ -30,16 +34,16 @@ export function StateFeedback({
   return (
     <div
       role="alert"
-      className="mx-auto max-w-2xl rounded-xl border border-slate-700/60 bg-[#0f141b] p-6 sm:p-8"
+      className="mx-auto max-w-2xl rounded-xl border border-line bg-surface p-6 sm:p-8"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
             isNotFound || isRateLimited || isBadRequest
-              ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
+              ? "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300"
               : isSleeping
-              ? "border-sky-500/25 bg-sky-500/10 text-sky-400"
-              : "border-rose-500/25 bg-rose-500/10 text-rose-400"
+              ? "border-brand/25 bg-brand-soft text-brand"
+              : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400"
           }`}
         >
           {isNotFound || isBadRequest ? (
@@ -52,9 +56,11 @@ export function StateFeedback({
         </div>
 
         <div className="min-w-0 flex-1 space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-slate-100">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
             {isNotFound
-              ? `Ticker „${ticker || "Unbekannt"}“ nicht gefunden`
+              ? ticker
+                ? `Ticker „${ticker}“ nicht gefunden`
+                : "Eintrag nicht gefunden"
               : isRateLimited
               ? "Anfragelimit erreicht"
               : isBadRequest
@@ -64,28 +70,28 @@ export function StateFeedback({
               : "Daten konnten nicht geladen werden"}
           </h2>
 
-          <p className="text-sm leading-relaxed text-slate-400">{message}</p>
+          <p className="text-sm leading-relaxed text-ink-secondary">{message}</p>
 
           {isSleeping && (
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-ink-muted">
               Hinweis: Auf kostenlosen Cloud-Instanzen (z. B. Render) schläft das Backend nach
               Inaktivität kurz ein. Ein Kaltstart dauert typischerweise 20–50 Sekunden.
             </p>
           )}
 
-          {isNotFound && (
+          {isNotFound && ticker && (
             <div className="space-y-2 pt-1">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 Für deutsche Aktien nutze bitte das Yahoo-Finance-Kürzel mit Börsen-Suffix{" "}
-                <span className="font-mono text-slate-300">.DE</span> (z. B.{" "}
-                <span className="font-mono text-slate-300">SAP.DE</span>).
+                <span className="font-mono text-ink">.DE</span> (z. B.{" "}
+                <span className="font-mono text-ink">SAP.DE</span>).
               </p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_TICKERS.map((sym) => (
                   <Link
                     key={sym}
                     href={`/stock/${encodeURIComponent(sym)}`}
-                    className="rounded-md border border-slate-700/70 bg-slate-800/50 px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
+                    className="rounded-md border border-line bg-elevated px-2.5 py-1 font-mono text-xs text-ink transition hover:border-brand hover:text-brand"
                   >
                     {sym}
                   </Link>
@@ -100,17 +106,17 @@ export function StateFeedback({
                 id="retry-button"
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-2 rounded-lg bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-300 ring-1 ring-sky-400/30 transition hover:bg-sky-500/25"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
               >
                 <RefreshCw className="h-4 w-4" />
                 Erneut versuchen
               </button>
             )}
             <Link
-              href="/"
-              className="rounded-lg border border-slate-700/60 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500/70 hover:text-slate-100"
+              href={backHref}
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-secondary transition hover:border-line-strong hover:text-ink"
             >
-              Zum Markt-Report
+              {backLabel}
             </Link>
           </div>
         </div>

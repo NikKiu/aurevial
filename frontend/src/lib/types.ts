@@ -177,3 +177,54 @@ export interface RecommendationsResponse {
   counts_by_signal: Record<string, number>;
   updated_at: string;
 }
+
+export type NewsCategory = "all" | "markets" | "companies" | "politics";
+export type NewsArticleCategory = "markets" | "companies" | "politics";
+
+export interface NewsArticleItem {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  published_at: string | null;
+  category: NewsArticleCategory;
+  category_label: string;
+  image_url: string | null;
+  original_url: string;
+  related_tickers: string[];
+  sentiment_score: number;
+  sentiment_label: SentimentLabel;
+}
+
+export interface NewsHubResponse {
+  items: NewsArticleItem[];
+  total_count: number;
+  applied_category: NewsCategory;
+  counts_by_category: Record<string, number>;
+  updated_at: string;
+}
+
+export interface NewsDetailSection {
+  heading: string;
+  content: string;
+}
+
+export interface NewsDetailResponse {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  published_at: string | null;
+  category: NewsArticleCategory;
+  category_label: string;
+  image_url: string | null;
+  original_url: string;
+  related_tickers: string[];
+  sentiment_score: number;
+  sentiment_label: SentimentLabel;
+  matched_keywords: string[];
+  reading_time_minutes: number;
+  key_takeaways: string[];
+  sections: NewsDetailSection[];
+  updated_at: string;
+}

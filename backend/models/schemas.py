@@ -7,6 +7,8 @@ SignalCategory = Literal["Strong Buy", "Watch", "Hold", "Avoid"]
 SentimentLabel = Literal["positive", "neutral", "negative"]
 ChartRange = Literal["1M", "6M", "1Y"]
 MarketMood = Literal["bullish", "neutral", "bearish"]
+NewsCategory = Literal["all", "markets", "companies", "politics"]
+NewsArticleCategory = Literal["markets", "companies", "politics"]
 
 
 class SignalFilterEnum(str, Enum):
@@ -14,6 +16,13 @@ class SignalFilterEnum(str, Enum):
     WATCH = "Watch"
     HOLD = "Hold"
     AVOID = "Avoid"
+
+
+class NewsCategoryFilterEnum(str, Enum):
+    ALL = "all"
+    MARKETS = "markets"
+    COMPANIES = "companies"
+    POLITICS = "politics"
 
 
 class HealthResponse(BaseModel):
@@ -188,4 +197,52 @@ class RecommendationsResponse(BaseModel):
     total_count: int
     applied_filter: str | None = None
     counts_by_signal: dict[str, int]
+    updated_at: str
+
+
+class NewsArticleItem(BaseModel):
+    id: str
+    title: str
+    summary: str
+    source: str
+    published_at: str | None = None
+    category: NewsArticleCategory
+    category_label: str
+    image_url: str | None = None
+    original_url: str
+    related_tickers: list[str] = Field(default_factory=list)
+    sentiment_score: float
+    sentiment_label: SentimentLabel
+
+
+class NewsHubResponse(BaseModel):
+    items: list[NewsArticleItem]
+    total_count: int
+    applied_category: NewsCategory
+    counts_by_category: dict[str, int]
+    updated_at: str
+
+
+class NewsDetailSection(BaseModel):
+    heading: str
+    content: str
+
+
+class NewsDetailResponse(BaseModel):
+    id: str
+    title: str
+    summary: str
+    source: str
+    published_at: str | None = None
+    category: NewsArticleCategory
+    category_label: str
+    image_url: str | None = None
+    original_url: str
+    related_tickers: list[str] = Field(default_factory=list)
+    sentiment_score: float
+    sentiment_label: SentimentLabel
+    matched_keywords: list[str] = Field(default_factory=list)
+    reading_time_minutes: int
+    key_takeaways: list[str]
+    sections: list[NewsDetailSection]
     updated_at: str

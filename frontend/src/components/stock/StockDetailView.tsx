@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchStockDetail } from "@/lib/api";
-import { formatCompactNumber, formatDecimal, formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
+import {
+  formatCompactNumber,
+  formatDecimal,
+  formatPercent,
+  formatPrice,
+  formatTimestamp,
+} from "@/lib/format";
 import type { ChartRange, StockDetailResponse } from "@/lib/types";
 import { NewsFeed } from "@/components/market/NewsFeed";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
@@ -95,39 +101,38 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         />
       ) : data ? (
         <>
-          {/* Header */}
-          <section className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-5 sm:p-6">
+          <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl font-semibold tracking-tight text-slate-100 sm:text-3xl">
+                  <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                     {data.name}
                   </h1>
-                  <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
+                  <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-semibold text-brand">
                     {data.ticker}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 sm:text-sm">
+                <p className="text-xs text-ink-secondary sm:text-sm">
                   {[data.exchange, data.sector, data.industry].filter(Boolean).join(" · ") ||
                     "Börsennotiertes Wertpapier"}
                 </p>
-                <p className="font-mono text-[11px] text-slate-500">
+                <p className="font-mono text-[11px] text-ink-muted">
                   Stand: {formatTimestamp(data.updated_at)}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-5 sm:flex-col sm:items-end sm:gap-2">
                 <div className="text-left sm:text-right">
-                  <p className="font-mono text-3xl font-semibold tracking-tight text-slate-100 tabular-nums">
+                  <p className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
                     {formatPrice(data.price, data.currency)}
                   </p>
                   <p
                     className={`mt-0.5 font-mono text-sm font-medium tabular-nums ${
                       data.change_percent === null
-                        ? "text-slate-500"
+                        ? "text-ink-muted"
                         : (data.change_percent ?? 0) >= 0
-                        ? "text-emerald-400"
-                        : "text-rose-400"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
                     }`}
                   >
                     {data.change !== null
@@ -144,24 +149,23 @@ export function StockDetailView({ ticker }: { ticker: string }) {
               </div>
             </div>
 
-            {/* Compact Metrics Row */}
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-800/70 pt-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div>
-                <p className="text-[11px] text-slate-500">Marktkapitalisierung</p>
-                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                <p className="text-[11px] text-ink-muted">Marktkapitalisierung</p>
+                <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
                   {formatCompactNumber(data.metrics.market_cap, data.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500">KGV / Forward</p>
-                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                <p className="text-[11px] text-ink-muted">KGV / Forward</p>
+                <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
                   {formatDecimal(data.metrics.pe_ratio, 1)} /{" "}
                   {formatDecimal(data.metrics.forward_pe, 1)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500">52W-Spanne</p>
-                <p className="mt-0.5 font-mono text-xs text-slate-200 tabular-nums sm:text-sm">
+                <p className="text-[11px] text-ink-muted">52W-Spanne</p>
+                <p className="mt-0.5 font-mono text-xs text-ink tabular-nums sm:text-sm">
                   {data.metrics.fifty_two_week_low !== null &&
                   data.metrics.fifty_two_week_high !== null
                     ? `${formatDecimal(data.metrics.fifty_two_week_low, 1)} – ${formatDecimal(
@@ -172,43 +176,42 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500">30T-Performance</p>
+                <p className="text-[11px] text-ink-muted">30T-Performance</p>
                 <p
                   className={`mt-0.5 font-mono text-sm tabular-nums ${
                     data.metrics.return_30d_percent === null
-                      ? "text-slate-500"
+                      ? "text-ink-muted"
                       : data.metrics.return_30d_percent >= 0
-                      ? "text-emerald-400"
-                      : "text-rose-400"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
                   {formatPercent(data.metrics.return_30d_percent)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500">Abstand SMA-50</p>
+                <p className="text-[11px] text-ink-muted">Abstand SMA-50</p>
                 <p
                   className={`mt-0.5 font-mono text-sm tabular-nums ${
                     data.metrics.distance_to_sma50_percent === null
-                      ? "text-slate-500"
+                      ? "text-ink-muted"
                       : data.metrics.distance_to_sma50_percent >= 0
-                      ? "text-emerald-400"
-                      : "text-rose-400"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
                   {formatPercent(data.metrics.distance_to_sma50_percent)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500">Volumen</p>
-                <p className="mt-0.5 font-mono text-sm text-slate-200 tabular-nums">
+                <p className="text-[11px] text-ink-muted">Volumen</p>
+                <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
                   {formatCompactNumber(data.metrics.volume)}
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Chart */}
           <StockPriceChart
             history={data.history}
             currency={data.currency}
@@ -217,7 +220,6 @@ export function StockDetailView({ ticker }: { ticker: string }) {
             loadingRange={loadingRange}
           />
 
-          {/* Analyst Targets & Score Breakdown */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <AnalystTargetsCard
               targets={data.analyst_targets}
@@ -228,11 +230,11 @@ export function StockDetailView({ ticker }: { ticker: string }) {
             <ScoreBreakdownCard score={data.score} />
           </div>
 
-          {/* News */}
           <NewsFeed
             title={`Nachrichten zu ${data.ticker}`}
             items={data.news}
             emptyMessage={`Für ${data.ticker} wurden aktuell keine Schlagzeilen gefunden.`}
+            showHubLink
           />
         </>
       ) : null}

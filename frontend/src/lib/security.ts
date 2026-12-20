@@ -79,3 +79,31 @@ export function getSafeApiBaseUrl(raw: string | undefined): string {
     return fallback;
   }
 }
+
+export const NEWS_ID_REGEX = /^[a-z0-9][a-z0-9\-]{2,95}$/;
+
+export function isValidNewsId(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  return NEWS_ID_REGEX.test(raw.trim());
+}
+
+export function getSafeImageUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH) return null;
+  if (CONTROL_CHARS_RE.test(trimmed)) return null;
+  if (!/^https:\/\//i.test(trimmed)) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      return null;
+    }
+    if (!parsed.hostname || parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}

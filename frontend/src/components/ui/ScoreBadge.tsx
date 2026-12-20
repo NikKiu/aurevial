@@ -3,28 +3,28 @@
 function getScoreColor(score: number): { stroke: string; text: string; bg: string } {
   if (score >= 75) {
     return {
-      stroke: "#34d399",
-      text: "text-emerald-400",
+      stroke: "#10b981",
+      text: "text-emerald-700 dark:text-emerald-400",
       bg: "bg-emerald-500/10",
     };
   }
   if (score >= 60) {
     return {
-      stroke: "#2dd4bf",
-      text: "text-teal-300",
+      stroke: "#14b8a6",
+      text: "text-teal-700 dark:text-teal-300",
       bg: "bg-teal-500/10",
     };
   }
   if (score >= 40) {
     return {
-      stroke: "#fbbf24",
-      text: "text-amber-300",
+      stroke: "#f59e0b",
+      text: "text-amber-700 dark:text-amber-300",
       bg: "bg-amber-500/10",
     };
   }
   return {
-    stroke: "#f87171",
-    text: "text-rose-400",
+    stroke: "#f43f5e",
+    text: "text-rose-700 dark:text-rose-400",
     bg: "bg-rose-500/10",
   };
 }
@@ -61,13 +61,18 @@ export function ScoreBadge({
       style={{ width: dimension, height: dimension }}
       aria-label={`Score ${clamped} von 100`}
     >
-      <svg className="-rotate-90" width={dimension} height={dimension} viewBox={`0 0 ${dimension} ${dimension}`}>
+      <svg
+        className="-rotate-90"
+        width={dimension}
+        height={dimension}
+        viewBox={`0 0 ${dimension} ${dimension}`}
+      >
         <circle
           cx={dimension / 2}
           cy={dimension / 2}
           r={radius}
           fill="none"
-          stroke="rgba(148, 163, 184, 0.16)"
+          className="stroke-line-strong/60"
           strokeWidth={strokeWidth}
         />
         <circle

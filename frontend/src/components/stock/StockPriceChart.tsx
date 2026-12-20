@@ -1,5 +1,6 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import {
   Area,
   CartesianGrid,
@@ -42,19 +43,19 @@ function CustomChartTooltip({
   if (!point) return null;
 
   return (
-    <div className="rounded-lg border border-slate-700/80 bg-[#0b1016]/95 px-3.5 py-2.5 shadow-xl">
-      <p className="font-mono text-[11px] text-slate-400">{formatDateFull(point.date)}</p>
-      <p className="mt-1 font-mono text-sm font-semibold text-slate-100 tabular-nums">
+    <div className="rounded-lg border border-line bg-surface/95 px-3.5 py-2.5 shadow-lg">
+      <p className="font-mono text-[11px] text-ink-muted">{formatDateFull(point.date)}</p>
+      <p className="mt-1 font-mono text-sm font-semibold text-ink tabular-nums">
         Schluss: {formatPrice(point.close, currency)}
       </p>
       {point.sma_30 !== null && (
-        <p className="mt-0.5 font-mono text-xs text-amber-300 tabular-nums">
+        <p className="mt-0.5 font-mono text-xs text-amber-600 tabular-nums dark:text-amber-300">
           SMA-30: {formatPrice(point.sma_30, currency)}
         </p>
       )}
       {point.high !== null && point.low !== null && (
-        <p className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-          Tagespanne: {formatPrice(point.low, currency)} – {formatPrice(point.high, currency)}
+        <p className="mt-1 font-mono text-[11px] text-ink-muted tabular-nums">
+          Tagesspanne: {formatPrice(point.low, currency)} – {formatPrice(point.high, currency)}
         </p>
       )}
     </div>
@@ -74,19 +75,25 @@ export function StockPriceChart({
   onRangeChange: (next: ChartRange) => void;
   loadingRange: boolean;
 }) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
   const firstClose = history.length > 0 ? history[0].close : 0;
   const lastClose = history.length > 0 ? history[history.length - 1].close : 0;
   const isPositive = lastClose >= firstClose;
-  const strokeColor = isPositive ? "#34d399" : "#f87171";
+  const strokeColor = isPositive ? "#10b981" : "#f43f5e";
+  const gridColor = isDark ? "rgba(148,163,184,0.1)" : "rgba(15,23,42,0.08)";
+  const tickColor = isDark ? "#94a3b8" : "#64748b";
+  const axisColor = isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.14)";
   const gradientId = isPositive ? "priceAreaPositive" : "priceAreaNegative";
   const hasSma = history.some((pt) => pt.sma_30 !== null);
 
   return (
-    <section className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-5 sm:p-6">
+    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-slate-100">Kursverlauf</h2>
-          <div className="mt-1 flex items-center gap-4 text-xs text-slate-400">
+          <h2 className="text-base font-semibold tracking-tight text-ink">Kursverlauf</h2>
+          <div className="mt-1 flex items-center gap-4 text-xs text-ink-secondary">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-2 w-2 rounded-full"
@@ -97,7 +104,7 @@ export function StockPriceChart({
             </span>
             {hasSma && (
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-3.5 bg-amber-300/85" aria-hidden="true" />
+                <span className="h-0.5 w-3.5 bg-amber-500" aria-hidden="true" />
                 SMA-30
               </span>
             )}
@@ -105,7 +112,7 @@ export function StockPriceChart({
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-slate-800 bg-[#090c10] p-1"
+          className="inline-flex rounded-lg border border-line bg-canvas p-1"
           role="group"
           aria-label="Chart-Zeitraum"
         >
@@ -120,8 +127,8 @@ export function StockPriceChart({
                 onClick={() => onRangeChange(opt.value)}
                 className={`rounded-md px-3 py-1 font-mono text-xs font-medium transition ${
                   active
-                    ? "bg-sky-500/20 text-sky-300"
-                    : "text-slate-400 hover:text-slate-100"
+                    ? "bg-brand-soft text-brand"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {opt.label}
@@ -132,7 +139,7 @@ export function StockPriceChart({
       </div>
 
       {history.length < 2 ? (
-        <div className="flex h-[280px] items-center justify-center text-sm text-slate-500">
+        <div className="flex h-[280px] items-center justify-center text-sm text-ink-muted">
           Nicht genügend historische Kursdaten für diesen Zeitraum vorhanden.
         </div>
       ) : (
@@ -145,17 +152,17 @@ export function StockPriceChart({
             <ComposedChart data={history} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={strokeColor} stopOpacity={0.26} />
+                  <stop offset="5%" stopColor={strokeColor} stopOpacity={isDark ? 0.25 : 0.18} />
                   <stop offset="95%" stopColor={strokeColor} stopOpacity={0.01} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatDateShort}
                 minTickGap={32}
-                tick={{ fill: "#64748b", fontSize: 11 }}
-                axisLine={{ stroke: "rgba(148,163,184,0.14)" }}
+                tick={{ fill: tickColor, fontSize: 11 }}
+                axisLine={{ stroke: axisColor }}
                 tickLine={false}
               />
               <YAxis
@@ -165,7 +172,7 @@ export function StockPriceChart({
                 tickFormatter={(val: number) =>
                   val.toLocaleString("de-DE", { maximumFractionDigits: 0 })
                 }
-                tick={{ fill: "#64748b", fontSize: 11 }}
+                tick={{ fill: tickColor, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -182,7 +189,7 @@ export function StockPriceChart({
                 <Line
                   type="monotone"
                   dataKey="sma_30"
-                  stroke="#fbbf24"
+                  stroke="#f59e0b"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
                   dot={false}

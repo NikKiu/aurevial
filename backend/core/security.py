@@ -21,6 +21,9 @@ logger = logging.getLogger("stocks_api.security")
 TICKER_PATTERN = r"^[A-Za-z0-9^][A-Za-z0-9.\-^=]{0,14}$"
 TICKER_REGEX = re.compile(TICKER_PATTERN)
 
+NEWS_ID_PATTERN = r"^[a-z0-9][a-z0-9\-]{2,95}$"
+NEWS_ID_REGEX = re.compile(NEWS_ID_PATTERN)
+
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
 _MAX_URL_LENGTH = 2048
 _ALLOWED_URL_SCHEMES = frozenset({"http", "https"})
@@ -89,6 +92,16 @@ def sanitize_external_url(raw_url: str | None) -> str:
     if parsed.username or parsed.password:
         return ""
     return candidate
+
+
+def sanitize_image_url(raw_url: str | None) -> str | None:
+    """Allow only well-formed https image URLs without credentials or control characters."""
+    sanitized = sanitize_external_url(raw_url)
+    if not sanitized:
+        return None
+    if not sanitized.lower().startswith("https://"):
+        return None
+    return sanitized
 
 
 def validate_ticker_symbol(raw_ticker: str) -> str:

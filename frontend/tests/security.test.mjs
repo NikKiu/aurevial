@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   getSafeApiBaseUrl,
   getSafeExternalUrl,
+  getSafeImageUrl,
+  isValidNewsId,
   safeDecodeTicker,
   validateTickerInput,
 } from "../src/lib/security.ts";
@@ -62,4 +64,21 @@ test("getSafeApiBaseUrl rejects unsafe schemes and strips trailing slash", () =>
   );
   assert.equal(getSafeApiBaseUrl("javascript:alert(1)"), "http://localhost:7860");
   assert.equal(getSafeApiBaseUrl(undefined), "http://localhost:7860");
+});
+
+test("getSafeImageUrl allows only https URLs without credentials", () => {
+  assert.equal(getSafeImageUrl("https://s.yimg.com/test.jpg"), "https://s.yimg.com/test.jpg");
+  assert.equal(getSafeImageUrl("http://example.com/test.jpg"), null);
+  assert.equal(getSafeImageUrl("javascript:alert(1)"), null);
+  assert.equal(getSafeImageUrl("data:image/png;base64,abc"), null);
+  assert.equal(getSafeImageUrl("https://user:pass@example.com/a.jpg"), null);
+  assert.equal(getSafeImageUrl(null), null);
+});
+
+test("isValidNewsId allows slugs and rejects traversal or special chars", () => {
+  assert.equal(isValidNewsId("ecb-rate-decision-12ab34cd"), true);
+  assert.equal(isValidNewsId("a"), false);
+  assert.equal(isValidNewsId("BAD_ID!"), false);
+  assert.equal(isValidNewsId("../etc/passwd"), false);
+  assert.equal(isValidNewsId("a".repeat(97)), false);
 });

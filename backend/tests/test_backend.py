@@ -7,6 +7,7 @@ from core.security import (
     SlidingWindowRateLimiter,
     load_security_settings,
     sanitize_external_url,
+    sanitize_image_url,
 )
 from main import app, create_app
 from models.schemas import (
@@ -16,6 +17,8 @@ from models.schemas import (
     IndexQuote,
     MarketReportResponse,
     MoverItem,
+    NewsArticleItem,
+    NewsHubResponse,
     PricePoint,
     RatingDistribution,
     RecommendationItem,
@@ -34,11 +37,13 @@ from services.analyzer import (
 from services.cache import TTLCache
 from services.market_data import (
     InvalidTickerError,
+    NewsNotFoundError,
     TickerNotFoundError,
     normalize_signal_filter,
     parse_news_items,
     validate_ticker,
 )
+from services.news_editorial import build_news_detail
 from services.report_generator import generate_daily_report
 
 
@@ -474,3 +479,64 @@ def test_production_mode_disables_docs_and_ignores_wildcard_cors(monkeypatch) ->
     monkeypatch.setenv("ALLOWED_ORIGINS", "https://full-stack-stocks-and-news.vercel.app/")
     normalized_settings = load_security_settings()
     assert normalized_settings.allowed_origins == ["https://full-stack-stocks-and-news.vercel.app"]
+
+
+def test_sanitize_image_url_https_only() -> None:
+    assert sanitize_image_url("https://s.yimg.com/image.jpg") == "https://s.yimg.com/image.jpg"
+    assert sanitize_image_url("http://insecure.example/image.jpg") is None
+    assert sanitize_image_url("javascript:alert(1)") is None
+    assert sanitize_image_url("data:image/svg+xml,<svg></svg>") is None
+    assert sanitize_image_url("https://user:pass@example.com/a.png") is None
+    assert sanitize_image_url(None) is None
+
+
+def test_news_hub_and_detail_endpoints() -> None:
+    client = TestClient(app)
+
+    article = NewsArticleItem(
+        id="ecb-rate-decision-12ab34cd",
+        title="ECB signals steady rates amid cooling inflation",
+        summary="The European Central Bank kept rates unchanged and pointed to lower inflation risks.",
+        source="Reuters",
+        published_at="2026-12-20T12:00:00+00:00",
+        category="politics",
+        category_label="Politik & Wirtschaft",
+        image_url="https://s.yimg.com/sample.jpg",
+        original_url="https://finance.yahoo.com/news/ecb-sample",
+        related_tickers=["SAP.DE", "ALV.DE"],
+        sentiment_score=61.0,
+        sentiment_label="positive",
+    )
+    sample_hub = NewsHubResponse(
+        items=[article],
+        total_count=1,
+        applied_category="politics",
+        counts_by_category={"all": 1, "markets": 0, "companies": 0, "politics": 1},
+        updated_at="2026-12-20T12:00:00+00:00",
+    )
+    sample_detail = build_news_detail(article, ["steady", "cooling"])
+
+    with patch("main.get_news_hub", return_value=sample_hub) as mock_hub:
+        r = client.get("/api/news?category=politics")
+        assert r.status_code == 200
+        assert r.json()["items"][0]["id"] == article.id
+        mock_hub.assert_called_once_with("politics")
+
+    # Invalid category must return 422.
+    assert client.get("/api/news?category=invalid").status_code == 422
+
+    with patch("main.get_news_detail", return_value=sample_detail) as mock_detail:
+        r_det = client.get(f"/api/news/{article.id}")
+        assert r_det.status_code == 200
+        assert len(r_det.json()["sections"]) == 4
+        assert r_det.json()["related_tickers"] == ["SAP.DE", "ALV.DE"]
+        mock_detail.assert_called_once_with(article.id)
+
+    # Unknown article returns 404.
+    with patch("main.get_news_detail", side_effect=NewsNotFoundError("not found")):
+        assert client.get("/api/news/missing-article-1234").status_code == 404
+
+    # Invalid / malicious article IDs rejected.
+    assert client.get("/api/news/BAD_ID!").status_code == 422
+    assert client.get("/api/news/../../etc/passwd").status_code in (404, 422)
+

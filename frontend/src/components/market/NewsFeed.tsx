@@ -10,15 +10,16 @@ import type { NewsItem, SentimentLabel } from "@/lib/types";
 const SENTIMENT_META: Record<SentimentLabel, { label: string; className: string }> = {
   positive: {
     label: "Positiv",
-    className: "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
+    className:
+      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   },
   neutral: {
     label: "Neutral",
-    className: "border-slate-600/40 bg-slate-700/25 text-slate-300",
+    className: "border-line bg-elevated text-ink-secondary",
   },
   negative: {
     label: "Negativ",
-    className: "border-rose-500/25 bg-rose-500/10 text-rose-400",
+    className: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
   },
 };
 
@@ -26,22 +27,34 @@ export function NewsFeed({
   title = "Markt-Nachrichten",
   items,
   emptyMessage = "Aktuell liegen keine Nachrichten vor.",
+  showHubLink = false,
 }: {
   title?: string;
   items: NewsItem[];
   emptyMessage?: string;
+  showHubLink?: boolean;
 }) {
   return (
-    <section className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between border-b border-slate-800/70 pb-3">
-        <h2 className="text-base font-semibold tracking-tight text-slate-100">{title}</h2>
-        <span className="font-mono text-xs text-slate-500">{items.length} Artikel</span>
+    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+        <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-ink-muted">{items.length} Artikel</span>
+          {showHubLink && (
+            <Link
+              href="/news"
+              className="text-xs font-medium text-brand transition hover:text-brand-hover"
+            >
+              Alle News →
+            </Link>
+          )}
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <p className="py-6 text-sm text-slate-500">{emptyMessage}</p>
+        <p className="py-6 text-sm text-ink-muted">{emptyMessage}</p>
       ) : (
-        <ul className="divide-y divide-slate-800/60">
+        <ul className="divide-y divide-line">
           {items.map((item, idx) => {
             const sentiment = SENTIMENT_META[item.sentiment_label] || SENTIMENT_META.neutral;
             const relTime = formatRelativeTime(item.published_at);
@@ -56,22 +69,22 @@ export function NewsFeed({
                         href={safeLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-slate-100 transition hover:text-sky-300"
+                        className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-ink transition hover:text-brand"
                       >
                         <span>{item.title}</span>
-                        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-sky-400" />
+                        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted transition group-hover:text-brand" />
                       </a>
                     ) : (
-                      <p className="text-sm font-medium leading-snug text-slate-100">{item.title}</p>
+                      <p className="text-sm font-medium leading-snug text-ink">{item.title}</p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
-                      <span className="text-slate-400">{item.publisher}</span>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
+                      <span className="text-ink-secondary">{item.publisher}</span>
                       {relTime && <span>· {relTime}</span>}
                       {item.related_ticker && (
                         <Link
                           href={`/stock/${encodeURIComponent(item.related_ticker)}`}
-                          className="rounded bg-slate-800/80 px-1.5 py-0.5 font-mono text-[11px] text-sky-300 transition hover:bg-slate-700"
+                          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-brand transition hover:bg-brand-soft"
                         >
                           {item.related_ticker}
                         </Link>
@@ -85,7 +98,7 @@ export function NewsFeed({
                     >
                       {sentiment.label}
                     </span>
-                    <span className="w-8 text-right font-mono text-xs text-slate-400 tabular-nums">
+                    <span className="w-8 text-right font-mono text-xs text-ink-muted tabular-nums">
                       {Math.round(item.sentiment_score)}
                     </span>
                   </div>

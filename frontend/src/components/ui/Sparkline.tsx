@@ -10,7 +10,7 @@ export function Sparkline({
   className?: string;
 }) {
   if (!values || values.length < 2) {
-    return <div className={`${className} rounded bg-slate-800/40`} aria-hidden="true" />;
+    return <div className={`${className} rounded bg-elevated`} aria-hidden="true" />;
   }
 
   const min = Math.min(...values);
@@ -27,7 +27,7 @@ export function Sparkline({
   });
 
   const linePath = `M ${points.join(" L ")}`;
-  const strokeColor = positive ? "#34d399" : "#f87171";
+  const strokeColor = positive ? "#10b981" : "#f43f5e";
 
   return (
     <svg

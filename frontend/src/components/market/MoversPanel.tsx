@@ -16,39 +16,41 @@ function MoverList({
   positive: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-[#0f141b] p-5">
-      <div className="mb-3 flex items-center gap-2 border-b border-slate-800/70 pb-3">
+    <div className="rounded-xl border border-line bg-surface p-5">
+      <div className="mb-3 flex items-center gap-2 border-b border-line pb-3">
         {positive ? (
-          <ArrowUpRight className="h-4 w-4 text-emerald-400" />
+          <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
         ) : (
-          <ArrowDownRight className="h-4 w-4 text-rose-400" />
+          <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
         )}
-        <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
       </div>
 
       {items.length === 0 ? (
-        <p className="py-4 text-xs text-slate-500">Aktuell keine Daten verfügbar.</p>
+        <p className="py-4 text-xs text-ink-muted">Aktuell keine Daten verfügbar.</p>
       ) : (
-        <ul className="divide-y divide-slate-800/60">
+        <ul className="divide-y divide-line">
           {items.map((item) => {
             const isGain = item.change_percent >= 0;
             return (
               <li key={item.ticker}>
                 <Link
                   href={`/stock/${encodeURIComponent(item.ticker)}`}
-                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-slate-800/50"
+                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-elevated"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-slate-100">{item.ticker}</p>
-                    <p className="truncate text-xs text-slate-400">{item.name}</p>
+                    <p className="font-mono text-sm font-semibold text-ink">{item.ticker}</p>
+                    <p className="truncate text-xs text-ink-muted">{item.name}</p>
                   </div>
                   <div className="shrink-0 text-right font-mono tabular-nums">
-                    <p className="text-sm text-slate-200">
+                    <p className="text-sm text-ink">
                       {formatPrice(item.price, item.currency)}
                     </p>
                     <p
                       className={`text-xs font-medium ${
-                        isGain ? "text-emerald-400" : "text-rose-400"
+                        isGain
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
                       }`}
                     >
                       {formatPercent(item.change_percent)}

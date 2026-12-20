@@ -1,7 +1,10 @@
-import { getSafeApiBaseUrl, validateTickerInput } from "./security";
+import { getSafeApiBaseUrl, isValidNewsId, validateTickerInput } from "./security";
 import type {
   ChartRange,
   MarketReportResponse,
+  NewsCategory,
+  NewsDetailResponse,
+  NewsHubResponse,
   RecommendationsResponse,
   SignalCategory,
   StockDetailResponse,
@@ -160,4 +163,25 @@ export function fetchRecommendations(
 ): Promise<RecommendationsResponse> {
   const query = signalFilter ? `?${new URLSearchParams({ signal: signalFilter }).toString()}` : "";
   return requestJson<RecommendationsResponse>(`/api/recommendations${query}`, abortSignal);
+}
+
+export function fetchNewsHub(
+  category: NewsCategory = "all",
+  abortSignal?: AbortSignal
+): Promise<NewsHubResponse> {
+  const params = new URLSearchParams({ category });
+  return requestJson<NewsHubResponse>(`/api/news?${params.toString()}`, abortSignal);
+}
+
+export function fetchNewsDetail(
+  id: string,
+  abortSignal?: AbortSignal
+): Promise<NewsDetailResponse> {
+  const cleaned = (id || "").trim();
+  if (!isValidNewsId(cleaned)) {
+    return Promise.reject(
+      new ApiError("bad_request", "Ungültige Artikel-ID.", 400)
+    );
+  }
+  return requestJson<NewsDetailResponse>(`/api/news/${encodeURIComponent(cleaned)}`, abortSignal);
 }

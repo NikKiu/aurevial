@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from core.security import (
+    NEWS_ID_PATTERN,
     RateLimitMiddleware,
     SecurityHeadersMiddleware,
     SecuritySettings,
@@ -22,6 +23,9 @@ from models.schemas import (
     ChartRange,
     HealthResponse,
     MarketReportResponse,
+    NewsCategoryFilterEnum,
+    NewsDetailResponse,
+    NewsHubResponse,
     RecommendationsResponse,
     SignalFilterEnum,
     StockDetailResponse,
@@ -29,9 +33,12 @@ from models.schemas import (
 from services.cache import market_cache
 from services.market_data import (
     InvalidTickerError,
+    NewsNotFoundError,
     TickerNotFoundError,
     UpstreamDataError,
     get_market_report,
+    get_news_detail,
+    get_news_hub,
     get_recommendations,
     get_stock_detail,
 )
@@ -124,6 +131,13 @@ def create_app(
             content={"detail": "Für das angegebene Symbol wurden keine Kursdaten gefunden."},
         )
 
+    @api_app.exception_handler(NewsNotFoundError)
+    async def news_not_found_handler(_request: Request, _exc: NewsNotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={"detail": "Der angeforderte Nachrichtenartikel wurde nicht gefunden."},
+        )
+
     @api_app.exception_handler(ValueError)
     async def value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
         logger.warning("Ungültiger Anfrageparameter: %s", exc)
@@ -203,6 +217,27 @@ def create_app(
     ) -> RecommendationsResponse:
         filter_value = signal.value if signal is not None else None
         return await _run_with_timeout(get_recommendations, filter_value)
+
+    @api_app.get("/api/news", response_model=NewsHubResponse, tags=["News"])
+    async def news_hub_endpoint(
+        category: NewsCategoryFilterEnum = Query(
+            default=NewsCategoryFilterEnum.ALL,
+            description="Kategorie-Filter: all, markets, companies oder politics",
+        ),
+    ) -> NewsHubResponse:
+        return await _run_with_timeout(get_news_hub, category.value)
+
+    @api_app.get("/api/news/{article_id}", response_model=NewsDetailResponse, tags=["News"])
+    async def news_detail_endpoint(
+        article_id: str = Path(
+            ...,
+            min_length=3,
+            max_length=96,
+            pattern=NEWS_ID_PATTERN,
+            description="Artikel-ID aus /api/news",
+        ),
+    ) -> NewsDetailResponse:
+        return await _run_with_timeout(get_news_detail, article_id)
 
     return api_app
 

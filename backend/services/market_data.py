@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
+import hashlib
 import logging
 import math
 import os
@@ -13,13 +14,23 @@ import pandas as pd
 import requests
 import yfinance as yf
 
-from core.security import sanitize_external_url, sanitize_text, validate_ticker_symbol
+from core.security import (
+    sanitize_external_url,
+    sanitize_image_url,
+    sanitize_text,
+    validate_ticker_symbol,
+)
 from models.schemas import (
     AnalystTargets,
     ChartRange,
     IndexQuote,
     MarketReportResponse,
     MoverItem,
+    NewsArticleCategory,
+    NewsArticleItem,
+    NewsCategory,
+    NewsDetailResponse,
+    NewsHubResponse,
     NewsItem,
     PricePoint,
     RatingDistribution,
@@ -29,8 +40,13 @@ from models.schemas import (
     StockDetailResponse,
     StockMetrics,
 )
-from services.analyzer import calculate_stock_score, enrich_news_with_sentiment
+from services.analyzer import (
+    calculate_stock_score,
+    enrich_news_with_sentiment,
+    score_headline_sentiment,
+)
 from services.cache import market_cache
+from services.news_editorial import CATEGORY_LABELS_DE, build_news_detail
 from services.report_generator import generate_daily_report
 
 logger = logging.getLogger(__name__)
@@ -141,6 +157,10 @@ class InvalidTickerError(ValueError):
 
 class TickerNotFoundError(LookupError):
     """Raised when no quote or historical data exists for a ticker."""
+
+
+class NewsNotFoundError(LookupError):
+    """Raised when a requested news article ID cannot be found."""
 
 
 class UpstreamDataError(RuntimeError):
@@ -959,3 +979,360 @@ def get_recommendations(signal_filter: str | None = None) -> RecommendationsResp
         counts_by_signal=counts,
         updated_at=updated_at,
     )
+
+
+# ---------------------------------------------------------------------------
+# Google-News-Style News Hub & Detail Blogpost Service
+# ---------------------------------------------------------------------------
+
+_NEWS_HUB_PROXIES: dict[NewsArticleCategory, tuple[str, ...]] = {
+    "markets": ("^GSPC", "^GDAXI", "^IXIC", "^STOXX50E"),
+    "companies": ("AAPL", "NVDA", "MSFT", "SAP.DE", "TSLA", "RHM.DE"),
+    "politics": ("EURUSD=X", "TLT", "GC=F", "CL=F"),
+}
+
+_POLITICS_KEYWORDS: tuple[str, ...] = (
+    "fed",
+    "ecb",
+    "ezb",
+    "boj",
+    "central bank",
+    "notenbank",
+    "interest rate",
+    "rate hike",
+    "rate cut",
+    "zins",
+    "inflation",
+    "cpi",
+    "tariff",
+    "zoll",
+    "zölle",
+    "trade war",
+    "sanction",
+    "government",
+    "regierung",
+    "congress",
+    "senate",
+    "white house",
+    "trump",
+    "election",
+    "wahl",
+    "policy",
+    "fiscal",
+    "debt",
+    "treasury",
+    "bond yield",
+    "anleihe",
+    "geopolit",
+    "war",
+    "oil",
+    "opec",
+    "gdp",
+    "bip",
+    "unemployment",
+    "jobs report",
+    "economy",
+    "wirtschaft",
+    "recession",
+    "rezession",
+    "currency",
+    "dollar",
+    "euro",
+)
+
+_MARKET_KEYWORDS: tuple[str, ...] = (
+    "s&p 500",
+    "nasdaq",
+    "dow jones",
+    "dax",
+    "stoxx",
+    "wall street",
+    "stock market",
+    "stocks",
+    "markets",
+    "indices",
+    "index",
+    "futures",
+    "rally",
+    "selloff",
+    "volatility",
+    "vix",
+    "etf",
+    "retirement",
+    "investors",
+    "börse",
+    "aktienmarkt",
+    "leitindex",
+)
+
+
+def _extract_thumbnail_url(entry: dict[str, Any], content: dict[str, Any] | None) -> str | None:
+    thumb = content.get("thumbnail") if isinstance(content, dict) else entry.get("thumbnail")
+    if not isinstance(thumb, dict):
+        return None
+
+    resolutions = thumb.get("resolutions")
+    if isinstance(resolutions, list):
+        candidates: list[tuple[int, str]] = []
+        for res in resolutions:
+            if not isinstance(res, dict):
+                continue
+            safe_url = sanitize_image_url(res.get("url"))
+            if not safe_url:
+                continue
+            width = _safe_int(res.get("width")) or 0
+            # Prefer crisp mid-to-large editorial thumbnails (400–1400 px wide).
+            score = abs(width - 960) if 400 <= width <= 1600 else 10_000 + abs(width - 960)
+            candidates.append((score, safe_url))
+        if candidates:
+            candidates.sort(key=lambda pair: pair[0])
+            return candidates[0][1]
+
+    original = thumb.get("originalUrl")
+    return sanitize_image_url(original) if isinstance(original, str) else None
+
+
+def _extract_related_tickers(
+    entry: dict[str, Any],
+    content: dict[str, Any] | None,
+    fallback_ticker: str | None = None,
+) -> list[str]:
+    raw_symbols: list[str] = []
+    if isinstance(content, dict):
+        finance = content.get("finance")
+        if isinstance(finance, dict):
+            stock_tickers = finance.get("stockTickers")
+            if isinstance(stock_tickers, list):
+                for obj in stock_tickers:
+                    if isinstance(obj, dict) and obj.get("symbol"):
+                        raw_symbols.append(str(obj["symbol"]))
+    legacy_tickers = entry.get("relatedTickers")
+    if isinstance(legacy_tickers, list):
+        raw_symbols.extend(str(sym) for sym in legacy_tickers if sym)
+
+    if fallback_ticker and not fallback_ticker.startswith("^") and "=" not in fallback_ticker:
+        raw_symbols.append(fallback_ticker)
+
+    valid: list[str] = []
+    for sym in raw_symbols:
+        try:
+            cleaned = validate_ticker_symbol(sym)
+        except ValueError:
+            continue
+        if cleaned.startswith("^") or "=" in cleaned:
+            continue
+        if cleaned not in valid:
+            valid.append(cleaned)
+        if len(valid) >= 5:
+            break
+    return valid
+
+
+def _make_article_id(title: str, original_url: str) -> str:
+    ascii_slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:44].strip("-")
+    if len(ascii_slug) < 3:
+        ascii_slug = "news"
+    digest = hashlib.sha256(f"{title.strip().lower()}|{original_url.strip()}".encode("utf-8")).hexdigest()[:8]
+    return f"{ascii_slug}-{digest}"
+
+
+def _classify_news_category(
+    title: str,
+    summary: str,
+    default_bucket: NewsArticleCategory,
+    related_tickers: list[str],
+) -> NewsArticleCategory:
+    haystack = f"{title} {summary}".lower()
+    if any(kw in haystack for kw in _POLITICS_KEYWORDS):
+        return "politics"
+    if default_bucket == "companies" and related_tickers:
+        return "companies"
+    if any(kw in haystack for kw in _MARKET_KEYWORDS):
+        return "markets"
+    if related_tickers and default_bucket != "politics":
+        return "companies"
+    return default_bucket
+
+
+def _fetch_hub_proxy(symbol: str, default_bucket: NewsArticleCategory) -> list[tuple[NewsArticleItem, list[str]]]:
+    try:
+        raw_news = yf.Ticker(symbol).news or []
+    except Exception as exc:
+        logger.debug("News-Hub-Abruf für %s fehlgeschlagen: %s", symbol, exc)
+        return []
+
+    if not isinstance(raw_news, list):
+        return []
+
+    items: list[tuple[NewsArticleItem, list[str]]] = []
+    for entry in raw_news:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get("content") if isinstance(entry.get("content"), dict) else None
+
+        if content is not None:
+            title = sanitize_text(content.get("title"), max_length=240)
+            raw_summary = content.get("summary") or content.get("description") or ""
+            summary = sanitize_text(raw_summary, max_length=420)
+            provider = content.get("provider")
+            raw_source = provider.get("displayName") if isinstance(provider, dict) else provider
+            source = sanitize_text(raw_source, max_length=120) or "Yahoo Finance"
+            canonical = content.get("canonicalUrl")
+            click_through = content.get("clickThroughUrl")
+            raw_link = ""
+            if isinstance(canonical, dict) and canonical.get("url"):
+                raw_link = str(canonical["url"])
+            elif isinstance(click_through, dict) and click_through.get("url"):
+                raw_link = str(click_through["url"])
+            elif content.get("url"):
+                raw_link = str(content["url"])
+            original_url = sanitize_external_url(raw_link)
+            published_at = _parse_iso_timestamp(content.get("pubDate") or content.get("displayTime"))
+        else:
+            title = sanitize_text(entry.get("title"), max_length=240)
+            summary = sanitize_text(entry.get("summary") or "", max_length=420)
+            source = sanitize_text(entry.get("publisher"), max_length=120) or "Yahoo Finance"
+            original_url = sanitize_external_url(str(entry.get("link") or ""))
+            published_at = _parse_iso_timestamp(entry.get("providerPublishTime"))
+
+        if not title:
+            continue
+        if not summary:
+            summary = f"Aktueller Bericht von {source}: {title}"
+
+        image_url = _extract_thumbnail_url(entry, content)
+        related_tickers = _extract_related_tickers(entry, content, fallback_ticker=symbol)
+        category = _classify_news_category(title, summary, default_bucket, related_tickers)
+        sentiment_score, sentiment_label, keywords = score_headline_sentiment(f"{title} {summary}")
+        article_id = _make_article_id(title, original_url)
+
+        article = NewsArticleItem(
+            id=article_id,
+            title=title,
+            summary=summary,
+            source=source,
+            published_at=published_at,
+            category=category,
+            category_label=CATEGORY_LABELS_DE.get(category, "Märkte"),
+            image_url=image_url,
+            original_url=original_url,
+            related_tickers=related_tickers,
+            sentiment_score=sentiment_score,
+            sentiment_label=sentiment_label,
+        )
+        items.append((article, keywords))
+    return items
+
+
+def _load_news_hub_articles() -> tuple[list[NewsArticleItem], str]:
+    cache_key = "news_hub_articles"
+    cached = market_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    tasks: list[tuple[str, NewsArticleCategory]] = []
+    for bucket, symbols in _NEWS_HUB_PROXIES.items():
+        for sym in symbols:
+            tasks.append((sym, bucket))
+
+    collected: list[tuple[NewsArticleItem, list[str]]] = []
+    try:
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = [
+                executor.submit(_fetch_hub_proxy, sym, bucket)
+                for sym, bucket in tasks
+            ]
+            for future in as_completed(futures):
+                try:
+                    collected.extend(future.result())
+                except Exception as exc:
+                    logger.debug("News-Hub-Future fehlgeschlagen: %s", exc)
+    except Exception as exc:
+        stale = market_cache.get_stale(cache_key)
+        if stale is not None:
+            return stale
+        logger.exception("Fehler beim Laden des News-Hubs")
+        raise UpstreamDataError("Nachrichten konnten vorübergehend nicht geladen werden.") from exc
+
+    if not collected:
+        stale = market_cache.get_stale(cache_key)
+        if stale is not None:
+            return stale
+        return [], datetime.now(timezone.utc).isoformat()
+
+    collected.sort(key=lambda pair: pair[0].published_at or "", reverse=True)
+
+    seen_ids: set[str] = set()
+    seen_titles: set[str] = set()
+    seen_urls: set[str] = set()
+    curated: list[NewsArticleItem] = []
+
+    for article, keywords in collected:
+        norm_title = re.sub(r"\s+", " ", article.title.lower()).strip()
+        norm_url = article.original_url.strip().lower()
+        if article.id in seen_ids or norm_title in seen_titles:
+            continue
+        if norm_url and norm_url in seen_urls:
+            continue
+        seen_ids.add(article.id)
+        seen_titles.add(norm_title)
+        if norm_url:
+            seen_urls.add(norm_url)
+        curated.append(article)
+        # Keep individual articles cached longer so /news/[id] stays responsive.
+        market_cache.set(f"news_article:{article.id}", (article, keywords), ttl=1200)
+        if len(curated) >= 36:
+            break
+
+    updated_at = datetime.now(timezone.utc).isoformat()
+    payload = (curated, updated_at)
+    market_cache.set(cache_key, payload)
+    return payload
+
+
+def get_news_hub(category: NewsCategory = "all") -> NewsHubResponse:
+    all_articles, updated_at = _load_news_hub_articles()
+    counts: dict[str, int] = {
+        "all": len(all_articles),
+        "markets": 0,
+        "companies": 0,
+        "politics": 0,
+    }
+    for article in all_articles:
+        counts[article.category] = counts.get(article.category, 0) + 1
+
+    filtered = (
+        all_articles
+        if category == "all"
+        else [article for article in all_articles if article.category == category]
+    )
+
+    return NewsHubResponse(
+        items=filtered,
+        total_count=len(all_articles),
+        applied_category=category,
+        counts_by_category=counts,
+        updated_at=updated_at,
+    )
+
+
+def get_news_detail(article_id: str) -> NewsDetailResponse:
+    detail_key = f"news_detail:{article_id}"
+    cached_detail = market_cache.get(detail_key)
+    if cached_detail is not None:
+        return cached_detail
+
+    article_entry = market_cache.get(f"news_article:{article_id}")
+    if article_entry is None:
+        # Warm cache once in case the backend started cold and user opened a deep link.
+        _load_news_hub_articles()
+        article_entry = market_cache.get(f"news_article:{article_id}")
+
+    if article_entry is None:
+        raise NewsNotFoundError(f"Nachrichtenartikel '{article_id}' nicht gefunden.")
+
+    article, keywords = article_entry
+    detail = build_news_detail(article, keywords)
+    market_cache.set(detail_key, detail, ttl=1200)
+    return detail
+
