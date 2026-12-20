@@ -20,6 +20,7 @@ html:not(.dark) {
   color-scheme: light;
 }
 
+:root.dark,
 html.dark {
   --bg-canvas: #0b0d11;
   --bg-surface: #13161c;

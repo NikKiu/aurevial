@@ -42,7 +42,7 @@ export function LandingView() {
   }, []);
 
   return (
-    <div className="-mt-6 -mb-14 sm:-mt-8">
+    <div className="-mt-6 -mb-14 bg-canvas text-ink sm:-mt-8">
       <LandingMotionProvider />
       <HorizontalChartJourney
         indices={previewIndices}

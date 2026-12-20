@@ -621,7 +621,7 @@ export function HorizontalChartJourney({
     : { opacity: 0, y: 20 };
 
   return (
-    <div ref={stageRef} className="full-bleed relative">
+    <div ref={stageRef} className="full-bleed relative bg-canvas text-ink">
       {/* ==================== DESKTOP: HORIZONTAL CHART JOURNEY ==================== */}
       <div
         ref={trackRef}
@@ -1126,7 +1126,7 @@ export function HorizontalChartJourney({
         {/* Station 0 Hero */}
         <section
           aria-label="MarketPulse Einführung"
-          className="relative flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center px-4 py-14 text-center sm:px-6"
+          className="relative flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center bg-canvas px-4 py-14 text-center sm:px-6"
         >
           <CinematicBackdrop scrollProgress={scrollYProgress} />
           <div className="relative z-10 max-w-2xl space-y-5">
