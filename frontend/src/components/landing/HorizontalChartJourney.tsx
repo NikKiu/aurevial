@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   motion,
   useMotionValueEvent,
@@ -20,6 +22,8 @@ import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format"
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { CinematicBackdrop } from "./CinematicBackdrop";
+import { BlurText } from "./BlurText";
+import { SpotlightCard } from "./SpotlightCard";
 import {
   AREA_PATH,
   CURVE_PATH,
@@ -266,7 +270,7 @@ function MarketListCard({
   updatedAt: string | null;
 }) {
   return (
-    <div className="rounded-2xl border border-line-strong/80 bg-surface/94 p-5 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)] backdrop-blur-xl sm:p-6 dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.72)]">
+    <SpotlightCard className="rounded-2xl border border-line-strong/80 bg-surface/94 p-5 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)] backdrop-blur-xl sm:p-6 dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.72)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
         <div>
           <h3 className="text-base font-semibold text-ink">Globale Leitindizes</h3>
@@ -338,7 +342,7 @@ function MarketListCard({
           );
         })}
       </ul>
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -448,15 +452,46 @@ export function HorizontalChartJourney({
   updatedAt,
 }: HorizontalChartJourneyProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const mobileRef = useRef<HTMLDivElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const { user } = useAuth();
   const { tickers, syncMode } = useWatchlist();
   const [activeStation, setActiveStation] = useState(0);
 
+  useEffect(() => {
+    if (shouldReduceMotion || !stageRef.current) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const desktopTrack = trackRef.current?.querySelector<HTMLElement>("[data-panorama]");
+      if (desktopTrack && trackRef.current) {
+        gsap.to(desktopTrack, {
+          xPercent: -80,
+          ease: "none",
+          scrollTrigger: { trigger: trackRef.current, start: "top top", end: "bottom bottom", scrub: 0.8 },
+        });
+      }
+      gsap.utils.toArray<HTMLElement>("[data-mobile-station]").forEach((station) => {
+        gsap.fromTo(station, { opacity: 0.72, rotateX: 9, scale: 0.96, transformPerspective: 900 }, {
+          opacity: 1, rotateX: 0, scale: 1, ease: "none",
+          scrollTrigger: { trigger: station, start: "top 88%", end: "top 48%", scrub: 0.8 },
+        });
+      });
+      const line = stageRef.current?.querySelector<SVGPathElement>("[data-mobile-chart-line]");
+      if (line) {
+        const length = line.getTotalLength();
+        gsap.set(line, { strokeDasharray: length, strokeDashoffset: length });
+        gsap.to(line, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: ".mobile-journey", start: "top top", end: "bottom bottom", scrub: 0.7 } });
+      }
+    }, stageRef);
+    return () => ctx.revert();
+  }, [shouldReduceMotion]);
+
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
   });
+  const { scrollYProgress: mobileProgress } = useScroll({ target: mobileRef, offset: ["start start", "end end"] });
 
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 120,
@@ -465,9 +500,6 @@ export function HorizontalChartJourney({
   });
 
   const journeyProgress = shouldReduceMotion ? scrollYProgress : smoothProgress;
-
-  // Horizontal camera pan across the 500vw panoramic chart track (0% -> -80%).
-  const panX = useTransform(journeyProgress, [0, 1], ["0%", "-80%"]);
 
   // Exact x-coordinate of the live-drawn curve tip across the 5000px viewBox.
   const headX = useTransform(
@@ -537,6 +569,11 @@ export function HorizontalChartJourney({
         : 4;
     setActiveStation((prev) => (prev === next ? prev : next));
   });
+  useMotionValueEvent(mobileProgress, "change", (latest) => {
+    if (window.innerWidth >= 1024) return;
+    const next = latest < 0.18 ? 0 : latest < 0.38 ? 1 : latest < 0.58 ? 2 : latest < 0.8 ? 3 : 4;
+    setActiveStation((prev) => (prev === next ? prev : next));
+  });
 
   const scrollToStation = useCallback(
     (index: number) => {
@@ -584,7 +621,7 @@ export function HorizontalChartJourney({
     : { opacity: 0, y: 20 };
 
   return (
-    <div className="full-bleed relative">
+    <div ref={stageRef} className="full-bleed relative">
       {/* ==================== DESKTOP: HORIZONTAL CHART JOURNEY ==================== */}
       <div
         ref={trackRef}
@@ -597,7 +634,7 @@ export function HorizontalChartJourney({
           {/* Main panoramic camera viewport */}
           <div className="relative flex-1 overflow-hidden">
             <motion.div
-              style={{ x: panX }}
+              data-panorama
               className="relative flex h-full w-[500vw] will-change-transform"
             >
               {/* Layer 1: Coordinate grid + faint guide curve (decorative) */}
@@ -758,11 +795,11 @@ export function HorizontalChartJourney({
                     MarketPulse · Aktien · Marktdaten · News-Sentiment
                   </p>
 
-                  <h1 className="text-5xl font-semibold tracking-[-0.035em] text-ink xl:text-[4.25rem] xl:leading-[1.04]">
+                  <h1 className="text-5xl font-semibold tracking-[-0.035em] text-ink xl:text-[4.25rem] xl:leading-[1.04]"><BlurText>
                     Finanzmärkte klar lesen,
                     <br />
                     bevor der Lärm beginnt.
-                  </h1>
+                  </BlurText></h1>
 
                   <p className="mx-auto max-w-2xl text-lg leading-relaxed text-ink-secondary xl:text-xl">
                     Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes
@@ -1079,7 +1116,13 @@ export function HorizontalChartJourney({
       </div>
 
       {/* ==================== MOBILE & TABLET: VERTICAL CHART LINE ==================== */}
-      <div className="relative overflow-x-clip lg:hidden">
+      <div ref={mobileRef} className="mobile-journey relative overflow-x-clip lg:hidden [perspective:900px]">
+        <div className="sticky top-20 z-30 mx-auto w-fit rounded-full border border-line-strong/80 bg-surface/90 px-4 py-2 font-mono text-xs font-semibold text-ink shadow-lg backdrop-blur-xl" aria-live="polite">
+          {STATION_NODES[activeStation]?.shortLabel ?? "00 · Einstieg"}
+        </div>
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible opacity-70" viewBox="0 0 100 1000" preserveAspectRatio="none">
+          <path data-mobile-chart-line d="M 8 0 C 88 90 12 170 50 260 S 90 390 38 500 S 18 650 58 740 S 90 880 50 1000" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-emerald-700 dark:text-emerald-400" />
+        </svg>
         {/* Station 0 Hero */}
         <section
           aria-label="MarketPulse Einführung"
@@ -1119,7 +1162,7 @@ export function HorizontalChartJourney({
         <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
           <div className="relative space-y-12 border-l-2 border-emerald-700/35 pl-6 sm:pl-8 dark:border-emerald-400/35">
             {/* Station 1 */}
-            <section aria-label="Station 1: Live-Markt-Überblick" className="relative space-y-4">
+            <section data-mobile-station aria-label="Station 1: Live-Markt-Überblick" className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
@@ -1147,7 +1190,7 @@ export function HorizontalChartJourney({
 
             {/* Station 2 */}
             <section
-              id="methodik-mobile"
+              id="methodik-mobile" data-mobile-station
               aria-label="Station 2: Transparentes Scoring"
               className="relative space-y-4"
             >
@@ -1208,7 +1251,7 @@ export function HorizontalChartJourney({
             </section>
 
             {/* Station 3 */}
-            <section aria-label="Station 3: Kuratiertes News-Sentiment" className="relative space-y-4">
+            <section data-mobile-station aria-label="Station 3: Kuratiertes News-Sentiment" className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
@@ -1251,7 +1294,7 @@ export function HorizontalChartJourney({
             </section>
 
             {/* Station 4 */}
-            <section aria-label="Station 4: Watchlist-Sync und Start" className="relative space-y-4">
+            <section data-mobile-station aria-label="Station 4: Watchlist-Sync und Start" className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 shadow-[0_0_0_4px_rgba(16,185,129,0.2)] sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"

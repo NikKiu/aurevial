@@ -98,3 +98,30 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
+
+/* Landing page cinematic depth and local SpotlightCard treatment */
+@media (min-width: 1024px) {
+  .mobile-journey { display: none; }
+  [data-panorama] { transform-style: preserve-3d; }
+  [data-panorama]::before {
+    content: ""; position: absolute; inset: 12% 0 auto; height: 85%; pointer-events: none;
+    transform: perspective(1400px) rotateX(58deg) scale(1.25); transform-origin: center top;
+    background-image: linear-gradient(to right, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px);
+    background-size: 4.5rem 4.5rem; mask-image: linear-gradient(to bottom, transparent, black 22%, transparent 95%); opacity: .42;
+  }
+}
+[data-mobile-station], [data-desktop-depth] { transform-style: preserve-3d; }
+.spotlight-card { position: relative; overflow: hidden; }
+.spotlight-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(300px circle at var(--spot-x, 50%) var(--spot-y, 0%), rgba(16,185,129,.14), transparent 68%); opacity: 0; transition: opacity .25s ease; }
+.spotlight-card:hover::after { opacity: 1; }
+.blur-text { display: inline; animation: blur-text-reveal .9s cubic-bezier(.22,1,.36,1) both; }
+@keyframes blur-text-reveal { from { opacity: .35; filter: blur(8px); transform: translateY(8px); } to { opacity: 1; filter: blur(0); transform: translateY(0); } }
+[data-mobile-station] { position: relative; }
+[data-mobile-station]::after, [data-desktop-depth]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 0%), rgba(16,185,129,.12), transparent 62%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .blur-text { animation: none; filter: none; opacity: 1; }
+  [data-mobile-station], [data-panorama] { transform: none !important; filter: none !important; }
+}
