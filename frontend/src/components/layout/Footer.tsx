@@ -13,7 +13,7 @@ export function Footer() {
           Informations- und Bildungszwecken. Sie stellen keine Anlage-, Finanz- oder Rechtsberatung
           dar und sind keine Aufforderung zum Kauf oder Verkauf von Wertpapieren. Für die
           Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit der Daten sowie für etwaige
-          finanzielle Verluste oder Schäden wird keine Haftung übernommen; es bestehen keinerlei
+          finanzielle Verluste oder Schäden wird keine Haftung übernommen. Es bestehen keinerlei
           Garantien.
         </p>
         <div className="flex shrink-0 flex-col gap-2 lg:items-end lg:pt-0.5">
