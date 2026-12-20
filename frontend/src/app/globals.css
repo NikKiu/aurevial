@@ -14,10 +14,13 @@
   --brand: #047857;
   --brand-hover: #065f46;
   --brand-soft: rgba(4, 120, 87, 0.1);
+}
+
+html:not(.dark) {
   color-scheme: light;
 }
 
-.dark {
+html.dark {
   --bg-canvas: #0b0d11;
   --bg-surface: #13161c;
   --bg-elevated: #1b202a;
@@ -53,6 +56,19 @@ html {
   background-color: var(--bg-canvas);
   scroll-behavior: smooth;
   overflow-x: clip;
+}
+
+input, textarea, select, button {
+  color-scheme: inherit;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  transition: background-color 9999s ease-out 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {

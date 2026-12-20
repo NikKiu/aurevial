@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
@@ -49,6 +49,15 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f9fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d11" },
+  ],
+};
+
+const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const dark=stored==='dark'||(stored!=='light'&&systemDark);const root=document.documentElement;root.classList.toggle('dark',dark);root.style.colorScheme=dark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',dark?'#0b0d11':'#f8f9fa');meta.removeAttribute('media')})}catch{}})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -60,6 +69,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <ThemeProvider>
           <AuthProvider>
