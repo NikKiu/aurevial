@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { ArrowRight, CheckCircle2, Info, LogOut, ShieldCheck, Star } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Info, LogOut, ShieldCheck, Star } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
@@ -17,9 +17,20 @@ export function LoginView() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const passwordChecks = [
+    { label: "Mindestens 8 Zeichen", valid: password.length >= 8 },
+    { label: "Groß- und Kleinbuchstabe", valid: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: "Mindestens eine Zahl", valid: /\d/.test(password) },
+  ];
+  const passwordValid = passwordChecks.every((item) => item.valid);
+  const passwordStrength = password.length === 0 ? "" : passwordValid && /[^A-Za-z0-9]/.test(password) ? "Stark" : passwordValid ? "Mittel" : "Schwach";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -30,8 +41,16 @@ export function LoginView() {
       setError("Bitte gib E-Mail-Adresse und Passwort ein.");
       return;
     }
-    if (mode === "signup" && password.length < 6) {
-      setError("Das Passwort muss mindestens 6 Zeichen lang sein.");
+    if (mode === "signup" && !emailValid) {
+      setError("Bitte gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.");
+      return;
+    }
+    if (mode === "signup" && !passwordValid) {
+      setError("Bitte erfülle zuerst alle Passwortkriterien.");
+      return;
+    }
+    if (mode === "signup" && password !== confirmPassword) {
+      setError("Die Passwörter stimmen nicht überein.");
       return;
     }
 
@@ -60,6 +79,8 @@ export function LoginView() {
           setSuccessMessage("Konto erfolgreich erstellt und angemeldet.");
         }
       }
+    } catch {
+      setError("Verbindung zu Supabase fehlgeschlagen. Bitte prüfe deine Verbindung und versuche es erneut.");
     } finally {
       setSubmitting(false);
     }
@@ -230,27 +251,39 @@ export function LoginView() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => { if (mode === "signup" && email && !emailValid) setError("Bitte prüfe das Format deiner E-Mail-Adresse."); }}
+              aria-invalid={mode === "signup" && Boolean(email) && !emailValid}
+              aria-describedby={mode === "signup" ? "auth-email-feedback" : undefined}
               placeholder="name@beispiel.de"
               className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
+            {mode === "signup" && email && <p id="auth-email-feedback" role="status" className={`text-xs ${emailValid ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{emailValid ? "E-Mail-Format ist gültig." : "Bitte gib eine gültige E-Mail-Adresse ein."}</p>}
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="auth-password" className="block text-xs font-medium text-ink">
               Passwort
             </label>
+            <div className="relative">
             <input
               id="auth-password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               required
-              minLength={6}
+              minLength={mode === "signup" ? 8 : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "signup" ? "Mindestens 6 Zeichen" : "••••••••"}
-              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+              aria-invalid={mode === "signup" && Boolean(password) && !passwordValid}
+              aria-describedby={mode === "signup" ? "auth-password-feedback" : undefined}
+              placeholder={mode === "signup" ? "Mindestens 8 Zeichen" : "••••••••"}
+              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
+            <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Passwort verbergen" : "Passwort anzeigen"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+            </div>
+            {mode === "signup" && <div id="auth-password-feedback" role="status" className="space-y-1 pt-1 text-xs"><p className="font-medium text-ink-secondary">Passwortstärke: {passwordStrength || "noch nicht eingegeben"}</p>{passwordChecks.map((check) => <p key={check.label} className={check.valid ? "text-emerald-700 dark:text-emerald-300" : "text-ink-secondary"}>{check.valid ? "✓" : "○"} {check.label}</p>)}</div>}
           </div>
+
+          {mode === "signup" && <div className="space-y-1.5"><label htmlFor="auth-confirm-password" className="block text-xs font-medium text-ink">Passwort bestätigen</label><div className="relative"><input id="auth-confirm-password" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} aria-invalid={Boolean(confirmPassword) && confirmPassword !== password} aria-describedby="auth-confirm-feedback" className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink focus:border-brand focus:outline-none" /><button type="button" onClick={() => setShowConfirmPassword((value) => !value)} aria-label={showConfirmPassword ? "Bestätigung verbergen" : "Bestätigung anzeigen"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink">{showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>{confirmPassword && <p id="auth-confirm-feedback" role="status" className={`text-xs ${confirmPassword === password ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{confirmPassword === password ? "Passwörter stimmen überein." : "Passwörter stimmen noch nicht überein."}</p>}</div>}
 
           {error && (
             <p
@@ -271,7 +304,7 @@ export function LoginView() {
           <button
             id="auth-submit"
             type="submit"
-            disabled={!configured || submitting}
+            disabled={!configured || submitting || (mode === "signup" && (!emailValid || !passwordValid || password !== confirmPassword))}
             className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting

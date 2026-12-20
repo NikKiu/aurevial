@@ -18,6 +18,7 @@ import {
   type ProfileRow,
   type ThemePreference,
 } from "@/lib/supabase";
+import { clearGuestWatchlist } from "@/lib/watchlist";
 
 interface AuthResult {
   error: string | null;
@@ -58,6 +59,9 @@ function translateAuthError(message: string): string {
   }
   if (lower.includes("rate limit")) {
     return "Zu viele Anfragen. Bitte warte einen kurzen Moment und versuche es erneut.";
+  }
+  if (lower.includes("fetch") || lower.includes("network") || lower.includes("timeout")) {
+    return "Supabase ist momentan nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.";
   }
   return "Anmeldung oder Registrierung fehlgeschlagen. Bitte prüfe deine Eingaben.";
 }
@@ -141,14 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) {
       return { error: "Supabase ist aktuell nicht konfiguriert." };
     }
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      return { error: translateAuthError(error.message) };
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      return error ? { error: translateAuthError(error.message) } : { error: null };
+    } catch (error) {
+      return { error: translateAuthError(error instanceof Error ? error.message : "network error") };
     }
-    return { error: null };
   }, []);
 
   const signUp = useCallback(
@@ -158,13 +160,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: "Supabase ist aktuell nicht konfiguriert." };
       }
       const cleanName = (displayName || "").trim().slice(0, 60);
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: cleanName ? { data: { display_name: cleanName } } : undefined,
-      });
-      if (error) {
-        return { error: translateAuthError(error.message) };
+      let data;
+      try {
+        const result = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined,
+            ...(cleanName ? { data: { display_name: cleanName } } : {}),
+          },
+        });
+        if (result.error) return { error: translateAuthError(result.error.message) };
+        data = result.data;
+      } catch (error) {
+        return { error: translateAuthError(error instanceof Error ? error.message : "network error") };
       }
       if (data.session?.user) {
         try {
@@ -190,9 +199,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    await supabase.auth.signOut();
-    setSession(null);
-    setProfile(null);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) return;
+      clearGuestWatchlist();
+      setSession(null);
+      setProfile(null);
+    } catch {
+      // Keep local auth state intact if remote logout fails.
+    }
   }, []);
 
   const syncThemePreference = useCallback(
