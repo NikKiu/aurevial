@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Impressum",
-  description: "Anbieterkennzeichnung und rechtliche Angaben zu MarketPulse.",
+  description: "Hinweise zum privaten, nicht-kommerziellen Projekt MarketPulse.",
 };
 
 export default function ImpressumPage() {
@@ -15,46 +15,34 @@ export default function ImpressumPage() {
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Impressum</h1>
         <p className="text-sm text-ink-secondary">
-          Angaben gemäß § 5 DDG (vormals § 5 TMG). Bitte ersetze die markierten Platzhalter vor
-          der öffentlichen Nutzung durch deine tatsächlichen Kontaktdaten.
+          Hinweis zum privaten und nicht-kommerziellen Charakter dieses Projekts.
         </p>
       </header>
 
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
-        <h2 className="text-base font-semibold text-ink">Diensteanbieter</h2>
+        <h2 className="text-base font-semibold text-ink">Projektbeschreibung</h2>
         <p>
-          [Vor- und Nachname / Firmenname]
-          <br />
-          [Straße und Hausnummer]
-          <br />
-          [PLZ und Ort]
-          <br />
-          [Land, z. B. Deutschland]
+          MarketPulse ist ein rein privates, nicht-kommerzielles Hobbyprojekt für den persönlichen
+          Gebrauch und einen geschlossenen Freundeskreis. Es werden keine Waren oder
+          Dienstleistungen angeboten, keine Werbung geschaltet und es besteht keine
+          Gewinnerzielungsabsicht.
+        </p>
+        <p>
+          Sollte das Projekt künftig öffentlich beworben oder kommerziell genutzt werden, werden an
+          dieser Stelle die vollständigen Angaben gemäß § 5 DDG sowie § 18 Abs. 2 MStV ergänzt.
         </p>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
         <h2 className="text-base font-semibold text-ink">Kontakt</h2>
         <p>
-          E-Mail: [kontakt@beispiel.de]
-          <br />
-          Telefon: [+49 (0) 123 456789 — optional]
+          Bei Fragen oder Hinweisen erreichst du das Projekt unter:{" "}
+          <span className="font-medium text-ink">[ni_ku@gmx.net]</span>
         </p>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
-        <h2 className="text-base font-semibold text-ink">
-          Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
-        </h2>
-        <p>
-          [Vor- und Nachname]
-          <br />
-          [Anschrift wie oben]
-        </p>
-      </section>
-
-      <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
-        <h2 className="text-base font-semibold text-ink">Haftungshinweis &amp; Inhalte</h2>
+        <h2 className="text-base font-semibold text-ink">Haftungshinweis &amp; Datenschutz</h2>
         <p>
           Alle auf MarketPulse bereitgestellten Marktdaten, Analysen, News-Zusammenfassungen und
           automatisiert berechneten Signale dienen ausschließlich zu Informations- und
