@@ -96,6 +96,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  env: {
+    NEXT_SUPABASE_ANON_KEY: process.env.NEXT_SUPABASE_ANON_KEY ?? "",
+  },
   turbopack: {
     rules: {
       "*.css": {

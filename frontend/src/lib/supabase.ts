@@ -34,7 +34,7 @@ function isValidSupabaseUrl(raw: string): boolean {
 }
 
 const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
-const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
+const supabaseAnonKey = (process.env.NEXT_SUPABASE_ANON_KEY || "").trim();
 
 export const isSupabaseConfigured =
   isValidSupabaseUrl(supabaseUrl) && supabaseAnonKey.length > 0;
