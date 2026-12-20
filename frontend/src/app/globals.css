@@ -16,7 +16,8 @@
   --brand-soft: rgba(4, 120, 87, 0.1);
 }
 
-html:not(.dark) {
+html:not(.dark),
+html.light {
   color-scheme: light;
 }
 

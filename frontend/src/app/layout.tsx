@@ -57,7 +57,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const dark=stored==='dark'||(stored!=='light'&&systemDark);const root=document.documentElement;root.classList.toggle('dark',dark);root.style.colorScheme=dark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',dark?'#0b0d11':'#f8f9fa');meta.removeAttribute('media')})}catch{}})()`;
+const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemMode=!stored||stored==='system';const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const isDark=stored==='dark'||(systemMode&&systemDark);const root=document.documentElement;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',isDark?'#0b0d11':'#f8f9fa');meta.removeAttribute('media')})}catch{}})()`;
 
 export default function RootLayout({
   children,
