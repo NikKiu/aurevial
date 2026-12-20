@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pandas as pd
 from fastapi.testclient import TestClient
 
 from core.security import (
@@ -34,11 +35,16 @@ from services.analyzer import (
     enrich_news_with_sentiment,
     score_headline_sentiment,
 )
-from services.cache import TTLCache
+from services.cache import TTLCache, market_cache
 from services.market_data import (
     InvalidTickerError,
     NewsNotFoundError,
+    RECOMMENDATIONS_CACHE_TTL_SECONDS,
+    REPORT_CACHE_TTL_SECONDS,
     TickerNotFoundError,
+    WATCHLIST_FETCH_PAUSE_SECONDS,
+    _build_all_recommendations,
+    get_stock_detail,
     normalize_signal_filter,
     parse_news_items,
     validate_ticker,
@@ -539,4 +545,151 @@ def test_news_hub_and_detail_endpoints() -> None:
     # Invalid / malicious article IDs rejected.
     assert client.get("/api/news/BAD_ID!").status_code == 422
     assert client.get("/api/news/../../etc/passwd").status_code in (404, 422)
+
+
+def test_stock_detail_survives_yfinance_401_crumb_errors() -> None:
+    err_401 = RuntimeError(
+        'HTTP Error 401: {"finance":{"error":{"code":"Unauthorized","description":"Invalid Crumb"}}}'
+    )
+    dates = pd.date_range("2026-11-01", periods=35, freq="D", tz="UTC")
+    closes = [190.0 + (20.0 * i / 34.0) for i in range(35)]
+    fake_hist = pd.DataFrame(
+        {
+            "Open": closes,
+            "High": [c + 1.0 for c in closes],
+            "Low": [c - 1.0 for c in closes],
+            "Close": closes,
+            "Volume": [40_000_000] * 35,
+        },
+        index=dates,
+    )
+
+    class FakeTicker:
+        def history(self, **_kwargs):
+            return fake_hist
+
+        @property
+        def fast_info(self):
+            return {
+                "last_price": 212.5,
+                "previous_close": 208.0,
+                "currency": "USD",
+                "exchange": "NMS",
+                "market_cap": 3_100_000_000_000,
+                "year_high": 225.0,
+                "year_low": 165.0,
+                "last_volume": 45_000_000,
+                "three_month_average_volume": 50_000_000,
+            }
+
+        @property
+        def info(self):
+            raise err_401
+
+        @property
+        def analyst_price_targets(self):
+            raise err_401
+
+        @property
+        def recommendations_summary(self):
+            raise err_401
+
+        @property
+        def recommendations(self):
+            raise err_401
+
+        @property
+        def news(self):
+            raise err_401
+
+    market_cache.clear()
+    try:
+        with patch("services.market_data.yf.Ticker", return_value=FakeTicker()):
+            detail = get_stock_detail("AAPL", chart_range="6M")
+    finally:
+        market_cache.clear()
+
+    assert detail.price == 212.5
+    assert detail.previous_close == 208.0
+    assert detail.currency == "USD"
+    assert detail.exchange == "NMS"
+    assert detail.metrics.market_cap == 3_100_000_000_000
+    assert detail.metrics.fifty_two_week_high == 225.0
+    assert detail.metrics.fifty_two_week_low == 165.0
+    assert detail.metrics.average_volume == 50_000_000
+    assert detail.analyst_targets.mean is None
+    assert detail.score.redistributed_weights is True
+    assert detail.score.total_score > 0
+    assert detail.name == "Apple Inc."
+
+
+def test_market_report_and_recommendations_use_15min_ttl_and_pacing() -> None:
+    assert REPORT_CACHE_TTL_SECONDS == 900
+    assert RECOMMENDATIONS_CACHE_TTL_SECONDS == 900
+
+    def fake_detail(ticker: str, chart_range: str = "6M") -> StockDetailResponse:
+        return StockDetailResponse(
+            ticker=ticker,
+            name=f"{ticker} Corp",
+            exchange="NMS",
+            currency="USD",
+            sector="Technology",
+            industry=None,
+            price=100.0,
+            previous_close=98.0,
+            change=2.0,
+            change_percent=2.04,
+            range=chart_range,  # type: ignore[arg-type]
+            history=[PricePoint(date="2026-12-19", close=100.0)],
+            metrics=StockMetrics(return_30d_percent=5.0),
+            analyst_targets=AnalystTargets(current_price=100.0),
+            rating_distribution=RatingDistribution(),
+            news=[],
+            score=ScoreBreakdown(
+                total_score=65,
+                signal="Watch",
+                components=[
+                    ScoreComponent(
+                        key="momentum",
+                        name="Kurs-Momentum",
+                        score=65.0,
+                        base_weight=0.25,
+                        effective_weight=1.0,
+                        available=True,
+                        detail="Test",
+                    )
+                ],
+                summary_reason="Test",
+                data_completeness=0.25,
+                redistributed_weights=True,
+            ),
+            updated_at="2026-12-20T12:00:00+00:00",
+        )
+
+    market_cache.clear()
+    try:
+        with (
+            patch(
+                "services.market_data.DEFAULT_WATCHLIST",
+                {
+                    "AAPL": {"name": "Apple Inc.", "sector": "Technology", "currency": "USD"},
+                    "MSFT": {"name": "Microsoft Corp.", "sector": "Technology", "currency": "USD"},
+                },
+            ),
+            patch("services.market_data.get_stock_detail", side_effect=fake_detail),
+            patch("services.market_data.time.sleep") as mock_sleep,
+            patch.object(market_cache, "set", wraps=market_cache.set) as mock_set,
+        ):
+            items, _updated_at = _build_all_recommendations()
+    finally:
+        market_cache.clear()
+
+    assert len(items) == 2
+    mock_sleep.assert_called_once_with(WATCHLIST_FETCH_PAUSE_SECONDS)
+    mock_set.assert_any_call(
+        "recommendations_all",
+        (items, _updated_at),
+        ttl=900,
+    )
+
 

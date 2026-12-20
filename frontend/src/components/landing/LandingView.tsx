@@ -55,9 +55,52 @@ const FEATURES = [
 ];
 
 const SCORE_PILLARS = [
-  { label: "Analysten-Upside & Konsens", weight: 45, desc: "Abstand zum mittleren Kursziel + Buy/Hold/Sell-Verteilung." },
-  { label: "News-Sentiment", weight: 30, desc: "Keyword-Scoring aktueller DE/EN-Schlagzeilen." },
-  { label: "Kurs-Momentum", weight: 25, desc: "30-Tage-Rendite und Abstand zum gleitenden Durchschnitt." },
+  {
+    label: "Analysten-Upside & Konsens",
+    weight: 45,
+    desc: "Abstand des aktuellen Kurses zum durchschnittlichen Analysten-Kursziel sowie Buy/Hold/Sell-Verteilung.",
+  },
+  {
+    label: "News-Sentiment",
+    weight: 30,
+    desc: "Automatisierte Auswertung aktueller Markt- und Unternehmensschlagzeilen.",
+  },
+  {
+    label: "Kurs-Momentum",
+    weight: 25,
+    desc: "Kurzfristige Performance der letzten 30 Tage und Trendverhalten gegenüber dem gleitenden Durchschnitt.",
+  },
+];
+
+const SIGNAL_SCALE = [
+  {
+    range: "75–100",
+    signal: "Strong Buy",
+    meaning: "Starkes Potenzial",
+    badgeClass:
+      "border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  },
+  {
+    range: "60–74",
+    signal: "Watch",
+    meaning: "Beobachten",
+    badgeClass:
+      "border-teal-500/25 bg-teal-500/12 text-teal-700 dark:text-teal-300",
+  },
+  {
+    range: "40–59",
+    signal: "Hold",
+    meaning: "Halten / Neutral",
+    badgeClass:
+      "border-amber-500/25 bg-amber-500/12 text-amber-700 dark:text-amber-300",
+  },
+  {
+    range: "0–39",
+    signal: "Avoid",
+    meaning: "Meiden / Vorsicht",
+    badgeClass:
+      "border-rose-500/25 bg-rose-500/12 text-rose-700 dark:text-rose-300",
+  },
 ];
 
 export function LandingView() {
@@ -202,118 +245,153 @@ export function LandingView() {
         </div>
       </motion.section>
 
-      {/* 3. Live Preview & Transparent Scoring Architecture */}
-      <motion.section
-        {...revealProps}
-        className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch"
-      >
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:col-span-7">
-          <div className="space-y-3">
-            <h2 className="text-2xl font-semibold tracking-tight text-ink">
-              Transparente Scoring-Architektur
-            </h2>
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              Kein Blackbox-Algorithmus: Jeder Score zwischen 0 und 100 setzt sich offen aus drei
-              nachvollziehbaren Säulen zusammen. Fehlen einzelne Datenpunkte, werden Gewichte
-              automatisch proportional umverteilt und sichtbar markiert.
-            </p>
+      {/* 3. Methodology, Signal Scale & Live Context */}
+      <motion.section id="methodik" {...revealProps} className="space-y-8 scroll-mt-24">
+        <div className="max-w-2xl space-y-2">
+          <p className="font-mono text-xs font-medium uppercase tracking-widest text-brand">
+            Methodik &amp; Transparenz
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            So entstehen unsere Signale
+          </h2>
+          <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+            Kein Blackbox-Algorithmus: Jeder Score zwischen 0 und 100 Punkten und die abgeleitete
+            Kaufempfehlung lassen sich direkt aus drei offen gewichteten Säulen nachvollziehen.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+          {/* Left: 3 Weighted Score Pillars + Re-weighting Note */}
+          <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:col-span-7">
+            <div className="space-y-5">
+              <div className="space-y-1">
+                <h3 className="text-xl font-semibold tracking-tight text-ink">
+                  Die drei Score-Säulen (0–100 Punkte)
+                </h3>
+                <p className="text-sm text-ink-secondary">
+                  Alle verfügbaren Kennzahlen werden auf eine gemeinsame Skala normiert und gemäß
+                  ihrer Basisgewichtung zusammengeführt.
+                </p>
+              </div>
+
+              <div className="space-y-5">
+                {SCORE_PILLARS.map((pillar) => (
+                  <div key={pillar.label} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink">{pillar.label}</span>
+                      <span className="font-mono text-xs font-semibold text-brand tabular-nums">
+                        {pillar.weight} %
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-elevated">
+                      <div
+                        className="h-full rounded-full bg-brand"
+                        style={{ width: `${pillar.weight}%` }}
+                      />
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">{pillar.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-xl border border-line bg-elevated/70 p-4 text-xs leading-relaxed text-ink-secondary">
+              <span className="font-semibold text-ink">Automatische Umgewichtung:</span> Fehlen
+              bei einem Wert einzelne Datenpunkte (z.&nbsp;B. keine Analysten-Kursziele oder zu
+              wenige Schlagzeilen), werden die übrigen Säulen automatisch proportional auf 100&nbsp;%
+              neu gewichtet und im Score-Detail offen ausgewiesen.
+            </div>
           </div>
 
-          <div className="mt-6 space-y-4">
-            {SCORE_PILLARS.map((pillar) => (
-              <div key={pillar.label} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-ink">{pillar.label}</span>
-                  <span className="font-mono text-xs font-semibold text-brand tabular-nums">
-                    {pillar.weight} %
-                  </span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-elevated">
-                  <div
-                    className="h-full rounded-full bg-brand"
-                    style={{ width: `${pillar.weight}%` }}
-                  />
-                </div>
-                <p className="text-xs text-ink-muted">{pillar.desc}</p>
+          {/* Right: 4-Tier Signal Scale */}
+          <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:col-span-5">
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-xl font-semibold tracking-tight text-ink">
+                  Signal-Skala auf einen Blick
+                </h3>
+                <p className="text-sm text-ink-secondary">
+                  Anhand des berechneten Gesamt-Scores wird jedes Wertpapier einer klaren
+                  Signalkategorie zugeordnet.
+                </p>
               </div>
-            ))}
+
+              <ul className="divide-y divide-line border-y border-line">
+                {SIGNAL_SCALE.map((tier) => (
+                  <li
+                    key={tier.signal}
+                    className="flex items-center justify-between gap-3 py-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-16 font-mono text-xs font-semibold text-ink tabular-nums">
+                        {tier.range}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tier.badgeClass}`}
+                      >
+                        {tier.signal}
+                      </span>
+                    </div>
+                    <span className="text-right text-xs font-medium text-ink-secondary">
+                      {tier.meaning}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Link
+              href="/recommendations"
+              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition hover:text-brand-hover"
+            >
+              Signale &amp; Watchlist ansehen
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:col-span-5">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-brand">
-              <ShieldCheck className="h-4 w-4" />
-              <span className="font-mono text-xs font-medium uppercase tracking-wider">
-                Live-Kontext
+        {/* Compact Live Index Preview / Architecture Strip */}
+        <div className="rounded-2xl border border-line bg-surface px-6 py-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2.5 text-sm">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
+              <span className="text-ink-secondary">
+                {previewIndices
+                  ? "Aktuelle Leitindizes — frisch aus dem FastAPI-Backend mit 15-Minuten-TTL gecacht."
+                  : "Getrennte FastAPI- & Next.js-Architektur mit strenger CSP, Rate-Limiting, Input-Allowlists und 15-Minuten-TTL."}
               </span>
             </div>
-            <h3 className="text-xl font-semibold tracking-tight text-ink">
-              {previewIndices ? "Aktuelle Leitindizes" : "Marktdaten & Sicherheit"}
-            </h3>
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              {previewIndices
-                ? "Frisch aus dem FastAPI-Backend abgerufen und mit 5-Minuten-TTL gecacht."
-                : "Getrennte FastAPI- & Next.js-Architektur mit strenger CSP, Rate-Limiting, Input-Allowlists und HTTPS-only News-Bildern."}
-            </p>
-          </div>
 
-          {previewIndices ? (
-            <ul className="mt-6 divide-y divide-line border-y border-line">
-              {previewIndices.map((idx) => {
-                const pos = (idx.change_percent ?? 0) >= 0;
-                return (
-                  <li key={idx.symbol} className="flex items-center justify-between py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-ink">{idx.name}</p>
-                      <p className="font-mono text-[11px] text-ink-muted">{idx.symbol}</p>
-                    </div>
-                    <div className="text-right font-mono tabular-nums">
-                      <p className="text-sm font-semibold text-ink">
-                        {formatIndexPoints(idx.price)}
-                      </p>
-                      <p
-                        className={`text-xs ${
+            {previewIndices ? (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                {previewIndices.map((idx) => {
+                  const pos = (idx.change_percent ?? 0) >= 0;
+                  return (
+                    <div key={idx.symbol} className="flex items-baseline gap-2 font-mono text-xs tabular-nums">
+                      <span className="font-semibold text-ink">{idx.name}</span>
+                      <span className="text-ink-secondary">{formatIndexPoints(idx.price)}</span>
+                      <span
+                        className={
                           pos
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-rose-600 dark:text-rose-400"
-                        }`}
+                        }
                       >
                         {formatPercent(idx.change_percent)}
-                      </p>
+                      </span>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5 font-mono text-xs">
-              <div className="rounded-lg bg-elevated p-3">
-                <p className="text-ink-muted">API-Schutz</p>
-                <p className="mt-1 font-semibold text-ink">CORS + 429</p>
+                  );
+                })}
               </div>
-              <div className="rounded-lg bg-elevated p-3">
-                <p className="text-ink-muted">Caching</p>
-                <p className="mt-1 font-semibold text-ink">5 Min. TTL</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-xs text-ink-muted">
+                <span>CORS + 429</span>
+                <span>15 Min. TTL</span>
+                <span>HTTPS-only</span>
+                <span>Auto / Hell / Dunkel</span>
               </div>
-              <div className="rounded-lg bg-elevated p-3">
-                <p className="text-ink-muted">Schwellenwert</p>
-                <p className="mt-1 font-semibold text-ink">≥ 75 Buy</p>
-              </div>
-              <div className="rounded-lg bg-elevated p-3">
-                <p className="text-ink-muted">Farbschema</p>
-                <p className="mt-1 font-semibold text-ink">Auto / H / D</p>
-              </div>
-            </div>
-          )}
-
-          <Link
-            href="/recommendations"
-            className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition hover:text-brand-hover"
-          >
-            Signale & Watchlist ansehen
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+            )}
+          </div>
         </div>
       </motion.section>
 
