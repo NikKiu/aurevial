@@ -155,7 +155,7 @@ export function LoginView() {
           <p>
             Supabase ist in dieser Umgebung noch nicht konfiguriert (
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> /{" "}
-            <code className="font-mono">NEXT_SUPABASE_ANON_KEY</code>). Du kannst die{" "}
+            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>). Du kannst die{" "}
             <Link href="/watchlist" className="font-semibold underline">
               Watchlist als Gast
             </Link>{" "}
