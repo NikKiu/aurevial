@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun } from "lucide-react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
+
 const OPTIONS = [
   { key: "system", label: "System", Icon: Monitor },
   { key: "light", label: "Hell", Icon: Sun },
@@ -14,6 +16,7 @@ const emptySubscribe = () => () => {};
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const { syncThemePreference } = useAuth();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -42,7 +45,10 @@ export function ThemeToggle() {
             key={key}
             id={`theme-${key}`}
             type="button"
-            onClick={() => setTheme(key)}
+            onClick={() => {
+              setTheme(key);
+              void syncThemePreference(key);
+            }}
             title={label}
             aria-label={`Design: ${label}`}
             aria-pressed={active}

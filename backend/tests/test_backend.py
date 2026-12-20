@@ -693,3 +693,129 @@ def test_market_report_and_recommendations_use_15min_ttl_and_pacing() -> None:
     )
 
 
+def test_finnhub_fallback_supplies_quote_targets_ratings_and_news_when_yfinance_fails(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("FINNHUB_API_KEY", "test-secret-key")
+    err_401 = RuntimeError(
+        'HTTP Error 401: {"finance":{"error":{"code":"Unauthorized","description":"Invalid Crumb"}}}'
+    )
+
+    class BrokenTicker:
+        def history(self, **_kwargs):
+            return pd.DataFrame()
+
+        @property
+        def fast_info(self):
+            raise err_401
+
+        @property
+        def info(self):
+            raise err_401
+
+        @property
+        def analyst_price_targets(self):
+            raise err_401
+
+        @property
+        def recommendations_summary(self):
+            raise err_401
+
+        @property
+        def recommendations(self):
+            raise err_401
+
+        @property
+        def news(self):
+            raise err_401
+
+    market_cache.clear()
+    try:
+        with (
+            patch("services.market_data.yf.Ticker", return_value=BrokenTicker()),
+            patch("services.market_data._fetch_chart_fallback", return_value=pd.DataFrame()),
+            patch(
+                "services.finnhub_client.fetch_quote",
+                return_value={
+                    "current_price": 235.5,
+                    "previous_close": 230.0,
+                    "change": 5.5,
+                    "change_percent": 2.39,
+                    "high": 236.0,
+                    "low": 229.5,
+                    "open": 231.0,
+                    "timestamp": "2026-12-19T20:00:00+00:00",
+                },
+            ),
+            patch(
+                "services.finnhub_client.fetch_price_target",
+                return_value={"low": 210.0, "mean": 265.0, "median": 262.0, "high": 300.0},
+            ),
+            patch(
+                "services.finnhub_client.fetch_recommendation_trends",
+                return_value={
+                    "strong_buy": 12,
+                    "buy": 10,
+                    "hold": 6,
+                    "sell": 2,
+                    "strong_sell": 0,
+                    "total": 30,
+                },
+            ),
+            patch(
+                "services.finnhub_client.fetch_company_news",
+                return_value=[
+                    {
+                        "title": "Apple beats estimates with strong services growth",
+                        "publisher": "Reuters",
+                        "link": "https://example.com/apple-news",
+                        "published_at": "2026-12-20T12:00:00+00:00",
+                        "related_ticker": "AAPL",
+                    }
+                ],
+            ),
+        ):
+            detail = get_stock_detail("AAPL", chart_range="6M")
+    finally:
+        market_cache.clear()
+
+    assert detail.price == 235.5
+    assert detail.previous_close == 230.0
+    assert detail.analyst_targets.mean == 265.0
+    assert detail.rating_distribution.total == 30
+    assert len(detail.news) == 1
+    assert detail.score.redistributed_weights is True
+    assert detail.market_status in ("open", "closed")
+    assert detail.market_status_label in ("Markt offen", "Geschlossen")
+    assert "test-secret-key" not in detail.model_dump_json()
+
+
+def test_finnhub_uses_header_and_skips_when_unset(monkeypatch) -> None:
+    from services import finnhub_client
+
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+    assert finnhub_client.is_finnhub_configured() is False
+    with patch("services.finnhub_client.requests.get") as mock_get:
+        assert finnhub_client.fetch_quote("AAPL") is None
+        mock_get.assert_not_called()
+
+    monkeypatch.setenv("FINNHUB_API_KEY", "header-only-token")
+    assert finnhub_client.is_finnhub_configured() is True
+
+    class DummyResp:
+        status_code = 200
+
+        def json(self):
+            return {"c": 150.0, "pc": 148.0, "d": 2.0, "dp": 1.35, "t": 1766224800}
+
+    with patch("services.finnhub_client.requests.get", return_value=DummyResp()) as mock_get:
+        quote = finnhub_client.fetch_quote("AAPL")
+        assert quote is not None
+        assert quote["current_price"] == 150.0
+        args, kwargs = mock_get.call_args
+        assert "header-only-token" not in args[0]
+        assert "token" not in kwargs.get("params", {})
+        assert kwargs["headers"]["X-Finnhub-Token"] == "header-only-token"
+
+
+

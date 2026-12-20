@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { WatchlistProvider } from "@/components/watchlist/WatchlistProvider";
 import "./globals.css";
+
+const SITE_URL = "https://full-stack-stocks-and-news.vercel.app";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -20,12 +24,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "MarketPulse — Aktien-, Markt- & News-Analyse",
     template: "%s | MarketPulse",
   },
   description:
-    "Moderne Aktien- und Marktanalyse mit 3D-Landingpage, Tages-Marktreport, Google-News-Hub, transparenten Scores und Analysten-Kurszielen.",
+    "Moderne Aktien- und Marktanalyse mit 3D-Landingpage, Tages-Marktreport, Google-News-Hub, transparenten Scores, Watchlist und Analysten-Kurszielen.",
+  openGraph: {
+    type: "website",
+    locale: "de_DE",
+    url: SITE_URL,
+    siteName: "MarketPulse",
+    title: "MarketPulse — Aktien-, Markt- & News-Analyse",
+    description:
+      "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores, Watchlist und Analysten-Kursziele.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MarketPulse — Aktien-, Markt- & News-Analyse",
+    description:
+      "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores und persönliche Watchlist.",
+  },
 };
 
 export default function RootLayout({
@@ -41,17 +61,21 @@ export default function RootLayout({
     >
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <ThemeProvider>
-          <Suspense
-            fallback={
-              <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />
-            }
-          >
-            <Navbar />
-          </Suspense>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            {children}
-          </main>
-          <Footer />
+          <AuthProvider>
+            <WatchlistProvider>
+              <Suspense
+                fallback={
+                  <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />
+                }
+              >
+                <Navbar />
+              </Suspense>
+              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                {children}
+              </main>
+              <Footer />
+            </WatchlistProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -2,6 +2,7 @@ export type SignalCategory = "Strong Buy" | "Watch" | "Hold" | "Avoid";
 export type SentimentLabel = "positive" | "neutral" | "negative";
 export type ChartRange = "1M" | "6M" | "1Y";
 export type MarketMood = "bullish" | "neutral" | "bearish";
+export type MarketStatus = "open" | "closed";
 
 export interface HealthResponse {
   status: "ok";
@@ -20,6 +21,8 @@ export interface IndexQuote {
   change_percent: number | null;
   currency: string;
   sparkline: number[];
+  market_status?: MarketStatus | null;
+  market_status_label?: string | null;
 }
 
 export interface MoverItem {
@@ -31,6 +34,7 @@ export interface MoverItem {
   currency: string;
   volume: number | null;
   sector: string | null;
+  market_status?: MarketStatus | null;
 }
 
 export interface NewsItem {
@@ -150,6 +154,8 @@ export interface StockDetailResponse {
   news: NewsItem[];
   score: ScoreBreakdown;
   updated_at: string;
+  market_status?: MarketStatus | null;
+  market_status_label?: string | null;
 }
 
 export interface RecommendationItem {
@@ -168,6 +174,7 @@ export interface RecommendationItem {
   return_30d_percent: number | null;
   reason: string;
   redistributed_weights: boolean;
+  market_status?: MarketStatus | null;
 }
 
 export interface RecommendationsResponse {

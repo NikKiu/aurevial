@@ -4,7 +4,10 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { formatPercent, formatPrice } from "@/lib/format";
+import { formatCurrencyCode } from "@/lib/marketHours";
 import type { MoverItem } from "@/lib/types";
+import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
+import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 
 function MoverList({
   title,
@@ -33,18 +36,28 @@ function MoverList({
           {items.map((item) => {
             const isGain = item.change_percent >= 0;
             return (
-              <li key={item.ticker}>
+              <li key={item.ticker} className="flex items-center gap-2 py-1.5">
                 <Link
                   href={`/stock/${encodeURIComponent(item.ticker)}`}
-                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-elevated"
+                  className="-mx-1.5 flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-elevated"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-ink">{item.ticker}</p>
-                    <p className="truncate text-xs text-ink-muted">{item.name}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-mono text-sm font-semibold text-ink">{item.ticker}</p>
+                      <MarketStatusBadge
+                        symbol={item.ticker}
+                        serverStatus={item.market_status}
+                        compact
+                      />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">{item.name}</p>
                   </div>
                   <div className="shrink-0 text-right font-mono tabular-nums">
                     <p className="text-sm text-ink">
-                      {formatPrice(item.price, item.currency)}
+                      {formatPrice(item.price, item.currency)}{" "}
+                      <span className="text-[10px] text-ink-muted">
+                        {formatCurrencyCode(item.currency)}
+                      </span>
                     </p>
                     <p
                       className={`text-xs font-medium ${
@@ -57,6 +70,7 @@ function MoverList({
                     </p>
                   </div>
                 </Link>
+                <WatchlistButton ticker={item.ticker} compact />
               </li>
             );
           })}

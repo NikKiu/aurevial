@@ -24,6 +24,23 @@ const connectSrcParts = ["'self'"];
 if (apiOrigin) {
   connectSrcParts.push(apiOrigin);
 }
+connectSrcParts.push("https://*.supabase.co", "wss://*.supabase.co");
+const rawSupabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+if (rawSupabaseUrl) {
+  try {
+    const parsedSupabase = new URL(rawSupabaseUrl);
+    if (
+      (parsedSupabase.protocol === "https:" || !isProduction) &&
+      !parsedSupabase.hostname.endsWith(".supabase.co")
+    ) {
+      connectSrcParts.push(parsedSupabase.origin);
+      const wsOrigin = parsedSupabase.origin.replace(/^http/, "ws");
+      connectSrcParts.push(wsOrigin);
+    }
+  } catch {
+    // Ignore malformed optional Supabase build-time URL.
+  }
+}
 if (!isProduction) {
   connectSrcParts.push("ws://localhost:3000", "ws://127.0.0.1:3000");
 }

@@ -10,12 +10,15 @@ import {
   formatPrice,
   formatTimestamp,
 } from "@/lib/format";
+import { formatCurrencyCode } from "@/lib/marketHours";
 import type { ChartRange, StockDetailResponse } from "@/lib/types";
 import { NewsFeed } from "@/components/market/NewsFeed";
+import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { StockDetailSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
+import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 import { AnalystTargetsCard } from "./AnalystTargetsCard";
 import { ScoreBreakdownCard } from "./ScoreBreakdownCard";
 import { StockPriceChart } from "./StockPriceChart";
@@ -111,20 +114,30 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                   <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-semibold text-brand">
                     {data.ticker}
                   </span>
+                  <MarketStatusBadge
+                    symbol={data.ticker}
+                    exchange={data.exchange}
+                    serverStatus={data.market_status}
+                  />
+                  <WatchlistButton ticker={data.ticker} />
                 </div>
                 <p className="text-xs text-ink-secondary sm:text-sm">
                   {[data.exchange, data.sector, data.industry].filter(Boolean).join(" · ") ||
                     "Börsennotiertes Wertpapier"}
                 </p>
                 <p className="font-mono text-[11px] text-ink-muted">
-                  Stand: {formatTimestamp(data.updated_at)}
+                  Letzte Aktualisierung: {formatTimestamp(data.updated_at)} · Währung:{" "}
+                  {formatCurrencyCode(data.currency)}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-5 sm:flex-col sm:items-end sm:gap-2">
                 <div className="text-left sm:text-right">
                   <p className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
-                    {formatPrice(data.price, data.currency)}
+                    {formatPrice(data.price, data.currency)}{" "}
+                    <span className="text-xs font-medium text-ink-muted">
+                      {formatCurrencyCode(data.currency)}
+                    </span>
                   </p>
                   <p
                     className={`mt-0.5 font-mono text-sm font-medium tabular-nums ${

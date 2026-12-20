@@ -115,7 +115,7 @@ export function MarketReportView() {
             </div>
           )}
 
-          <IndexStrip indices={data.indices} />
+          <IndexStrip indices={data.indices} updatedAt={data.updated_at} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
             <div className="space-y-6 lg:col-span-2">

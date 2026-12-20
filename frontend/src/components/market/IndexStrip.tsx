@@ -1,12 +1,20 @@
 "use client";
 
-import { formatIndexPoints, formatPercent } from "@/lib/format";
+import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format";
+import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote } from "@/lib/types";
+import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { Sparkline } from "@/components/ui/Sparkline";
 
-export function IndexStrip({ indices }: { indices: IndexQuote[] }) {
+export function IndexStrip({
+  indices,
+  updatedAt,
+}: {
+  indices: IndexQuote[];
+  updatedAt?: string;
+}) {
   return (
-    <section aria-label="Wichtigste Leitindizes">
+    <section aria-label="Wichtigste Leitindizes" className="space-y-2.5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {indices.map((idx) => {
           const isPositive = (idx.change_percent ?? 0) >= 0;
@@ -19,7 +27,7 @@ export function IndexStrip({ indices }: { indices: IndexQuote[] }) {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <h2 className="truncate text-sm font-semibold text-ink">{idx.name}</h2>
                     <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted">
                       {idx.region}
@@ -27,12 +35,26 @@ export function IndexStrip({ indices }: { indices: IndexQuote[] }) {
                   </div>
                   <p className="mt-0.5 font-mono text-[11px] text-ink-muted">{idx.symbol}</p>
                 </div>
-                <Sparkline values={idx.sparkline} positive={isPositive} className="h-7 w-16 shrink-0" />
+                <Sparkline values={idx.sparkline} positive={isPositive} className="h-7 w-14 shrink-0" />
               </div>
 
-              <div className="mt-4 flex items-baseline justify-between gap-2">
+              <div className="mt-3">
+                <MarketStatusBadge
+                  symbol={idx.symbol}
+                  region={idx.region}
+                  serverStatus={idx.market_status}
+                  compact
+                />
+              </div>
+
+              <div className="mt-2.5 flex items-baseline justify-between gap-2">
                 <span className="font-mono text-lg font-semibold tracking-tight text-ink tabular-nums">
                   {hasData ? formatIndexPoints(idx.price) : "—"}
+                  {hasData && (
+                    <span className="ml-1 text-[10px] font-medium text-ink-muted">
+                      {formatCurrencyCode(idx.currency)}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={`font-mono text-xs font-medium tabular-nums ${
@@ -50,6 +72,11 @@ export function IndexStrip({ indices }: { indices: IndexQuote[] }) {
           );
         })}
       </div>
+      {updatedAt && (
+        <p className="text-right font-mono text-[11px] text-ink-muted">
+          Letzte Kurs-Aktualisierung: {formatTimestamp(updatedAt)}
+        </p>
+      )}
     </section>
   );
 }

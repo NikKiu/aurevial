@@ -6,14 +6,21 @@ import { Info, RefreshCw } from "lucide-react";
 
 import { fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
+import { formatCurrencyCode } from "@/lib/marketHours";
 import type { RecommendationsResponse, SignalCategory } from "@/lib/types";
+import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { RecommendationsSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
+import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
+import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 
-const FILTER_OPTIONS: { key: "ALL" | SignalCategory; label: string; id: string }[] = [
+type FilterKey = "ALL" | "WATCHLIST" | SignalCategory;
+
+const FILTER_OPTIONS: { key: FilterKey; label: string; id: string }[] = [
   { key: "ALL", label: "Alle", id: "filter-all" },
+  { key: "WATCHLIST", label: "Meine Watchlist", id: "filter-watchlist" },
   { key: "Strong Buy", label: "Strong Buy", id: "filter-strong-buy" },
   { key: "Watch", label: "Watch", id: "filter-watch" },
   { key: "Hold", label: "Hold", id: "filter-hold" },
@@ -21,42 +28,45 @@ const FILTER_OPTIONS: { key: "ALL" | SignalCategory; label: string; id: string }
 ];
 
 export function RecommendationsView() {
-  const [selectedFilter, setSelectedFilter] = useState<"ALL" | SignalCategory>("ALL");
+  const { tickers: watchedTickers, isWatched } = useWatchlist();
+  const [selectedFilter, setSelectedFilter] = useState<FilterKey>("ALL");
   const [data, setData] = useState<RecommendationsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const loadData = useCallback(
-    async (filter: "ALL" | SignalCategory, isRefresh = false) => {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      setError(null);
+  const apiSignalFor = (filter: FilterKey): SignalCategory | undefined =>
+    filter === "ALL" || filter === "WATCHLIST" ? undefined : filter;
 
-      try {
-        const res = await fetchRecommendations(filter === "ALL" ? undefined : filter);
-        setData(res);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
+  const loadData = useCallback(async (filter: FilterKey, isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+
+    try {
+      const res = await fetchRecommendations(apiSignalFor(filter));
+      setData(res);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
       }
-    },
-    []
-  );
+      setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    const signalParam =
+      selectedFilter === "ALL" || selectedFilter === "WATCHLIST" ? undefined : selectedFilter;
 
-    fetchRecommendations(selectedFilter === "ALL" ? undefined : selectedFilter, controller.signal)
+    fetchRecommendations(signalParam, controller.signal)
       .then((res) => {
         if (!active) return;
         setData(res);
@@ -78,16 +88,31 @@ export function RecommendationsView() {
     };
   }, [selectedFilter]);
 
-  const handleSelectFilter = (nextFilter: "ALL" | SignalCategory) => {
+  const handleSelectFilter = (nextFilter: FilterKey) => {
     if (nextFilter === selectedFilter) return;
-    setLoading(true);
+    if (nextFilter !== "WATCHLIST" && selectedFilter !== "WATCHLIST") {
+      setLoading(true);
+    } else if (nextFilter !== "WATCHLIST") {
+      setLoading(true);
+    }
     setError(null);
     setSelectedFilter(nextFilter);
   };
 
-  const countFor = (key: "ALL" | SignalCategory) => {
+  const visibleItems = data
+    ? selectedFilter === "WATCHLIST"
+      ? data.items.filter((item) => isWatched(item.ticker))
+      : data.items
+    : [];
+
+  const watchlistInRecsCount = data
+    ? data.items.filter((item) => isWatched(item.ticker)).length
+    : watchedTickers.length;
+
+  const countFor = (key: FilterKey) => {
     if (!data) return null;
     if (key === "ALL") return data.total_count;
+    if (key === "WATCHLIST") return watchlistInRecsCount;
     return data.counts_by_signal[key] ?? 0;
   };
 
@@ -154,24 +179,55 @@ export function RecommendationsView() {
         })}
       </div>
 
+      {selectedFilter === "WATCHLIST" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs text-ink-secondary">
+          <span>
+            Zeigt gemerkte Aktien aus der Standard-Watchlist. Eigene Ticker außerhalb dieser Liste
+            findest du komplett in deiner persönlichen Watchlist.
+          </span>
+          <Link href="/watchlist" className="font-semibold text-brand hover:underline">
+            Zur vollständigen Watchlist →
+          </Link>
+        </div>
+      )}
+
       {loading && !data ? (
         <RecommendationsSkeleton />
       ) : error && !data ? (
         <StateFeedback error={error} onRetry={() => void loadData(selectedFilter, false)} />
       ) : data ? (
-        data.items.length === 0 ? (
+        visibleItems.length === 0 ? (
           <div className="rounded-xl border border-line bg-surface p-8 text-center">
             <p className="text-sm text-ink-secondary">
-              Aktuell entspricht kein Titel dem Filter{" "}
-              <span className="font-semibold text-ink">„{selectedFilter}“</span>.
+              {selectedFilter === "WATCHLIST" ? (
+                <>
+                  Du hast aktuell noch keinen Titel aus dieser Übersicht in deiner Watchlist
+                  gespeichert.
+                </>
+              ) : (
+                <>
+                  Aktuell entspricht kein Titel dem Filter{" "}
+                  <span className="font-semibold text-ink">„{selectedFilter}“</span>.
+                </>
+              )}
             </p>
-            <button
-              type="button"
-              onClick={() => handleSelectFilter("ALL")}
-              className="mt-4 rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink transition hover:border-brand hover:text-brand"
-            >
-              Alle Titel anzeigen
-            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectFilter("ALL")}
+                className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink transition hover:border-brand hover:text-brand"
+              >
+                Alle Titel anzeigen
+              </button>
+              {selectedFilter === "WATCHLIST" && (
+                <Link
+                  href="/watchlist"
+                  className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-hover"
+                >
+                  Watchlist öffnen
+                </Link>
+              )}
+            </div>
           </div>
         ) : (
           <div className={loading ? "opacity-70 transition-opacity" : "transition-opacity"}>
@@ -180,7 +236,10 @@ export function RecommendationsView() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line bg-elevated/60 text-xs font-medium uppercase tracking-wider text-ink-muted">
                     <tr>
-                      <th className="px-5 py-3.5">Aktie</th>
+                      <th className="px-4 py-3.5 text-center" aria-label="Merken">
+                        ★
+                      </th>
+                      <th className="px-4 py-3.5">Aktie</th>
                       <th className="px-4 py-3.5 text-right">Kurs</th>
                       <th className="px-4 py-3.5 text-center">Score</th>
                       <th className="px-4 py-3.5">Signal</th>
@@ -190,7 +249,7 @@ export function RecommendationsView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {data.items.map((item) => {
+                    {visibleItems.map((item) => {
                       const upsidePos = (item.analyst_upside_percent ?? 0) >= 0;
                       const momPos = (item.return_30d_percent ?? 0) >= 0;
                       const dayPos = (item.change_percent ?? 0) >= 0;
@@ -200,22 +259,35 @@ export function RecommendationsView() {
                           key={item.ticker}
                           className="group transition hover:bg-elevated/50"
                         >
-                          <td className="px-5 py-4 align-middle">
+                          <td className="px-4 py-4 text-center align-middle">
+                            <WatchlistButton ticker={item.ticker} compact />
+                          </td>
+                          <td className="px-4 py-4 align-middle">
                             <Link
                               href={`/stock/${encodeURIComponent(item.ticker)}`}
-                              className="block"
+                              className="block space-y-1"
                             >
-                              <p className="font-mono text-sm font-semibold text-ink group-hover:text-brand">
-                                {item.ticker}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="font-mono text-sm font-semibold text-ink group-hover:text-brand">
+                                  {item.ticker}
+                                </p>
+                                <MarketStatusBadge
+                                  symbol={item.ticker}
+                                  serverStatus={item.market_status}
+                                  compact
+                                />
+                              </div>
                               <p className="max-w-[190px] truncate text-xs text-ink-muted">
                                 {item.name}
                               </p>
                             </Link>
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
-                            <p className="text-sm text-ink">
-                              {formatPrice(item.price, item.currency)}
+                            <p className="text-sm text-ink whitespace-nowrap">
+                              {formatPrice(item.price, item.currency)}{" "}
+                              <span className="text-[10px] text-ink-muted">
+                                {formatCurrencyCode(item.currency)}
+                              </span>
                             </p>
                             <p
                               className={`text-xs ${
@@ -287,68 +359,88 @@ export function RecommendationsView() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:hidden">
-              {data.items.map((item) => {
+              {visibleItems.map((item) => {
                 const upsidePos = (item.analyst_upside_percent ?? 0) >= 0;
                 const momPos = (item.return_30d_percent ?? 0) >= 0;
 
                 return (
-                  <Link
+                  <div
                     key={item.ticker}
-                    href={`/stock/${encodeURIComponent(item.ticker)}`}
-                    className="block rounded-xl border border-line bg-surface p-4 transition hover:border-line-strong"
+                    className="rounded-xl border border-line bg-surface p-4 transition hover:border-line-strong"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                      <Link
+                        href={`/stock/${encodeURIComponent(item.ticker)}`}
+                        className="min-w-0 flex-1"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-sm font-semibold text-ink">
                             {item.ticker}
                           </span>
                           <SignalBadge signal={item.signal} />
+                          <MarketStatusBadge
+                            symbol={item.ticker}
+                            serverStatus={item.market_status}
+                            compact
+                          />
                         </div>
                         <p className="mt-0.5 truncate text-xs text-ink-muted">{item.name}</p>
-                      </div>
-                      <ScoreBadge score={item.score} size="md" />
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-3 gap-2 border-y border-line py-2.5 font-mono text-xs tabular-nums">
-                      <div>
-                        <p className="font-sans text-[11px] text-ink-muted">Kurs</p>
-                        <p className="mt-0.5 text-ink">
-                          {formatPrice(item.price, item.currency)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-sans text-[11px] text-ink-muted">Upside</p>
-                        <p
-                          className={`mt-0.5 ${
-                            item.analyst_upside_percent === null
-                              ? "text-ink-muted"
-                              : upsidePos
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {formatPercent(item.analyst_upside_percent)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-sans text-[11px] text-ink-muted">30T</p>
-                        <p
-                          className={`mt-0.5 ${
-                            item.return_30d_percent === null
-                              ? "text-ink-muted"
-                              : momPos
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {formatPercent(item.return_30d_percent)}
-                        </p>
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <WatchlistButton ticker={item.ticker} compact />
+                        <ScoreBadge score={item.score} size="md" />
                       </div>
                     </div>
 
-                    <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">{item.reason}</p>
-                  </Link>
+                    <Link
+                      href={`/stock/${encodeURIComponent(item.ticker)}`}
+                      className="mt-3 block"
+                    >
+                      <div className="grid grid-cols-3 gap-2 border-y border-line py-2.5 font-mono text-xs tabular-nums">
+                        <div>
+                          <p className="font-sans text-[11px] text-ink-muted">Kurs</p>
+                          <p className="mt-0.5 text-ink">
+                            {formatPrice(item.price, item.currency)}{" "}
+                            <span className="text-[10px] text-ink-muted">
+                              {formatCurrencyCode(item.currency)}
+                            </span>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-sans text-[11px] text-ink-muted">Upside</p>
+                          <p
+                            className={`mt-0.5 ${
+                              item.analyst_upside_percent === null
+                                ? "text-ink-muted"
+                                : upsidePos
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
+                            }`}
+                          >
+                            {formatPercent(item.analyst_upside_percent)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-sans text-[11px] text-ink-muted">30T</p>
+                          <p
+                            className={`mt-0.5 ${
+                              item.return_30d_percent === null
+                                ? "text-ink-muted"
+                                : momPos
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
+                            }`}
+                          >
+                            {formatPercent(item.return_30d_percent)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+                        {item.reason}
+                      </p>
+                    </Link>
+                  </div>
                 );
               })}
             </div>

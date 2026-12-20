@@ -12,9 +12,25 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { ticker } = await params;
   const decoded = safeDecodeTicker(ticker);
+  const title = `${decoded} Analyse`;
+  const description = `Kurs-Chart, Analysten-Kursziele, Rating-Verteilung, News-Sentiment und Score-Details für ${decoded}.`;
+  const url = `https://full-stack-stocks-and-news.vercel.app/stock/${encodeURIComponent(decoded)}`;
   return {
-    title: `${decoded} Analyse`,
-    description: `Kurs-Chart, Analysten-Kursziele, Rating-Verteilung, News-Sentiment und Score-Details für ${decoded}.`,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "de_DE",
+      siteName: "MarketPulse",
+      url,
+      title: `${title} | MarketPulse`,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | MarketPulse`,
+      description,
+    },
   };
 }
 

@@ -7,6 +7,7 @@ SignalCategory = Literal["Strong Buy", "Watch", "Hold", "Avoid"]
 SentimentLabel = Literal["positive", "neutral", "negative"]
 ChartRange = Literal["1M", "6M", "1Y"]
 MarketMood = Literal["bullish", "neutral", "bearish"]
+MarketStatus = Literal["open", "closed"]
 NewsCategory = Literal["all", "markets", "companies", "politics"]
 NewsArticleCategory = Literal["markets", "companies", "politics"]
 
@@ -42,6 +43,8 @@ class IndexQuote(BaseModel):
     change_percent: float | None = None
     currency: str
     sparkline: list[float] = Field(default_factory=list)
+    market_status: MarketStatus | None = None
+    market_status_label: str | None = None
 
 
 class MoverItem(BaseModel):
@@ -53,6 +56,7 @@ class MoverItem(BaseModel):
     currency: str
     volume: int | None = None
     sector: str | None = None
+    market_status: MarketStatus | None = None
 
 
 class NewsItem(BaseModel):
@@ -172,6 +176,8 @@ class StockDetailResponse(BaseModel):
     news: list[NewsItem]
     score: ScoreBreakdown
     updated_at: str
+    market_status: MarketStatus | None = None
+    market_status_label: str | None = None
 
 
 class RecommendationItem(BaseModel):
@@ -190,6 +196,7 @@ class RecommendationItem(BaseModel):
     return_30d_percent: float | None = None
     reason: str
     redistributed_weights: bool = False
+    market_status: MarketStatus | None = None
 
 
 class RecommendationsResponse(BaseModel):

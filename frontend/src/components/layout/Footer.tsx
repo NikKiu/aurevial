@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function Footer() {
   return (
     <footer className="mt-14 border-t border-line bg-surface/70">
@@ -14,9 +16,19 @@ export function Footer() {
           finanzielle Verluste oder Schäden wird keine Haftung übernommen; es bestehen keinerlei
           Garantien.
         </p>
-        <p className="shrink-0 font-mono text-[11px] text-ink-muted lg:pt-0.5">
-          Datenquelle: Yahoo Finance
-        </p>
+        <div className="flex shrink-0 flex-col gap-2 lg:items-end lg:pt-0.5">
+          <nav aria-label="Rechtliche Links" className="flex items-center gap-4 text-xs">
+            <Link href="/impressum" className="transition hover:text-ink">
+              Impressum
+            </Link>
+            <Link href="/datenschutz" className="transition hover:text-ink">
+              Datenschutz
+            </Link>
+          </nav>
+          <p className="font-mono text-[11px] text-ink-muted">
+            Datenquellen: Yahoo Finance / Finnhub
+          </p>
+        </div>
       </div>
     </footer>
   );

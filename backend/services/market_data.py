@@ -10,6 +10,10 @@ import time
 from typing import Any
 from urllib.parse import quote
 import warnings
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # pragma: no cover
+    ZoneInfo = None  # type: ignore[assignment]
 
 import pandas as pd
 import requests
@@ -26,6 +30,7 @@ from models.schemas import (
     ChartRange,
     IndexQuote,
     MarketReportResponse,
+    MarketStatus,
     MoverItem,
     NewsArticleCategory,
     NewsArticleItem,
@@ -41,6 +46,7 @@ from models.schemas import (
     StockDetailResponse,
     StockMetrics,
 )
+from services import finnhub_client
 from services.analyzer import (
     calculate_stock_score,
     enrich_news_with_sentiment,
@@ -51,6 +57,81 @@ from services.news_editorial import CATEGORY_LABELS_DE, build_news_detail
 from services.report_generator import generate_daily_report
 
 logger = logging.getLogger(__name__)
+
+_EU_SUFFIXES: tuple[str, ...] = (".DE", ".F", ".PA", ".AS", ".MI", ".MC", ".SW")
+_EU_INDICES: tuple[str, ...] = ("^GDAXI", "^STOXX50E")
+_EU_EXCHANGES: tuple[str, ...] = ("GER", "XETRA", "FRA", "PAR", "AMS", "EBS")
+
+
+def _last_sunday(year: int, month: int) -> int:
+    if month == 12:
+        next_month = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+    else:
+        next_month = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+    last_day = next_month - timedelta(days=1)
+    offset = (last_day.weekday() + 1) % 7
+    return (last_day - timedelta(days=offset)).day
+
+
+def _nth_sunday(year: int, month: int, n: int) -> int:
+    first = datetime(year, month, 1, tzinfo=timezone.utc)
+    days_to_sunday = (6 - first.weekday()) % 7
+    return 1 + days_to_sunday + (n - 1) * 7
+
+
+def _convert_utc_to_market_local(now_utc: datetime, tz_name: str) -> datetime:
+    if ZoneInfo is not None:
+        try:
+            return now_utc.astimezone(ZoneInfo(tz_name))
+        except Exception:
+            pass
+    # Pure-Python DST fallback for slim containers without OS tzdata.
+    year = now_utc.year
+    if tz_name == "Europe/Berlin":
+        dst_start = datetime(year, 3, _last_sunday(year, 3), 1, 0, tzinfo=timezone.utc)
+        dst_end = datetime(year, 10, _last_sunday(year, 10), 1, 0, tzinfo=timezone.utc)
+        offset_hours = 2 if dst_start <= now_utc < dst_end else 1
+        return now_utc.astimezone(timezone(timedelta(hours=offset_hours)))
+    # America/New_York
+    dst_start = datetime(year, 3, _nth_sunday(year, 3, 2), 7, 0, tzinfo=timezone.utc)
+    dst_end = datetime(year, 11, _nth_sunday(year, 11, 1), 6, 0, tzinfo=timezone.utc)
+    offset_hours = -4 if dst_start <= now_utc < dst_end else -5
+    return now_utc.astimezone(timezone(timedelta(hours=offset_hours)))
+
+
+def compute_market_status(
+    symbol: str,
+    exchange: str | None = None,
+    region: str | None = None,
+    now_utc: datetime | None = None,
+) -> tuple[MarketStatus, str]:
+    """Compute EU/Xetra or US regular market status (open/closed) in local exchange time."""
+    sym = (symbol or "").strip().upper()
+    ex = (exchange or "").strip().upper()
+    reg = (region or "").strip().upper()
+    current_utc = now_utc if now_utc is not None else datetime.now(timezone.utc)
+    if current_utc.tzinfo is None:
+        current_utc = current_utc.replace(tzinfo=timezone.utc)
+
+    is_eu = (
+        reg in ("DE", "EU")
+        or sym in _EU_INDICES
+        or any(sym.endswith(suffix) for suffix in _EU_SUFFIXES)
+        or ex in _EU_EXCHANGES
+    )
+    tz_name = "Europe/Berlin" if is_eu else "America/New_York"
+    local_dt = _convert_utc_to_market_local(current_utc, tz_name)
+
+    if local_dt.weekday() >= 5:
+        return "closed", "Geschlossen"
+
+    minutes = local_dt.hour * 60 + local_dt.minute
+    if is_eu:
+        is_open = (9 * 60) <= minutes < (17 * 60 + 30)
+    else:
+        is_open = (9 * 60 + 30) <= minutes < (16 * 60)
+
+    return ("open", "Markt offen") if is_open else ("closed", "Geschlossen")
 
 
 def _read_bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -387,7 +468,12 @@ def _dedupe_and_sort_news(items: list[NewsItem], limit: int = 14) -> list[NewsIt
     return deduped
 
 
-def _extract_rating_distribution(ticker_obj: Any) -> RatingDistribution:
+def _extract_rating_distribution(ticker_obj: Any, ticker: str | None = None) -> RatingDistribution:
+    if ticker and finnhub_client.is_finnhub_configured():
+        fh_rec = finnhub_client.fetch_recommendation_trends(ticker)
+        if fh_rec is not None:
+            return RatingDistribution(**fh_rec)
+
     for attr in ("recommendations_summary", "recommendations"):
         try:
             df = getattr(ticker_obj, attr, None)
@@ -429,21 +515,31 @@ def _extract_analyst_targets(
     ticker_obj: Any,
     info: dict[str, Any],
     current_price: float | None,
+    ticker: str | None = None,
 ) -> AnalystTargets:
-    raw_targets: dict[str, Any] = {}
-    try:
-        targets_attr = ticker_obj.analyst_price_targets
-        if isinstance(targets_attr, dict):
-            raw_targets = targets_attr
-        elif hasattr(targets_attr, "to_dict"):
-            raw_targets = targets_attr.to_dict()
-    except Exception as exc:
-        logger.debug("analyst_price_targets nicht verfügbar: %s", exc)
+    fh_targets: dict[str, float | None] = {}
+    if ticker and finnhub_client.is_finnhub_configured():
+        fetched = finnhub_client.fetch_price_target(ticker)
+        if fetched is not None:
+            fh_targets = fetched
 
-    low = _safe_float(raw_targets.get("low") or info.get("targetLowPrice"), 2)
-    mean = _safe_float(raw_targets.get("mean") or info.get("targetMeanPrice"), 2)
-    median = _safe_float(raw_targets.get("median") or info.get("targetMedianPrice"), 2)
-    high = _safe_float(raw_targets.get("high") or info.get("targetHighPrice"), 2)
+    raw_targets: dict[str, Any] = {}
+    if not fh_targets or any(fh_targets.get(k) is None for k in ("low", "mean", "median", "high")):
+        try:
+            targets_attr = ticker_obj.analyst_price_targets
+            if isinstance(targets_attr, dict):
+                raw_targets = targets_attr
+            elif hasattr(targets_attr, "to_dict"):
+                raw_targets = targets_attr.to_dict()
+        except Exception as exc:
+            logger.debug("analyst_price_targets nicht verfügbar: %s", exc)
+
+    low = _safe_float(fh_targets.get("low") or raw_targets.get("low") or info.get("targetLowPrice"), 2)
+    mean = _safe_float(fh_targets.get("mean") or raw_targets.get("mean") or info.get("targetMeanPrice"), 2)
+    median = _safe_float(
+        fh_targets.get("median") or raw_targets.get("median") or info.get("targetMedianPrice"), 2
+    )
+    high = _safe_float(fh_targets.get("high") or raw_targets.get("high") or info.get("targetHighPrice"), 2)
     analyst_count = _safe_int(info.get("numberOfAnalystOpinions"))
     recommendation_key = info.get("recommendationKey")
     rec_key_str = str(recommendation_key).strip() if recommendation_key else None
@@ -540,18 +636,30 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
         return cached
 
     try:
+        finnhub_active = finnhub_client.is_finnhub_configured()
         ticker_obj = yf.Ticker(ticker)
-        hist = _history_with_retry(ticker_obj, ticker, period="1y", interval="1d", retries=1)
+
+        try:
+            hist = _history_with_retry(ticker_obj, ticker, period="1y", interval="1d", retries=1)
+        except Exception as exc:
+            if not finnhub_active:
+                raise
+            logger.debug("history für %s fehlgeschlagen, prüfe Finnhub-Fallback: %s", ticker, exc)
+            hist = pd.DataFrame()
+
         fast_info = _safe_extract_fast_info(ticker_obj, ticker)
         # Optional enrichment only: cloud IPs may hit HTTP 401 Invalid Crumb on quoteSummary/info.
         info = _safe_extract_info(ticker_obj, ticker)
+        fh_quote = finnhub_client.fetch_quote(ticker) if finnhub_active else None
+        fh_price = _safe_float(fh_quote.get("current_price"), 2) if fh_quote else None
+        fh_prev = _safe_float(fh_quote.get("previous_close"), 2) if fh_quote else None
 
         fallback_market_cap = _safe_float(fast_info.get("market_cap")) or _safe_float(
             info.get("marketCap")
         )
 
         if hist is None or hist.empty:
-            fallback_price = _safe_float(
+            fallback_price = fh_price or _safe_float(
                 fast_info.get("last_price")
                 or info.get("currentPrice")
                 or info.get("regularMarketPrice")
@@ -563,7 +671,7 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
             close_series = pd.Series(dtype=float)
             history_points: list[PricePoint] = []
             last_close = fallback_price
-            previous_close = _safe_float(
+            previous_close = fh_prev or _safe_float(
                 fast_info.get("regular_market_previous_close")
                 or fast_info.get("previous_close")
                 or info.get("previousClose")
@@ -578,59 +686,74 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
             current_price = round(fallback_price, 2)
         else:
             hist = hist.dropna(subset=["Close"]).copy()
-            if hist.empty:
+            if hist.empty and (fh_price is None or fh_price <= 0):
                 raise TickerNotFoundError(
                     f"Für das Symbol '{ticker}' wurden keine gültigen Schlusskurse gefunden."
                 )
-            close_series = hist["Close"].astype(float)
-            sma_30_series = close_series.rolling(window=30, min_periods=10).mean()
+            if hist.empty:
+                close_series = pd.Series(dtype=float)
+                history_points = []
+                last_close = fh_price  # type: ignore[assignment]
+                current_price = round(float(fh_price), 2)  # type: ignore[arg-type]
+                previous_close = fh_prev
+                latest_volume = _safe_int(
+                    fast_info.get("last_volume")
+                    or info.get("volume")
+                    or info.get("regularMarketVolume")
+                )
+            else:
+                close_series = hist["Close"].astype(float)
+                sma_30_series = close_series.rolling(window=30, min_periods=10).mean()
 
-            history_points = []
-            for idx, row in hist.iterrows():
-                close_val = _safe_float(row.get("Close"), 2)
-                if close_val is None:
-                    continue
-                date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
-                sma_val = _safe_float(sma_30_series.loc[idx], 2) if idx in sma_30_series.index else None
-                history_points.append(
-                    PricePoint(
-                        date=date_str,
-                        open=_safe_float(row.get("Open"), 2),
-                        high=_safe_float(row.get("High"), 2),
-                        low=_safe_float(row.get("Low"), 2),
-                        close=close_val,
-                        volume=_safe_int(row.get("Volume")),
-                        sma_30=sma_val,
+                history_points = []
+                for idx, row in hist.iterrows():
+                    close_val = _safe_float(row.get("Close"), 2)
+                    if close_val is None:
+                        continue
+                    date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
+                    sma_val = _safe_float(sma_30_series.loc[idx], 2) if idx in sma_30_series.index else None
+                    history_points.append(
+                        PricePoint(
+                            date=date_str,
+                            open=_safe_float(row.get("Open"), 2),
+                            high=_safe_float(row.get("High"), 2),
+                            low=_safe_float(row.get("Low"), 2),
+                            close=close_val,
+                            volume=_safe_int(row.get("Volume")),
+                            sma_30=sma_val,
+                        )
                     )
+
+                last_close = history_points[-1].close
+                fast_price = _safe_float(fast_info.get("last_price"), 2)
+                current_price = (
+                    fh_price
+                    or fast_price
+                    or round(last_close, 2)
+                    or _safe_float(info.get("currentPrice") or info.get("regularMarketPrice"), 2)
                 )
 
-            last_close = history_points[-1].close
-            fast_price = _safe_float(fast_info.get("last_price"), 2)
-            current_price = (
-                fast_price
-                or round(last_close, 2)
-                or _safe_float(info.get("currentPrice") or info.get("regularMarketPrice"), 2)
-            )
+                fast_prev_close = _safe_float(
+                    fast_info.get("regular_market_previous_close") or fast_info.get("previous_close"),
+                    2,
+                )
+                hist_prev_close = history_points[-2].close if len(history_points) >= 2 else None
+                info_prev_close = _safe_float(
+                    info.get("previousClose") or info.get("regularMarketPreviousClose"),
+                    2,
+                )
+                if fh_price is not None and fh_prev is not None:
+                    previous_close = fh_prev
+                elif fast_price is not None and fast_prev_close is not None:
+                    previous_close = fast_prev_close
+                else:
+                    previous_close = hist_prev_close or fast_prev_close or info_prev_close
 
-            fast_prev_close = _safe_float(
-                fast_info.get("regular_market_previous_close") or fast_info.get("previous_close"),
-                2,
-            )
-            hist_prev_close = history_points[-2].close if len(history_points) >= 2 else None
-            info_prev_close = _safe_float(
-                info.get("previousClose") or info.get("regularMarketPreviousClose"),
-                2,
-            )
-            if fast_price is not None and fast_prev_close is not None:
-                previous_close = fast_prev_close
-            else:
-                previous_close = hist_prev_close or fast_prev_close or info_prev_close
-
-            latest_volume = (
-                _safe_int(fast_info.get("last_volume"))
-                or history_points[-1].volume
-                or _safe_int(info.get("volume") or info.get("regularMarketVolume"))
-            )
+                latest_volume = (
+                    _safe_int(fast_info.get("last_volume"))
+                    or history_points[-1].volume
+                    or _safe_int(info.get("volume") or info.get("regularMarketVolume"))
+                )
 
         change: float | None = None
         change_percent: float | None = None
@@ -669,10 +792,12 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
 
         raw_news = _safe_extract_news(ticker_obj, ticker)
         parsed_news = parse_news_items(raw_news, related_ticker=ticker)
-        news_items = _dedupe_and_sort_news(enrich_news_with_sentiment(parsed_news), limit=12)
+        fh_news = finnhub_client.fetch_company_news(ticker) if finnhub_active else []
+        combined_news = fh_news + parsed_news
+        news_items = _dedupe_and_sort_news(enrich_news_with_sentiment(combined_news), limit=12)
 
-        analyst_targets = _extract_analyst_targets(ticker_obj, info, current_price)
-        rating_distribution = _extract_rating_distribution(ticker_obj)
+        analyst_targets = _extract_analyst_targets(ticker_obj, info, current_price, ticker=ticker)
+        rating_distribution = _extract_rating_distribution(ticker_obj, ticker=ticker)
         score = calculate_stock_score(
             analyst_targets=analyst_targets,
             rating_distribution=rating_distribution,
@@ -703,6 +828,7 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
             or info.get("exchange")
             or info.get("fullExchangeName")
         )
+        market_status, market_status_label = compute_market_status(ticker, exchange=exchange)
 
         fifty_two_high = _safe_float(fast_info.get("year_high"), 2) or _safe_float(
             info.get("fiftyTwoWeekHigh"), 2
@@ -751,6 +877,8 @@ def _fetch_stock_core(ticker: str) -> dict[str, Any]:
             "news": news_items,
             "score": score,
             "updated_at": datetime.now(timezone.utc).isoformat(),
+            "market_status": market_status,
+            "market_status_label": market_status_label,
         }
         # Cache 15 minutes when history is present; short TTL if history was temporarily empty.
         market_cache.set(
@@ -790,6 +918,7 @@ def _slice_history(history_1y: list[PricePoint], chart_range: ChartRange) -> lis
 def get_stock_detail(raw_ticker: str, chart_range: ChartRange = "6M") -> StockDetailResponse:
     ticker = validate_ticker(raw_ticker)
     core = _fetch_stock_core(ticker)
+    status, status_label = compute_market_status(ticker, exchange=core.get("exchange"))
     return StockDetailResponse(
         ticker=core["ticker"],
         name=core["name"],
@@ -809,11 +938,14 @@ def get_stock_detail(raw_ticker: str, chart_range: ChartRange = "6M") -> StockDe
         news=core["news"],
         score=core["score"],
         updated_at=core["updated_at"],
+        market_status=core.get("market_status") or status,
+        market_status_label=core.get("market_status_label") or status_label,
     )
 
 
 def _fetch_single_index(cfg: dict[str, str]) -> IndexQuote:
     symbol = cfg["symbol"]
+    status, status_label = compute_market_status(symbol, region=cfg["region"])
     try:
         ticker_obj = yf.Ticker(symbol)
         with _YF_INIT_LOCK:
@@ -842,12 +974,16 @@ def _fetch_single_index(cfg: dict[str, str]) -> IndexQuote:
                     change=round(change, 2),
                     change_percent=round(change_pct, 2),
                     currency=cfg["currency"],
+                    market_status=status,
+                    market_status_label=status_label,
                 )
             return IndexQuote(
                 symbol=symbol,
                 name=cfg["name"],
                 region=cfg["region"],
                 currency=cfg["currency"],
+                market_status=status,
+                market_status_label=status_label,
             )
 
         latest = fast_price if (fast_price is not None and fast_price > 0) else float(closes.iloc[-1])
@@ -867,6 +1003,8 @@ def _fetch_single_index(cfg: dict[str, str]) -> IndexQuote:
             change_percent=round(change_pct, 2),
             currency=cfg["currency"],
             sparkline=sparkline,
+            market_status=status,
+            market_status_label=status_label,
         )
     except Exception as exc:
         logger.warning("Index %s konnte nicht geladen werden: %s", symbol, exc)
@@ -875,6 +1013,8 @@ def _fetch_single_index(cfg: dict[str, str]) -> IndexQuote:
             name=cfg["name"],
             region=cfg["region"],
             currency=cfg["currency"],
+            market_status=status,
+            market_status_label=status_label,
         )
 
 
@@ -927,6 +1067,7 @@ def _fetch_watchlist_movers() -> tuple[list[MoverItem], list[MoverItem]]:
         change_pct = (change / prev_close) * 100.0
         vol = _safe_int(clean["Volume"].iloc[-1]) if "Volume" in clean.columns else None
         meta = DEFAULT_WATCHLIST[symbol]
+        status, _ = compute_market_status(symbol)
         movers.append(
             MoverItem(
                 ticker=symbol,
@@ -937,6 +1078,7 @@ def _fetch_watchlist_movers() -> tuple[list[MoverItem], list[MoverItem]]:
                 currency=meta["currency"],
                 volume=vol,
                 sector=meta["sector"],
+                market_status=status,
             )
         )
 
@@ -998,18 +1140,24 @@ def get_market_report() -> MarketReportResponse:
 
                 top_gainers, top_losers = movers_future.result()
 
-            indices = [
-                index_results.get(
-                    cfg["symbol"],
-                    IndexQuote(
-                        symbol=cfg["symbol"],
-                        name=cfg["name"],
-                        region=cfg["region"],
-                        currency=cfg["currency"],
-                    ),
+            indices = []
+            for cfg in INDICES:
+                fallback_status, fallback_label = compute_market_status(
+                    cfg["symbol"], region=cfg["region"]
                 )
-                for cfg in INDICES
-            ]
+                indices.append(
+                    index_results.get(
+                        cfg["symbol"],
+                        IndexQuote(
+                            symbol=cfg["symbol"],
+                            name=cfg["name"],
+                            region=cfg["region"],
+                            currency=cfg["currency"],
+                            market_status=fallback_status,
+                            market_status_label=fallback_label,
+                        ),
+                    )
+                )
 
             if all(idx.price is None for idx in indices):
                 warnings_list.append("Leitindizes konnten aktuell nicht abgerufen werden.")
@@ -1094,6 +1242,7 @@ def _build_all_recommendations() -> tuple[list[RecommendationItem], str]:
                 return_30d_percent=detail.metrics.return_30d_percent,
                 reason=detail.score.summary_reason,
                 redistributed_weights=detail.score.redistributed_weights,
+                market_status=detail.market_status,
             )
 
         # Fetch watchlist sequentially with pacing to avoid Yahoo 401/429 bursts on cloud IPs.
