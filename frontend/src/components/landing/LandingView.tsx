@@ -32,7 +32,7 @@ export function LandingView() {
         }
       })
       .catch(() => {
-        // Keep the chart journey smooth and uncluttered if the backend is cold-starting.
+        // Keep the landing stage smooth and uncluttered if the backend is cold-starting.
       });
 
     return () => {
@@ -43,12 +43,13 @@ export function LandingView() {
 
   return (
     <div className="-mt-6 -mb-14 bg-canvas text-ink sm:-mt-8">
-      <LandingMotionProvider />
-      <HorizontalChartJourney
-        indices={previewIndices}
-        news={previewNews}
-        updatedAt={updatedAt}
-      />
+      <LandingMotionProvider>
+        <HorizontalChartJourney
+          indices={previewIndices}
+          news={previewNews}
+          updatedAt={updatedAt}
+        />
+      </LandingMotionProvider>
     </div>
   );
 }
