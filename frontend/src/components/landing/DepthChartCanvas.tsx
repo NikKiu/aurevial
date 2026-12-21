@@ -16,12 +16,10 @@ import * as THREE from "three";
 import {
   CORRIDOR_Z_START,
   FLOOR_Y,
-  PRICE_WALL_X,
   computeCameraPose,
   getFinancialCorridorData,
   priceToY,
   smoothstep,
-  type FinancialCorridorData,
   type OhlcCandle,
 } from "./financialCorridorData";
 
@@ -45,16 +43,25 @@ interface ThemePalette {
   mainEmissiveIntensity: number;
   mainMetalness: number;
   mainRoughness: number;
-  mainClearcoat: number;
-  mainClearcoatRoughness: number;
+  glowColor: string;
+  glowOpacity: number;
+  glowBlending: THREE.Blending;
+  ribbonColor: string;
+  ribbonTopOpacity: number;
   refCurve: string;
   refEmissive: string;
   refEmissiveIntensity: number;
   refOpacity: number;
-  gridMajor: string;
-  gridMinor: string;
+  floorDot: string;
+  floorDotOpacity: number;
+  horizonTop: string;
+  horizonMid: string;
+  horizonBottom: string;
+  horizonOpacity: number;
   bullish: string;
   bearish: string;
+  candleOpacity: number;
+  wickOpacity: number;
   nvda: string;
   sap: string;
   compOpacity: number;
@@ -63,113 +70,144 @@ interface ThemePalette {
   particlePrimary: string;
   particleSecondary: string;
   particleOpacity: number;
+  particleBlending: THREE.Blending;
   volumeOpacity: number;
-  labelText: string;
   labelAccent: string;
   labelBg: string;
-  labelBorder: string;
   ambientIntensity: number;
   keyIntensity: number;
+  keyColor: string;
+  fillIntensity: number;
+  fillColor: string;
   rimIntensity: number;
   rimColor: string;
 }
 
 const DARK_PALETTE: ThemePalette = {
   bg: "#060913",
-  fogNear: 12,
-  fogFar: 58,
+  fogNear: 16,
+  fogFar: 72,
   mainCurve: "#E5C76B",
-  mainEmissive: "#8A6D1F",
-  mainEmissiveIntensity: 0.36,
-  mainMetalness: 0.62,
-  mainRoughness: 0.22,
-  mainClearcoat: 0.65,
-  mainClearcoatRoughness: 0.18,
+  mainEmissive: "#C5A044",
+  mainEmissiveIntensity: 0.55,
+  mainMetalness: 0.35,
+  mainRoughness: 0.28,
+  glowColor: "#E5C76B",
+  glowOpacity: 0.14,
+  glowBlending: THREE.AdditiveBlending,
+  ribbonColor: "#C5A044",
+  ribbonTopOpacity: 0.22,
   refCurve: "#64748B",
   refEmissive: "#334155",
-  refEmissiveIntensity: 0.12,
-  refOpacity: 0.52,
-  gridMajor: "#334155",
-  gridMinor: "#1E293B",
+  refEmissiveIntensity: 0.1,
+  refOpacity: 0.42,
+  floorDot: "#94A3B8",
+  floorDotOpacity: 0.11,
+  horizonTop: "#060913",
+  horizonMid: "#1A2744",
+  horizonBottom: "#3D3420",
+  horizonOpacity: 0.85,
   bullish: "#10B981",
   bearish: "#F43F5E",
+  candleOpacity: 0.52,
+  wickOpacity: 0.58,
   nvda: "#EED68A",
   sap: "#7DD3FC",
-  compOpacity: 0.82,
+  compOpacity: 0.78,
   nvdaLabelColor: "#F2DF9F",
   sapLabelColor: "#BAE6FD",
   particlePrimary: "#E5C76B",
-  particleSecondary: "#60A5FA",
-  particleOpacity: 0.55,
-  volumeOpacity: 0.18,
-  labelText: "#CBD5E1",
+  particleSecondary: "#6366A0",
+  particleOpacity: 0.48,
+  particleBlending: THREE.AdditiveBlending,
+  volumeOpacity: 0.1,
   labelAccent: "#E5C76B",
   labelBg: "rgba(6, 9, 19, 0.88)",
-  labelBorder: "rgba(229, 199, 107, 0.38)",
-  ambientIntensity: 0.88,
-  keyIntensity: 1.35,
-  rimIntensity: 0.65,
-  rimColor: "#93C5FD",
+  ambientIntensity: 0.32,
+  keyIntensity: 0.95,
+  keyColor: "#FFF4DC",
+  fillIntensity: 0.28,
+  fillColor: "#6B7BA8",
+  rimIntensity: 0.42,
+  rimColor: "#C5A044",
 };
 
 const LIGHT_PALETTE: ThemePalette = {
   bg: "#F6F5F1",
-  fogNear: 14,
-  fogFar: 62,
+  fogNear: 18,
+  fogFar: 78,
   mainCurve: "#11224D",
   mainEmissive: "#1A326B",
-  mainEmissiveIntensity: 0.16,
-  mainMetalness: 0.28,
-  mainRoughness: 0.24,
-  mainClearcoat: 0.72,
-  mainClearcoatRoughness: 0.16,
-  refCurve: "#C9A449",
+  mainEmissiveIntensity: 0.22,
+  mainMetalness: 0.18,
+  mainRoughness: 0.32,
+  glowColor: "#C5A044",
+  glowOpacity: 0.12,
+  glowBlending: THREE.NormalBlending,
+  ribbonColor: "#11224D",
+  ribbonTopOpacity: 0.18,
+  refCurve: "#C5A044",
   refEmissive: "#B8923A",
-  refEmissiveIntensity: 0.18,
-  refOpacity: 0.72,
-  gridMajor: "#B6BCC8",
-  gridMinor: "#D6D1C6",
+  refEmissiveIntensity: 0.14,
+  refOpacity: 0.62,
+  floorDot: "#8A8478",
+  floorDotOpacity: 0.09,
+  horizonTop: "#F6F5F1",
+  horizonMid: "#EDE6D6",
+  horizonBottom: "#D9C9A0",
+  horizonOpacity: 0.7,
   bullish: "#047857",
   bearish: "#B91C1C",
+  candleOpacity: 0.55,
+  wickOpacity: 0.62,
   nvda: "#B8923A",
   sap: "#52637A",
-  compOpacity: 0.75,
+  compOpacity: 0.72,
   nvdaLabelColor: "#85651E",
   sapLabelColor: "#334155",
   particlePrimary: "#11224D",
-  particleSecondary: "#B8923A",
-  particleOpacity: 0.42,
-  volumeOpacity: 0.14,
-  labelText: "#475569",
+  particleSecondary: "#C5A044",
+  particleOpacity: 0.38,
+  particleBlending: THREE.NormalBlending,
+  volumeOpacity: 0.08,
   labelAccent: "#11224D",
   labelBg: "rgba(255, 255, 255, 0.92)",
-  labelBorder: "rgba(17, 34, 77, 0.24)",
-  ambientIntensity: 1.28,
-  keyIntensity: 1.15,
-  rimIntensity: 0.62,
-  rimColor: "#C9A449",
+  ambientIntensity: 0.72,
+  keyIntensity: 0.88,
+  keyColor: "#FFFBF2",
+  fillIntensity: 0.45,
+  fillColor: "#FAF5E8",
+  rimIntensity: 0.38,
+  rimColor: "#C5A044",
 };
 
 const NEWS_LABEL_Y_OFFSETS = [0.78, 0.9, 1.08] as const;
+const FLOOR_DOT_Z_END = -132;
+const RIBBON_DROP = 2.65;
+const RIBBON_SAMPLES = 140;
 
 function createParticleDotTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const size = 64;
+  const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+  const cx = size / 2;
+  const grad = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx);
   grad.addColorStop(0, "rgba(255,255,255,1)");
-  grad.addColorStop(0.35, "rgba(255,255,255,0.85)");
+  grad.addColorStop(0.22, "rgba(255,255,255,0.85)");
+  grad.addColorStop(0.55, "rgba(255,255,255,0.28)");
   grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.clearRect(0, 0, size, size);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
+  tex.premultiplyAlpha = true;
   return tex;
 }
 
@@ -208,104 +246,72 @@ function createTextSpriteTexture(
   return tex;
 }
 
-function buildGridGeometries(isMobile: boolean): {
-  major: THREE.BufferGeometry;
-  minor: THREE.BufferGeometry;
-} {
-  const majorVerts: number[] = [];
-  const minorVerts: number[] = [];
+/** Widely spaced perspective dots — spatial depth without CAD graph paper. */
+function buildDotFloorGeometry(isMobile: boolean): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const minX = -11;
+  const maxX = 9.5;
+  const xStep = isMobile ? 3.2 : 2.15;
+  const zStep = isMobile ? 3.6 : 2.4;
 
-  const minX = -14;
-  const maxX = PRICE_WALL_X;
-  const wallTopY = 5.4;
-  // Extend grid well beyond CAMERA_Z_END + fogFar so the horizon dissolves cleanly into fog.
-  const gridZEnd = -132;
-
-  const pushLine = (
-    target: number[],
-    x1: number,
-    y1: number,
-    z1: number,
-    x2: number,
-    y2: number,
-    z2: number
-  ) => {
-    target.push(x1, y1, z1, x2, y2, z2);
-  };
-
-  // Floor longitudinal lines along Z.
-  const xStep = isMobile ? 4.0 : 2.0;
   for (let x = minX; x <= maxX + 0.001; x += xStep) {
-    const isMajor = Math.abs(x % 4) < 0.01 || Math.abs(x - maxX) < 0.01;
-    pushLine(
-      isMajor ? majorVerts : minorVerts,
-      x,
-      FLOOR_Y,
-      CORRIDOR_Z_START,
-      x,
-      FLOOR_Y,
-      gridZEnd
-    );
+    for (let z = CORRIDOR_Z_START; z >= FLOOR_DOT_Z_END - 0.001; z -= zStep) {
+      // Soft stagger so the matrix reads as atmosphere, not a ruler.
+      const stagger = ((Math.floor((CORRIDOR_Z_START - z) / zStep) % 2) * xStep) * 0.5;
+      positions.push(x + stagger, FLOOR_Y + 0.015, z);
+    }
   }
 
-  // Floor transverse time divisions along X.
-  const zStep = isMobile ? 5.0 : 2.5;
-  for (let z = CORRIDOR_Z_START; z >= gridZEnd - 0.001; z -= zStep) {
-    const isMajor = Math.abs(z % 10) < 0.01;
-    pushLine(
-      isMajor ? majorVerts : minorVerts,
-      minX,
-      FLOOR_Y,
-      z,
-      maxX,
-      FLOOR_Y,
-      z
-    );
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  return geo;
+}
+
+/** Soft vertical light curtain under the main price trajectory. */
+function buildAreaRibbonGeometry(
+  curve: THREE.CatmullRomCurve3,
+  samples = RIBBON_SAMPLES,
+  drop = RIBBON_DROP
+): THREE.BufferGeometry {
+  const pts = curve.getSpacedPoints(samples);
+  const vertCount = (samples + 1) * 2;
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices: number[] = [];
+
+  for (let i = 0; i <= samples; i++) {
+    const p = pts[i];
+    const top = i * 2;
+    const bot = top + 1;
+    const u = i / samples;
+
+    positions[top * 3] = p.x;
+    positions[top * 3 + 1] = p.y;
+    positions[top * 3 + 2] = p.z;
+    uvs[top * 2] = u;
+    uvs[top * 2 + 1] = 1;
+
+    positions[bot * 3] = p.x;
+    positions[bot * 3 + 1] = p.y - drop;
+    positions[bot * 3 + 2] = p.z;
+    uvs[bot * 2] = u;
+    uvs[bot * 2 + 1] = 0;
+
+    if (i < samples) {
+      const a = top;
+      const b = bot;
+      const c = top + 2;
+      const d = bot + 2;
+      indices.push(a, b, c, b, d, c);
+    }
   }
 
-  // Vertical price-scale wall at x = PRICE_WALL_X.
-  const priceLevels = isMobile
-    ? [100, 120, 140, 160, 180]
-    : [100, 110, 120, 130, 140, 150, 160, 170, 180];
-  for (const level of priceLevels) {
-    const y = priceToY(level);
-    const isMajor = level % 20 === 0;
-    pushLine(
-      isMajor ? majorVerts : minorVerts,
-      maxX,
-      y,
-      CORRIDOR_Z_START,
-      maxX,
-      y,
-      gridZEnd
-    );
-  }
-
-  // Vertical reference stanchions along the price wall.
-  const stanchionStep = isMobile ? 20 : 10;
-  for (let z = CORRIDOR_Z_START; z >= gridZEnd - 0.001; z -= stanchionStep) {
-    const isMajor = Math.abs(z % 20) < 0.01;
-    pushLine(
-      isMajor ? majorVerts : minorVerts,
-      maxX,
-      FLOOR_Y,
-      z,
-      maxX,
-      wallTopY,
-      z
-    );
-  }
-
-  // Subtle top rail on the price wall to define the architectural corridor silhouette.
-  pushLine(majorVerts, maxX, wallTopY, CORRIDOR_Z_START, maxX, wallTopY, gridZEnd);
-
-  const major = new THREE.BufferGeometry();
-  major.setAttribute("position", new THREE.Float32BufferAttribute(majorVerts, 3));
-
-  const minor = new THREE.BufferGeometry();
-  minor.setAttribute("position", new THREE.Float32BufferAttribute(minorVerts, 3));
-
-  return { major, minor };
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function InvalidateBridge({
@@ -355,24 +361,31 @@ function CandlestickInstancedSystem({
   const volumeRef = useRef<THREE.InstancedMesh | null>(null);
 
   const resources = useMemo(() => {
-    const bodyGeo = new THREE.BoxGeometry(0.11, 1, 0.11);
-    const wickGeo = new THREE.BoxGeometry(0.018, 1, 0.018);
-    const volGeo = new THREE.BoxGeometry(0.1, 1, 0.1);
+    // Narrower crystalline proportions — keep OHLC heights from data.
+    const bodyGeo = new THREE.BoxGeometry(0.068, 1, 0.052);
+    const wickGeo = new THREE.BoxGeometry(0.007, 1, 0.007);
+    const volGeo = new THREE.BoxGeometry(0.06, 1, 0.06);
 
     // Base color MUST stay #ffffff because Three.js multiplies material.color * instanceColor.
     const bodyMat = new THREE.MeshStandardMaterial({
       color: "#ffffff",
-      roughness: 0.24,
-      metalness: 0.22,
+      roughness: 0.18,
+      metalness: 0.12,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.52,
+      depthWrite: false,
+      emissive: "#ffffff",
+      emissiveIntensity: 0.08,
     });
     const wickMat = new THREE.MeshStandardMaterial({
       color: "#ffffff",
-      roughness: 0.35,
-      metalness: 0.12,
+      roughness: 0.22,
+      metalness: 0.35,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.58,
+      depthWrite: false,
+      emissive: "#ffffff",
+      emissiveIntensity: 0.14,
     });
 
     return { bodyGeo, wickGeo, volGeo, bodyMat, wickMat };
@@ -387,6 +400,14 @@ function CandlestickInstancedSystem({
       resources.wickMat.dispose();
     };
   }, [resources]);
+
+  /* Three.js materials are intentionally mutated on theme change (no Canvas remount). */
+  /* eslint-disable react-hooks/immutability */
+  useEffect(() => {
+    resources.bodyMat.opacity = palette.candleOpacity;
+    resources.wickMat.opacity = palette.wickOpacity;
+  }, [resources, palette.candleOpacity, palette.wickOpacity]);
+  /* eslint-enable react-hooks/immutability */
 
   // Populate instance transforms whenever candle density changes.
   useEffect(() => {
@@ -426,6 +447,9 @@ function CandlestickInstancedSystem({
     bodyMesh.instanceMatrix.needsUpdate = true;
     wickMesh.instanceMatrix.needsUpdate = true;
     volMesh.instanceMatrix.needsUpdate = true;
+    bodyMesh.renderOrder = 2;
+    wickMesh.renderOrder = 3;
+    volMesh.renderOrder = 1;
   }, [candles]);
 
   // Update theme colors in-place without recreating geometries or remounting Canvas.
@@ -478,88 +502,176 @@ function CandlestickInstancedSystem({
   );
 }
 
-function GridAndLabels({
-  data,
+function DotFloor({
   isMobile,
   palette,
 }: {
-  data: FinancialCorridorData;
   isMobile: boolean;
   palette: ThemePalette;
 }) {
-  const { major, minor } = useMemo(() => buildGridGeometries(isMobile), [isMobile]);
+  const geometry = useMemo(() => buildDotFloorGeometry(isMobile), [isMobile]);
+  const { material, dotTex } = useMemo(() => {
+    const tex = createParticleDotTexture();
+    const mat = new THREE.PointsMaterial({
+      color: palette.floorDot,
+      map: tex ?? undefined,
+      size: isMobile ? 0.085 : 0.07,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: palette.floorDotOpacity,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    return { material: mat, dotTex: tex };
+  }, [isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const materials = useMemo(() => {
-    const majorMat = new THREE.LineBasicMaterial({
-      color: palette.gridMajor,
+  /* eslint-disable react-hooks/immutability */
+  useEffect(() => {
+    material.color.set(palette.floorDot);
+    material.opacity = palette.floorDotOpacity;
+  }, [material, palette.floorDot, palette.floorDotOpacity]);
+  /* eslint-enable react-hooks/immutability */
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+      dotTex?.dispose();
+    };
+  }, [geometry, material, dotTex]);
+
+  return <points geometry={geometry} material={material} frustumCulled={false} />;
+}
+
+function HorizonAtmosphere({ palette }: { palette: ThemePalette }) {
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.72,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTop: { value: new THREE.Color(palette.horizonTop) },
+        uMid: { value: new THREE.Color(palette.horizonMid) },
+        uBottom: { value: new THREE.Color(palette.horizonBottom) },
+        uOpacity: { value: palette.horizonOpacity },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTop;
+        uniform vec3 uMid;
+        uniform vec3 uBottom;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float y = vUv.y;
+          vec3 col = mix(uBottom, uMid, smoothstep(0.0, 0.42, y));
+          col = mix(col, uTop, smoothstep(0.38, 1.0, y));
+          float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+          float fadeY = smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55, y);
+          float alpha = uOpacity * edge * fadeY * 0.92;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
     });
-    const minorMat = new THREE.LineBasicMaterial({
-      color: palette.gridMinor,
-      transparent: true,
-      opacity: 0.48,
-    });
-    return { majorMat, minorMat };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* eslint-disable react-hooks/immutability */
   useEffect(() => {
-    materials.majorMat.color.set(palette.gridMajor);
-    materials.minorMat.color.set(palette.gridMinor);
-  }, [materials, palette.gridMajor, palette.gridMinor]);
-
-  useEffect(() => {
-    return () => {
-      major.dispose();
-      minor.dispose();
-      materials.majorMat.dispose();
-      materials.minorMat.dispose();
-    };
-  }, [major, minor, materials]);
-
-  const wallLabelZs = useMemo(
-    () => (isMobile ? [0, -38, -72] : [0, -26, -52, -76]),
-    [isMobile]
-  );
-
-  const labelTextures = useMemo(() => {
-    return data.priceTicks
-      .filter((_, idx) => (isMobile ? idx % 2 === 0 : true))
-      .map((tick) => ({
-        key: `p-${tick.price}`,
-        y: tick.y,
-        tex: createTextSpriteTexture(tick.label, {
-          color: palette.labelText,
-          fontSize: 30,
-        }),
-      }));
-  }, [data.priceTicks, isMobile, palette.labelText]);
+    material.uniforms.uTop.value.set(palette.horizonTop);
+    material.uniforms.uMid.value.set(palette.horizonMid);
+    material.uniforms.uBottom.value.set(palette.horizonBottom);
+    material.uniforms.uOpacity.value = palette.horizonOpacity;
+  }, [material, palette.horizonTop, palette.horizonMid, palette.horizonBottom, palette.horizonOpacity]);
+  /* eslint-enable react-hooks/immutability */
 
   useEffect(() => {
     return () => {
-      labelTextures.forEach((item) => item.tex?.dispose());
+      material.dispose();
     };
-  }, [labelTextures]);
+  }, [material]);
 
   return (
-    <group>
-      <lineSegments geometry={major} material={materials.majorMat} frustumCulled={false} />
-      <lineSegments geometry={minor} material={materials.minorMat} frustumCulled={false} />
+    <mesh
+      position={[1.5, 1.2, -98]}
+      rotation={[0, 0, 0]}
+      renderOrder={-2}
+      frustumCulled={false}
+    >
+      <planeGeometry args={[56, 22]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  );
+}
 
-      {wallLabelZs.map((z) =>
-        labelTextures.map((item) =>
-          item.tex ? (
-            <sprite
-              key={`${item.key}-${z}`}
-              position={[PRICE_WALL_X + 0.08, item.y, z]}
-              scale={[1.15, 0.36, 1]}
-            >
-              <spriteMaterial map={item.tex} transparent opacity={0.42} depthWrite={false} />
-            </sprite>
-          ) : null
-        )
-      )}
-    </group>
+function AreaRibbon({
+  curve,
+  palette,
+}: {
+  curve: THREE.CatmullRomCurve3;
+  palette: ThemePalette;
+}) {
+  const geometry = useMemo(() => buildAreaRibbonGeometry(curve), [curve]);
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color(palette.ribbonColor) },
+        uTopOpacity: { value: palette.ribbonTopOpacity },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uTopOpacity;
+        varying vec2 vUv;
+        void main() {
+          // Soft vertical falloff — no hard lower edge.
+          float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.55);
+          // Mild longitudinal soft-ends so the ribbon dissolves into fog.
+          float ends = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+          float alpha = uTopOpacity * fade * ends;
+          if (alpha < 0.004) discard;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `,
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* eslint-disable react-hooks/immutability */
+  useEffect(() => {
+    material.uniforms.uColor.value.set(palette.ribbonColor);
+    material.uniforms.uTopOpacity.value = palette.ribbonTopOpacity;
+  }, [material, palette.ribbonColor, palette.ribbonTopOpacity]);
+  /* eslint-enable react-hooks/immutability */
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      renderOrder={1}
+    />
   );
 }
 
@@ -575,6 +687,7 @@ function DataParticles({
   isMobile: boolean;
 }) {
   const pointsRef = useRef<THREE.Points | null>(null);
+  const matRef = useRef<THREE.PointsMaterial | null>(null);
 
   const { geometry, dotTex } = useMemo(() => {
     const geo = new THREE.BufferGeometry();
@@ -595,7 +708,13 @@ function DataParticles({
       attr.setXYZ(i, c.r, c.g, c.b);
     }
     attr.needsUpdate = true;
-  }, [kinds, palette.particlePrimary, palette.particleSecondary]);
+
+    if (matRef.current) {
+      matRef.current.opacity = palette.particleOpacity;
+      matRef.current.blending = palette.particleBlending;
+      matRef.current.needsUpdate = true;
+    }
+  }, [kinds, palette.particlePrimary, palette.particleSecondary, palette.particleOpacity, palette.particleBlending]);
 
   useEffect(() => {
     return () => {
@@ -605,15 +724,18 @@ function DataParticles({
   }, [geometry, dotTex]);
 
   return (
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
+    <points ref={pointsRef} geometry={geometry} frustumCulled={false} renderOrder={4}>
       <pointsMaterial
-        size={isMobile ? 0.125 : 0.115}
+        ref={matRef}
+        size={isMobile ? 0.22 : 0.2}
         sizeAttenuation
         vertexColors
         transparent
         opacity={palette.particleOpacity}
         depthWrite={false}
         map={dotTex ?? undefined}
+        blending={palette.particleBlending}
+        toneMapped={false}
       />
     </points>
   );
@@ -645,15 +767,17 @@ function FinancialScene({
   const sapSpriteRef = useRef<THREE.Sprite | null>(null);
   const nvdaSpriteMatRef = useRef<THREE.SpriteMaterial | null>(null);
   const sapSpriteMatRef = useRef<THREE.SpriteMaterial | null>(null);
+  const glowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
 
   const curveGeos = useMemo(() => {
-    const main = new THREE.TubeGeometry(data.mainCurve, 220, 0.038, 10, false);
-    const ref = new THREE.TubeGeometry(data.refCurve, 180, 0.018, 10, false);
-    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 160, 0.024, 10, false);
-    const sap = new THREE.TubeGeometry(data.sapCurve, 160, 0.024, 10, false);
+    const main = new THREE.TubeGeometry(data.mainCurve, 220, 0.036, 10, false);
+    const mainGlow = new THREE.TubeGeometry(data.mainCurve, 180, 0.11, 12, false);
+    const ref = new THREE.TubeGeometry(data.refCurve, 180, 0.016, 8, false);
+    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 160, 0.022, 8, false);
+    const sap = new THREE.TubeGeometry(data.sapCurve, 160, 0.022, 8, false);
     const nvdaIndexCount = nvda.index ? nvda.index.count : nvda.attributes.position.count;
     const sapIndexCount = sap.index ? sap.index.count : sap.attributes.position.count;
-    return { main, ref, nvda, sap, nvdaIndexCount, sapIndexCount };
+    return { main, mainGlow, ref, nvda, sap, nvdaIndexCount, sapIndexCount };
   }, [data]);
 
   const markerGeos = useMemo(() => {
@@ -711,6 +835,7 @@ function FinancialScene({
   useEffect(() => {
     return () => {
       curveGeos.main.dispose();
+      curveGeos.mainGlow.dispose();
       curveGeos.ref.dispose();
       curveGeos.nvda.dispose();
       curveGeos.sap.dispose();
@@ -727,6 +852,14 @@ function FinancialScene({
       badgeTextures.sapTex?.dispose();
     };
   }, [badgeTextures]);
+
+  useEffect(() => {
+    if (!glowMatRef.current) return;
+    glowMatRef.current.color.set(palette.glowColor);
+    glowMatRef.current.opacity = palette.glowOpacity;
+    glowMatRef.current.blending = palette.glowBlending;
+    glowMatRef.current.needsUpdate = true;
+  }, [palette.glowColor, palette.glowOpacity, palette.glowBlending]);
 
   const applyFrameState = (progress: number) => {
     computeCameraPose(
@@ -796,19 +929,27 @@ function FinancialScene({
 
       <ambientLight intensity={palette.ambientIntensity} />
       <directionalLight
-        position={[10, 14, 16]}
+        position={[8, 12, 10]}
         intensity={palette.keyIntensity}
-        color={isDark ? "#FFFFFF" : "#FFFBF2"}
+        color={palette.keyColor}
       />
       <directionalLight
-        position={[-12, 10, 14]}
-        intensity={isDark ? 0.42 : 0.7}
-        color={isDark ? "#E2E8F0" : "#FAF5E8"}
+        position={[-10, 6, 18]}
+        intensity={palette.fillIntensity}
+        color={palette.fillColor}
       />
       <directionalLight
-        position={[-12, 6, -42]}
+        position={[4, 4, -48]}
         intensity={palette.rimIntensity}
         color={palette.rimColor}
+      />
+      {/* Soft champagne accent near the curve corridor — restrained, not neon. */}
+      <pointLight
+        position={[1.2, 2.4, -20]}
+        intensity={isDark ? 0.55 : 0.28}
+        color={isDark ? "#E5C76B" : "#C5A044"}
+        distance={42}
+        decay={2}
       />
 
       <InvalidateBridge
@@ -818,7 +959,9 @@ function FinancialScene({
         reducedMotion={reducedMotion}
       />
 
-      <GridAndLabels data={data} isMobile={isMobile} palette={palette} />
+      <HorizonAtmosphere palette={palette} />
+      <DotFloor isMobile={isMobile} palette={palette} />
+      <AreaRibbon curve={data.mainCurve} palette={palette} />
       <CandlestickInstancedSystem candles={candles} palette={palette} />
       <DataParticles
         positions={particlePositions}
@@ -827,56 +970,63 @@ function FinancialScene({
         isMobile={isMobile}
       />
 
-      <mesh geometry={curveGeos.main} frustumCulled={false}>
-        <meshPhysicalMaterial
+      {/* Outer luminous glow shell — same trajectory, soft aura. */}
+      <mesh geometry={curveGeos.mainGlow} frustumCulled={false} renderOrder={1}>
+        <meshBasicMaterial
+          ref={glowMatRef}
+          color={palette.glowColor}
+          transparent
+          opacity={palette.glowOpacity}
+          depthWrite={false}
+          blending={palette.glowBlending}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Crisp inner light core. */}
+      <mesh geometry={curveGeos.main} frustumCulled={false} renderOrder={2}>
+        <meshStandardMaterial
           color={palette.mainCurve}
           emissive={palette.mainEmissive}
           emissiveIntensity={palette.mainEmissiveIntensity}
           metalness={palette.mainMetalness}
           roughness={palette.mainRoughness}
-          clearcoat={palette.mainClearcoat}
-          clearcoatRoughness={palette.mainClearcoatRoughness}
         />
       </mesh>
+
       <mesh geometry={curveGeos.ref} frustumCulled={false}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color={palette.refCurve}
           emissive={palette.refEmissive}
           emissiveIntensity={palette.refEmissiveIntensity}
           transparent
           opacity={palette.refOpacity}
-          metalness={0.34}
-          roughness={0.26}
-          clearcoat={0.5}
-          clearcoatRoughness={0.2}
+          metalness={0.2}
+          roughness={0.4}
           depthWrite={false}
         />
       </mesh>
 
       <mesh ref={nvdaMeshRef} geometry={curveGeos.nvda} frustumCulled={false}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color={palette.nvda}
           emissive="#C9A449"
-          emissiveIntensity={isDark ? 0.28 : 0.18}
+          emissiveIntensity={isDark ? 0.22 : 0.12}
           transparent
           opacity={palette.compOpacity}
-          metalness={isDark ? 0.5 : 0.35}
-          roughness={0.24}
-          clearcoat={0.55}
-          clearcoatRoughness={0.2}
+          metalness={isDark ? 0.35 : 0.22}
+          roughness={0.32}
         />
       </mesh>
       <mesh ref={sapMeshRef} geometry={curveGeos.sap} frustumCulled={false}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color={palette.sap}
           emissive={isDark ? "#38BDF8" : "#475569"}
-          emissiveIntensity={isDark ? 0.22 : 0.08}
+          emissiveIntensity={isDark ? 0.16 : 0.06}
           transparent
           opacity={palette.compOpacity}
-          metalness={isDark ? 0.38 : 0.26}
-          roughness={0.3}
-          clearcoat={0.45}
-          clearcoatRoughness={0.22}
+          metalness={isDark ? 0.28 : 0.18}
+          roughness={0.36}
         />
       </mesh>
 
@@ -921,7 +1071,7 @@ function FinancialScene({
         return (
           <group key={marker.id}>
             <lineSegments geometry={markerGeos.dropLines[idx]} frustumCulled={false}>
-              <lineBasicMaterial color={badge.accent} transparent opacity={0.28} />
+              <lineBasicMaterial color={badge.accent} transparent opacity={0.22} />
             </lineSegments>
             <group
               ref={(el) => {
@@ -933,12 +1083,12 @@ function FinancialScene({
                 <meshStandardMaterial
                   color={badge.accent}
                   emissive={badge.accent}
-                  emissiveIntensity={isDark ? 0.55 : 0.18}
-                  roughness={0.3}
+                  emissiveIntensity={isDark ? 0.45 : 0.14}
+                  roughness={0.35}
                 />
               </mesh>
               <mesh geometry={markerGeos.ring} rotation={[Math.PI / 2, 0, 0]}>
-                <meshBasicMaterial color={badge.accent} transparent opacity={0.72} />
+                <meshBasicMaterial color={badge.accent} transparent opacity={0.62} />
               </mesh>
             </group>
             {badge.tex && (
@@ -977,8 +1127,8 @@ function StaticDepthFallback({
   fallbackNotice: string;
 }) {
   const bg = isDark ? "#060913" : "#F6F5F1";
-  const grid = isDark ? "#1E293B" : "#CBD5E1";
   const curve = isDark ? "#E5C76B" : "#11224D";
+  const accent = isDark ? "#1A2744" : "#EDE6D6";
   const bull = isDark ? "#10B981" : "#047857";
   const bear = isDark ? "#F43F5E" : "#B91C1C";
 
@@ -993,19 +1143,56 @@ function StaticDepthFallback({
         preserveAspectRatio="xMidYMid slice"
         className="h-full w-full"
       >
-        {[0, 180, 360, 540, 720, 900, 1080, 1260, 1440].map((x) => (
-          <line key={x} x1={x} y1={900} x2={720 + (x - 720) * 0.14} y2={260} stroke={grid} strokeWidth="1" opacity="0.65" />
-        ))}
-        {[340, 420, 520, 650, 810].map((y) => (
-          <line key={y} x1={0} y1={y} x2={1440} y2={y} stroke={grid} strokeWidth="1" opacity="0.45" />
-        ))}
+        <defs>
+          <radialGradient id="horizonGlow" cx="72%" cy="42%" r="48%">
+            <stop offset="0%" stopColor={isDark ? "#3D3420" : "#D9C9A0"} stopOpacity="0.45" />
+            <stop offset="55%" stopColor={accent} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={bg} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="areaRibbon" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={curve} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={curve} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="1440" height="900" fill="url(#horizonGlow)" />
+        {/* Soft perspective dots — no CAD grid. */}
+        {Array.from({ length: 9 }, (_, row) =>
+          Array.from({ length: 14 }, (_, col) => {
+            const x = 180 + col * 90 + (row % 2) * 45;
+            const y = 520 + row * 42;
+            return (
+              <circle
+                key={`${row}-${col}`}
+                cx={x}
+                cy={y}
+                r="1.4"
+                fill={isDark ? "#94A3B8" : "#8A8478"}
+                opacity={0.12 - row * 0.01}
+              />
+            );
+          })
+        )}
+        <polygon
+          points="720,700 840,650 940,590 1020,610 1120,490 1210,410 1280,435 1350,310 1420,250 1420,520 720,780"
+          fill="url(#areaRibbon)"
+        />
         <polyline
           points="720,700 840,650 940,590 1020,610 1120,490 1210,410 1280,435 1350,310 1420,250"
           fill="none"
           stroke={curve}
-          strokeWidth="2.5"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          opacity="0.95"
+        />
+        <polyline
+          points="720,700 840,650 940,590 1020,610 1120,490 1210,410 1280,435 1350,310 1420,250"
+          fill="none"
+          stroke={curve}
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.14"
         />
         {[
           [820, 635, 42, true],
@@ -1016,9 +1203,24 @@ function StaticDepthFallback({
           [1270, 420, 44, false],
           [1345, 295, 58, true],
         ].map(([x, y, h, isBull], idx) => (
-          <g key={idx} opacity="0.82">
-            <line x1={Number(x)} y1={Number(y) - 16} x2={Number(x)} y2={Number(y) + Number(h) + 16} stroke={isBull ? bull : bear} strokeWidth="1.5" />
-            <rect x={Number(x) - 4} y={Number(y)} width="8" height={Number(h)} rx="1" fill={isBull ? bull : bear} />
+          <g key={idx} opacity="0.55">
+            <line
+              x1={Number(x)}
+              y1={Number(y) - 16}
+              x2={Number(x)}
+              y2={Number(y) + Number(h) + 16}
+              stroke={isBull ? bull : bear}
+              strokeWidth="1"
+            />
+            <rect
+              x={Number(x) - 2.5}
+              y={Number(y)}
+              width="5"
+              height={Number(h)}
+              rx="0.5"
+              fill={isBull ? bull : bear}
+              opacity="0.7"
+            />
           </g>
         ))}
       </svg>
