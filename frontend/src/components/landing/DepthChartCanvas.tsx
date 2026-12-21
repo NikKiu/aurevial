@@ -87,13 +87,13 @@ const DARK_PALETTE: ThemePalette = {
   sap: "#7DD3FC",
   particlePrimary: "#E5C76B",
   particleSecondary: "#60A5FA",
-  particleOpacity: 0.62,
-  volumeOpacity: 0.24,
+  particleOpacity: 0.55,
+  volumeOpacity: 0.18,
   labelText: "#CBD5E1",
   labelAccent: "#E5C76B",
-  labelBg: "rgba(6, 9, 19, 0.80)",
-  labelBorder: "rgba(229, 199, 107, 0.36)",
-  ambientIntensity: 0.85,
+  labelBg: "rgba(6, 9, 19, 0.82)",
+  labelBorder: "rgba(229, 199, 107, 0.34)",
+  ambientIntensity: 0.88,
   keyIntensity: 1.35,
   rimIntensity: 0.65,
   rimColor: "#93C5FD",
@@ -105,29 +105,29 @@ const LIGHT_PALETTE: ThemePalette = {
   fogFar: 62,
   mainCurve: "#11224D",
   mainEmissive: "#1E3A8A",
-  mainEmissiveIntensity: 0.24,
+  mainEmissiveIntensity: 0.22,
   mainMetalness: 0.14,
   mainRoughness: 0.42,
   refCurve: "#A67C1E",
-  refOpacity: 0.88,
-  gridMajor: "#94A3B8",
-  gridMinor: "#CBD5E1",
+  refOpacity: 0.84,
+  gridMajor: "#B6BCC8",
+  gridMinor: "#D6D1C6",
   bullish: "#047857",
   bearish: "#B91C1C",
   nvda: "#A67C1E",
   sap: "#475569",
   particlePrimary: "#11224D",
   particleSecondary: "#A67C1E",
-  particleOpacity: 0.48,
-  volumeOpacity: 0.2,
-  labelText: "#334155",
+  particleOpacity: 0.42,
+  volumeOpacity: 0.14,
+  labelText: "#475569",
   labelAccent: "#11224D",
-  labelBg: "rgba(255, 255, 255, 0.86)",
-  labelBorder: "rgba(17, 34, 77, 0.24)",
-  ambientIntensity: 1.32,
-  keyIntensity: 1.1,
-  rimIntensity: 0.55,
-  rimColor: "#C8A45D",
+  labelBg: "rgba(255, 255, 255, 0.88)",
+  labelBorder: "rgba(17, 34, 77, 0.22)",
+  ambientIntensity: 1.28,
+  keyIntensity: 1.15,
+  rimIntensity: 0.62,
+  rimColor: "#D4AF37",
 };
 
 function createParticleDotTexture(): THREE.CanvasTexture | null {
@@ -331,20 +331,24 @@ function CandlestickInstancedSystem({
   const volumeRef = useRef<THREE.InstancedMesh | null>(null);
 
   const resources = useMemo(() => {
-    const bodyGeo = new THREE.BoxGeometry(0.24, 1, 0.24);
-    const wickGeo = new THREE.BoxGeometry(0.036, 1, 0.036);
-    const volGeo = new THREE.BoxGeometry(0.22, 1, 0.22);
+    const bodyGeo = new THREE.BoxGeometry(0.11, 1, 0.11);
+    const wickGeo = new THREE.BoxGeometry(0.018, 1, 0.018);
+    const volGeo = new THREE.BoxGeometry(0.1, 1, 0.1);
 
     // Base color MUST stay #ffffff because Three.js multiplies material.color * instanceColor.
     const bodyMat = new THREE.MeshStandardMaterial({
       color: "#ffffff",
-      roughness: 0.34,
-      metalness: 0.16,
+      roughness: 0.24,
+      metalness: 0.22,
+      transparent: true,
+      opacity: 0.82,
     });
     const wickMat = new THREE.MeshStandardMaterial({
       color: "#ffffff",
-      roughness: 0.44,
-      metalness: 0.1,
+      roughness: 0.35,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.78,
     });
 
     return { bodyGeo, wickGeo, volGeo, bodyMat, wickMat };
@@ -370,25 +374,25 @@ function CandlestickInstancedSystem({
     const dummy = new THREE.Object3D();
     for (let i = 0; i < candles.length; i++) {
       const c = candles[i];
-      const cx = c.x - 0.18;
+      const cx = c.x - 0.1;
       const yOpen = priceToY(c.open);
       const yClose = priceToY(c.close);
       const yHigh = priceToY(c.high);
       const yLow = priceToY(c.low);
 
-      const bodyHeight = Math.max(0.24, Math.abs(yClose - yOpen));
+      const bodyHeight = Math.max(0.26, Math.abs(yClose - yOpen));
       dummy.position.set(cx, (yOpen + yClose) * 0.5, c.z);
       dummy.scale.set(1, bodyHeight, 1);
       dummy.updateMatrix();
       bodyMesh.setMatrixAt(i, dummy.matrix);
 
-      const wickHeight = Math.max(0.45, yHigh - yLow);
+      const wickHeight = Math.max(0.52, yHigh - yLow);
       dummy.position.set(cx, (yHigh + yLow) * 0.5, c.z);
       dummy.scale.set(1, wickHeight, 1);
       dummy.updateMatrix();
       wickMesh.setMatrixAt(i, dummy.matrix);
 
-      const volHeight = Math.max(0.18, c.volume * 1.35);
+      const volHeight = Math.max(0.16, c.volume * 1.15);
       dummy.position.set(cx, FLOOR_Y + volHeight * 0.5, c.z);
       dummy.scale.set(1, volHeight, 1);
       dummy.updateMatrix();
@@ -490,40 +494,26 @@ function GridAndLabels({
   }, [major, minor, materials]);
 
   const wallLabelZs = useMemo(
-    () => (isMobile ? [0, -36, -70] : [2, -22, -48, -72]),
+    () => (isMobile ? [0, -38, -72] : [0, -26, -52, -76]),
     [isMobile]
   );
 
   const labelTextures = useMemo(() => {
-    const priceTexs = data.priceTicks
+    return data.priceTicks
       .filter((_, idx) => (isMobile ? idx % 2 === 0 : true))
       .map((tick) => ({
         key: `p-${tick.price}`,
         y: tick.y,
         tex: createTextSpriteTexture(tick.label, {
           color: palette.labelText,
-          fontSize: 34,
-        }),
-      }));
-
-    const depthTexs = data.depthTicks
-      .filter((_, idx) => (isMobile ? idx % 2 === 0 : true))
-      .map((tick) => ({
-        key: `d-${tick.z}`,
-        z: tick.z,
-        tex: createTextSpriteTexture(tick.label, {
-          color: palette.labelAccent,
           fontSize: 30,
         }),
       }));
-
-    return { priceTexs, depthTexs };
-  }, [data.depthTicks, data.priceTicks, isMobile, palette.labelAccent, palette.labelText]);
+  }, [data.priceTicks, isMobile, palette.labelText]);
 
   useEffect(() => {
     return () => {
-      labelTextures.priceTexs.forEach((item) => item.tex?.dispose());
-      labelTextures.depthTexs.forEach((item) => item.tex?.dispose());
+      labelTextures.forEach((item) => item.tex?.dispose());
     };
   }, [labelTextures]);
 
@@ -533,29 +523,17 @@ function GridAndLabels({
       <lineSegments geometry={minor} material={materials.minorMat} frustumCulled={false} />
 
       {wallLabelZs.map((z) =>
-        labelTextures.priceTexs.map((item) =>
+        labelTextures.map((item) =>
           item.tex ? (
             <sprite
               key={`${item.key}-${z}`}
-              position={[PRICE_WALL_X + 0.05, item.y, z]}
-              scale={[1.8, 0.56, 1]}
+              position={[PRICE_WALL_X + 0.08, item.y, z]}
+              scale={[1.15, 0.36, 1]}
             >
-              <spriteMaterial map={item.tex} transparent opacity={0.78} depthWrite={false} />
+              <spriteMaterial map={item.tex} transparent opacity={0.55} depthWrite={false} />
             </sprite>
           ) : null
         )
-      )}
-
-      {labelTextures.depthTexs.map((item) =>
-        item.tex ? (
-          <sprite
-            key={item.key}
-            position={[PRICE_WALL_X - 0.9, FLOOR_Y + 0.25, item.z]}
-            scale={[1.95, 0.6, 1]}
-          >
-            <spriteMaterial map={item.tex} transparent opacity={0.72} depthWrite={false} />
-          </sprite>
-        ) : null
       )}
     </group>
   );
@@ -642,18 +620,18 @@ function FinancialScene({
   const sapSpriteMatRef = useRef<THREE.SpriteMaterial | null>(null);
 
   const curveGeos = useMemo(() => {
-    const main = new THREE.TubeGeometry(data.mainCurve, 160, 0.09, 6, false);
-    const ref = new THREE.TubeGeometry(data.refCurve, 120, 0.036, 5, false);
-    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 120, 0.056, 6, false);
-    const sap = new THREE.TubeGeometry(data.sapCurve, 120, 0.052, 6, false);
+    const main = new THREE.TubeGeometry(data.mainCurve, 180, 0.048, 8, false);
+    const ref = new THREE.TubeGeometry(data.refCurve, 140, 0.022, 6, false);
+    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 140, 0.03, 6, false);
+    const sap = new THREE.TubeGeometry(data.sapCurve, 140, 0.03, 6, false);
     const nvdaIndexCount = nvda.index ? nvda.index.count : nvda.attributes.position.count;
     const sapIndexCount = sap.index ? sap.index.count : sap.attributes.position.count;
     return { main, ref, nvda, sap, nvdaIndexCount, sapIndexCount };
   }, [data]);
 
   const markerGeos = useMemo(() => {
-    const sphere = new THREE.SphereGeometry(0.11, 14, 14);
-    const ring = new THREE.TorusGeometry(0.24, 0.02, 8, 24);
+    const sphere = new THREE.SphereGeometry(0.075, 14, 14);
+    const ring = new THREE.TorusGeometry(0.18, 0.014, 8, 24);
     const dropLines = data.newsMarkers.map((m) => {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute(
@@ -683,7 +661,7 @@ function FinancialScene({
           color: accent,
           bg: palette.labelBg,
           border: accent,
-          fontSize: 36,
+          fontSize: 34,
         }),
       };
     });
@@ -691,13 +669,13 @@ function FinancialScene({
       color: palette.nvda,
       bg: palette.labelBg,
       border: palette.nvda,
-      fontSize: 32,
+      fontSize: 30,
     });
     const sapTex = createTextSpriteTexture("SAP.DE", {
       color: palette.sap,
       bg: palette.labelBg,
       border: palette.sap,
-      fontSize: 30,
+      fontSize: 28,
     });
     return { news, nvdaTex, sapTex };
   }, [data.newsMarkers, palette]);
@@ -741,15 +719,15 @@ function FinancialScene({
     if (nvdaMeshRef.current) nvdaMeshRef.current.geometry.setDrawRange(0, nvdaCount);
     if (sapMeshRef.current) sapMeshRef.current.geometry.setDrawRange(0, sapCount);
 
-    const tipOpacity = reducedMotion ? 0.92 : smoothstep(0.78, 0.94, progress) * 0.95;
+    const tipOpacity = reducedMotion ? 0.9 : smoothstep(0.78, 0.92, progress) * 0.92;
     if (nvdaSpriteMatRef.current) nvdaSpriteMatRef.current.opacity = tipOpacity;
     if (sapSpriteMatRef.current) sapSpriteMatRef.current.opacity = tipOpacity;
 
-    // Emphasize Station 03 curve markers deterministically in the news zone and fade badges when camera is very close or away.
-    const newsEmphasis = reducedMotion
-      ? 1.0
-      : smoothstep(0.52, 0.62, progress) * (1 - smoothstep(0.78, 0.88, progress));
-    const markerScale = 0.85 + newsEmphasis * 0.35;
+    // Show Station 03 curve badges strictly inside the News & Sentiment chapter.
+    const newsVisibility = reducedMotion
+      ? 0.85
+      : smoothstep(0.56, 0.63, progress) * (1 - smoothstep(0.77, 0.83, progress));
+    const markerScale = 0.8 + newsVisibility * 0.35;
     for (let i = 0; i < ringRefs.current.length; i++) {
       const grp = ringRefs.current[i];
       if (grp) grp.scale.setScalar(markerScale);
@@ -757,8 +735,8 @@ function FinancialScene({
       const sprMat = newsSpriteMatRefs.current[i];
       if (sprMat) {
         const dist = Math.abs(data.newsMarkers[i].position.z - camera.position.z);
-        const nearFade = reducedMotion ? 1 : smoothstep(4.5, 9.5, dist);
-        sprMat.opacity = (0.14 + newsEmphasis * 0.8) * nearFade;
+        const nearFade = reducedMotion ? 1 : smoothstep(5.0, 10.0, dist);
+        sprMat.opacity = newsVisibility * 0.92 * nearFade;
       }
     }
   };
@@ -783,8 +761,16 @@ function FinancialScene({
       <fog attach="fog" args={[palette.bg, palette.fogNear, palette.fogFar]} />
 
       <ambientLight intensity={palette.ambientIntensity} />
-      <directionalLight position={[10, 14, 16]} intensity={palette.keyIntensity} />
-      <directionalLight position={[-12, 10, 14]} intensity={isDark ? 0.35 : 0.72} />
+      <directionalLight
+        position={[10, 14, 16]}
+        intensity={palette.keyIntensity}
+        color={isDark ? "#FFFFFF" : "#FFF8EB"}
+      />
+      <directionalLight
+        position={[-12, 10, 14]}
+        intensity={isDark ? 0.42 : 0.7}
+        color={isDark ? "#E2E8F0" : "#FDF6E7"}
+      />
       <directionalLight
         position={[-12, 6, -42]}
         intensity={palette.rimIntensity}
@@ -821,8 +807,8 @@ function FinancialScene({
           color={palette.refCurve}
           transparent
           opacity={palette.refOpacity}
-          roughness={0.48}
-          metalness={0.25}
+          roughness={0.44}
+          metalness={0.22}
         />
       </mesh>
 
@@ -830,8 +816,8 @@ function FinancialScene({
         <meshStandardMaterial
           color={palette.nvda}
           emissive={palette.nvda}
-          emissiveIntensity={isDark ? 0.3 : 0.14}
-          roughness={0.32}
+          emissiveIntensity={isDark ? 0.34 : 0.14}
+          roughness={0.3}
           metalness={0.35}
         />
       </mesh>
@@ -839,14 +825,14 @@ function FinancialScene({
         <meshStandardMaterial
           color={palette.sap}
           emissive={palette.sap}
-          emissiveIntensity={isDark ? 0.24 : 0.1}
-          roughness={0.38}
+          emissiveIntensity={isDark ? 0.28 : 0.1}
+          roughness={0.36}
           metalness={0.28}
         />
       </mesh>
 
       {badgeTextures.nvdaTex && (
-        <sprite position={[nvdaEnd.x, nvdaEnd.y + 0.72, nvdaEnd.z + 2.5]} scale={[1.9, 0.58, 1]}>
+        <sprite position={[nvdaEnd.x, nvdaEnd.y + 0.52, nvdaEnd.z + 2.5]} scale={[1.45, 0.44, 1]}>
           <spriteMaterial
             ref={nvdaSpriteMatRef}
             map={badgeTextures.nvdaTex}
@@ -857,7 +843,7 @@ function FinancialScene({
         </sprite>
       )}
       {badgeTextures.sapTex && (
-        <sprite position={[sapEnd.x, sapEnd.y + 0.72, sapEnd.z + 2.5]} scale={[2.05, 0.62, 1]}>
+        <sprite position={[sapEnd.x, sapEnd.y + 0.52, sapEnd.z + 2.5]} scale={[1.55, 0.47, 1]}>
           <spriteMaterial
             ref={sapSpriteMatRef}
             map={badgeTextures.sapTex}
@@ -873,7 +859,7 @@ function FinancialScene({
         return (
           <group key={marker.id}>
             <lineSegments geometry={markerGeos.dropLines[idx]} frustumCulled={false}>
-              <lineBasicMaterial color={badge.accent} transparent opacity={0.38} />
+              <lineBasicMaterial color={badge.accent} transparent opacity={0.28} />
             </lineSegments>
             <group
               ref={(el) => {
@@ -890,13 +876,13 @@ function FinancialScene({
                 />
               </mesh>
               <mesh geometry={markerGeos.ring} rotation={[Math.PI / 2, 0, 0]}>
-                <meshBasicMaterial color={badge.accent} transparent opacity={0.75} />
+                <meshBasicMaterial color={badge.accent} transparent opacity={0.72} />
               </mesh>
             </group>
             {badge.tex && (
               <sprite
-                position={[marker.position.x, marker.position.y + 0.66, marker.position.z]}
-                scale={[1.18, 0.37, 1]}
+                position={[marker.position.x, marker.position.y + 0.52, marker.position.z]}
+                scale={[1.05, 0.33, 1]}
               >
                 <spriteMaterial
                   ref={(el) => {
@@ -904,7 +890,7 @@ function FinancialScene({
                   }}
                   map={badge.tex}
                   transparent
-                  opacity={0.85}
+                  opacity={0}
                   depthWrite={false}
                 />
               </sprite>
@@ -947,25 +933,25 @@ function StaticDepthFallback({
           <line key={y} x1={0} y1={y} x2={1440} y2={y} stroke={grid} strokeWidth="1" opacity="0.45" />
         ))}
         <polyline
-          points="120,690 280,660 430,620 560,655 740,510 910,430 1060,465 1230,310 1380,255"
+          points="720,700 840,650 940,590 1020,610 1120,490 1210,410 1280,435 1350,310 1420,250"
           fill="none"
           stroke={curve}
-          strokeWidth="4"
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         {[
-          [260, 640, 52, true],
-          [420, 600, 48, true],
-          [560, 645, 58, false],
-          [740, 495, 76, true],
-          [900, 415, 64, true],
-          [1060, 455, 50, false],
-          [1230, 295, 70, true],
+          [820, 635, 42, true],
+          [930, 575, 48, true],
+          [1015, 595, 50, false],
+          [1110, 470, 62, true],
+          [1200, 395, 56, true],
+          [1270, 420, 44, false],
+          [1345, 295, 58, true],
         ].map(([x, y, h, isBull], idx) => (
-          <g key={idx}>
-            <line x1={Number(x)} y1={Number(y) - 18} x2={Number(x)} y2={Number(y) + Number(h) + 18} stroke={isBull ? bull : bear} strokeWidth="2" />
-            <rect x={Number(x) - 8} y={Number(y)} width="16" height={Number(h)} rx="2" fill={isBull ? bull : bear} opacity="0.86" />
+          <g key={idx} opacity="0.82">
+            <line x1={Number(x)} y1={Number(y) - 16} x2={Number(x)} y2={Number(y) + Number(h) + 16} stroke={isBull ? bull : bear} strokeWidth="1.5" />
+            <rect x={Number(x) - 4} y={Number(y)} width="8" height={Number(h)} rx="1" fill={isBull ? bull : bear} />
           </g>
         ))}
       </svg>
@@ -1058,7 +1044,7 @@ function DepthChartCanvasInner({
             alpha: false,
             powerPreference: "high-performance",
           }}
-          camera={{ fov: isMobile ? 58 : 48, near: 0.1, far: 145 }}
+          camera={{ fov: isMobile ? 56 : 46, near: 0.1, far: 145 }}
         >
           <FinancialScene
             scrollProgressRef={scrollProgressRef}

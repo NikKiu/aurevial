@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { getIntlLocale } from "@/locales";
+import { HudGlassCard } from "./HudGlassCard";
 
 const WEIGHTS = {
   analyst: 0.45,
@@ -83,7 +84,7 @@ export function ScoringSimulatorOverlay() {
   };
 
   return (
-    <div className="landing-hud-panel w-full rounded-2xl p-3.5 sm:p-5">
+    <HudGlassCard className="w-full rounded-2xl p-3.5 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2.5 sm:pb-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
@@ -250,6 +251,6 @@ export function ScoringSimulatorOverlay() {
       <p className="mt-2 text-[10px] leading-snug text-ink-muted">
         {t.landing.s2RedistributeNote} {t.landing.simulator.disclaimer}
       </p>
-    </div>
+    </HudGlassCard>
   );
 }

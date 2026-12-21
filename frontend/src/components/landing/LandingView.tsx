@@ -24,6 +24,7 @@ import {
 import { formatIndexPoints, formatPercent } from "@/lib/format";
 import type { IndexQuote, NewsArticleItem, NewsLanguage, SentimentLabel } from "@/lib/types";
 import type { InvalidateRef } from "./DepthChartCanvas";
+import { HudGlassCard } from "./HudGlassCard";
 import { ScoringSimulatorOverlay } from "./ScoringSimulatorOverlay";
 import { StationNavigation } from "./StationNavigation";
 
@@ -396,7 +397,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n1,
         sentiment: "positive",
         topic: "Tech & KI",
-        anchor: "P-03 · Z-48",
+        anchor: "Z-48",
       },
       {
         lang: "en",
@@ -405,7 +406,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n2,
         sentiment: "neutral",
         topic: "Macro",
-        anchor: "P-04 · Z-56",
+        anchor: "Z-56",
       },
       {
         lang: "ru",
@@ -414,7 +415,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n3,
         sentiment: "negative",
         topic: "Industrials",
-        anchor: "P-04 · Z-64",
+        anchor: "Z-64",
       },
     ];
 
@@ -455,9 +456,9 @@ export function LandingView() {
       : t.sentiment.neutral;
 
   const primaryCtaClass =
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink shadow-md shadow-brand/15 transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-11 sm:px-5 sm:text-sm";
+    "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink shadow-md shadow-brand/15 transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-11 sm:px-4 sm:text-[13px]";
   const secondaryCtaClass =
-    "landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition hover:-translate-y-0.5 hover:border-gold-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-11 sm:px-5 sm:text-sm";
+    "landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition hover:-translate-y-0.5 hover:border-gold-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-11 sm:px-4 sm:text-[13px]";
 
   const watchlistPreview = tickers.length > 0 ? tickers.slice(0, 4) : ["NVDA", "SAP.DE", "AFX.DE"];
 
@@ -482,6 +483,12 @@ export function LandingView() {
         />
       )}
 
+      {/* Warm Champagne Porcelain / Midnight Sovereign atmospheric glow overlay */}
+      <div
+        aria-hidden="true"
+        className="landing-atmosphere-overlay pointer-events-none fixed inset-0 z-[1]"
+      />
+
       {/* Five-chapter foreground stage */}
       <div
         className={
@@ -499,13 +506,19 @@ export function LandingView() {
           aria-label={t.landing.heroAria}
           className={`${stationShellClass(0)} justify-between lg:justify-center`}
         >
-          <div className="mt-4 max-w-xl sm:mt-8 lg:mt-0 lg:max-w-[40rem]">
+          {/* Soft radial vignette protecting Hero typography inside the desktop left safe-zone */}
+          <div
+            aria-hidden="true"
+            className="landing-hero-vignette pointer-events-none absolute inset-0 -z-10 hidden lg:block"
+          />
+
+          <div className="mt-4 max-w-xl sm:mt-8 lg:mt-0 lg:max-w-[34rem]">
             <p className="landing-hud-chip mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
               <Layers className="h-3 w-3" />
               <span className="hidden sm:inline">{t.landing.eyebrow}</span>
               <span className="sm:hidden">{t.landing.eyebrowMobile}</span>
             </p>
-            <h1 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[3.15rem] xl:text-[3.45rem]">
+            <h1 className="text-[2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[2.65rem] xl:text-[2.95rem]">
               <span className="hidden sm:inline">
                 {t.landing.headlineLine1}
                 <br />
@@ -528,9 +541,9 @@ export function LandingView() {
               </Link>
             </div>
 
-            <div
+            <HudGlassCard
               aria-label={t.landing.indexPillAria}
-              className="landing-hud-panel mt-6 inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5"
+              className="mt-6 inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5"
             >
               {displayIndices.slice(0, 3).map((idx) => (
                 <div key={idx.symbol} className="flex items-baseline gap-1.5">
@@ -552,7 +565,7 @@ export function LandingView() {
                   {t.landing.simulatedBadge}
                 </span>
               )}
-            </div>
+            </HudGlassCard>
           </div>
 
           {!reducedMotion && (
@@ -572,7 +585,7 @@ export function LandingView() {
           aria-label={t.landing.s1Eyebrow}
           className={`${stationShellClass(1)} justify-between`}
         >
-          <div className="mt-2 max-w-lg lg:mt-8">
+          <div className="mt-2 max-w-lg lg:mt-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
                 {t.landing.s1Eyebrow}
@@ -601,9 +614,9 @@ export function LandingView() {
             {displayIndices.map((idx) => {
               const isPos = (idx.change_percent ?? 0) >= 0;
               return (
-                <div
+                <HudGlassCard
                   key={idx.symbol}
-                  className="landing-hud-panel flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-3"
+                  className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-3"
                 >
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -646,7 +659,7 @@ export function LandingView() {
                       </span>
                     )}
                   </div>
-                </div>
+                </HudGlassCard>
               );
             })}
           </div>
@@ -661,12 +674,12 @@ export function LandingView() {
           aria-label={t.landing.s2Eyebrow}
           className={`${stationShellClass(2)} justify-center`}
         >
-          <div className="w-full max-w-[33rem] space-y-2.5 sm:space-y-3.5">
+          <div className="w-full max-w-[31rem] space-y-2.5 sm:space-y-3.5">
             <div className="max-w-lg">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
                 {t.landing.s2Eyebrow}
               </p>
-              <h2 className="mt-1 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-3xl lg:text-[2.15rem]">
+              <h2 className="mt-1 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-3xl lg:text-[2.1rem]">
                 {t.landing.s2Title}
               </h2>
               <p className="mt-1.5 hidden text-xs leading-relaxed text-ink-secondary sm:block sm:text-sm">
@@ -687,7 +700,7 @@ export function LandingView() {
           aria-label={t.landing.s3Eyebrow}
           className={`${stationShellClass(3)} justify-center`}
         >
-          <div className="w-full max-w-[30rem] space-y-3">
+          <div className="w-full max-w-[29rem] space-y-3">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
                 {t.landing.s3Eyebrow}
@@ -702,9 +715,10 @@ export function LandingView() {
 
             <div className="space-y-2.5">
               {newsCards.map((card) => (
-                <article
+                <HudGlassCard
+                  as="article"
                   key={card.key}
-                  className="landing-hud-panel rounded-xl p-3 sm:p-3.5"
+                  className="rounded-xl p-3 sm:p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -738,7 +752,7 @@ export function LandingView() {
                       </span>
                     )}
                   </div>
-                </article>
+                </HudGlassCard>
               ))}
             </div>
 
@@ -758,9 +772,9 @@ export function LandingView() {
             stationRefs.current[4] = el;
           }}
           aria-label={t.landing.s4Eyebrow}
-          className={`${stationShellClass(4)} justify-end pb-28 lg:pb-14`}
+          className={`${stationShellClass(4)} justify-end pb-28 lg:justify-center lg:pb-14`}
         >
-          <div className="landing-hud-panel w-full max-w-xl rounded-2xl p-3.5 sm:p-5">
+          <HudGlassCard className="w-full max-w-[33rem] rounded-2xl p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
                 {t.landing.s4Eyebrow}
@@ -790,7 +804,7 @@ export function LandingView() {
               <span className="inline-flex items-center gap-1.5 text-ink">
                 <span
                   className="h-2 w-4 rounded-full"
-                  style={{ backgroundColor: isDark ? "#F5D67B" : "#A67C1E" }}
+                  style={{ backgroundColor: isDark ? "#FBE08C" : "#A67C1E" }}
                   aria-hidden="true"
                 />
                 NVDA
@@ -854,7 +868,7 @@ export function LandingView() {
                 <span>{t.landing.s4CtaMarket}</span>
               </Link>
             </div>
-          </div>
+          </HudGlassCard>
         </section>
       </div>
 

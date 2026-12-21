@@ -5,7 +5,7 @@ export const CORRIDOR_Z_END = -90;
 export const CAMERA_Z_START = 18;
 export const CAMERA_Z_END = -68;
 export const FLOOR_Y = -4.5;
-export const PRICE_WALL_X = 8.0;
+export const PRICE_WALL_X = 4.8;
 
 export const DESKTOP_CANDLE_COUNT = 60;
 export const MOBILE_CANDLE_COUNT = 32;
@@ -51,7 +51,6 @@ export interface FinancialCorridorData {
   desktopParticleKinds: Uint8Array;
   mobileParticleKinds: Uint8Array;
   priceTicks: { price: number; y: number; label: string }[];
-  depthTicks: { z: number; label: string }[];
 }
 
 export function mulberry32(seed: number): () => number {
@@ -94,17 +93,17 @@ const CLOSE_ANCHORS: readonly number[] = [
 
 function computeLateralSpineX(index: number, total: number): number {
   const t = index / Math.max(1, total - 1);
-  // Controlled architectural lateral weave inside [-1.7, +2.0] away from the x=+8 price wall.
+  // Controlled architectural lateral weave inside [-0.75, +0.95] clear of the left HUD safe-zone and x=+4.8 axis wall.
   if (t < 0.25) {
-    return THREE.MathUtils.lerp(-0.4, 0.85, smoothstep(0, 0.25, t));
+    return THREE.MathUtils.lerp(-0.25, 0.55, smoothstep(0, 0.25, t));
   }
   if (t < 0.5) {
-    return THREE.MathUtils.lerp(0.85, -1.25, smoothstep(0.25, 0.5, t));
+    return THREE.MathUtils.lerp(0.55, -0.75, smoothstep(0.25, 0.5, t));
   }
   if (t < 0.78) {
-    return THREE.MathUtils.lerp(-1.25, 1.35, smoothstep(0.5, 0.78, t));
+    return THREE.MathUtils.lerp(-0.75, 0.95, smoothstep(0.5, 0.78, t));
   }
-  return THREE.MathUtils.lerp(1.35, 0.25, smoothstep(0.78, 1.0, t));
+  return THREE.MathUtils.lerp(0.95, 0.15, smoothstep(0.78, 1.0, t));
 }
 
 function buildDesktopCandles(): OhlcCandle[] {
@@ -251,7 +250,7 @@ function buildParticles(
     const corridorTight = i % 3 !== 0;
     const xSpread = corridorTight ? (rng() - 0.5) * 10.5 : (rng() - 0.5) * 18.0;
     const ySpread = corridorTight ? (rng() - 0.5) * 5.8 : (rng() - 0.5) * 9.5;
-    positions[i * 3] = THREE.MathUtils.clamp(scratch.x + xSpread, -11.5, 7.6);
+    positions[i * 3] = THREE.MathUtils.clamp(scratch.x + xSpread, -11.5, PRICE_WALL_X - 0.4);
     positions[i * 3 + 1] = THREE.MathUtils.clamp(scratch.y + ySpread, FLOOR_Y + 0.35, 7.2);
     positions[i * 3 + 2] = z;
     // 0 = primary accent (Gold / Navy), 1 = secondary accent (Blue / Antique Gold)
@@ -269,14 +268,14 @@ export function getFinancialCorridorData(): FinancialCorridorData {
   const desktopCandles = buildDesktopCandles();
   const mobileCandles = buildMobileCandles(desktopCandles);
 
-  // Main close-price trajectory aligned slightly beside the candle bodies for crisp legibility.
+  // Main close-price trajectory aligned tightly beside the filigree candle bodies.
   const mainControlPoints: THREE.Vector3[] = [
-    new THREE.Vector3(desktopCandles[0].x + 0.24, priceToY(desktopCandles[0].open - 0.4), CORRIDOR_Z_START),
+    new THREE.Vector3(desktopCandles[0].x + 0.1, priceToY(desktopCandles[0].open - 0.4), CORRIDOR_Z_START),
     ...desktopCandles.map(
-      (c) => new THREE.Vector3(c.x + 0.24, priceToY(c.close), c.z)
+      (c) => new THREE.Vector3(c.x + 0.1, priceToY(c.close), c.z)
     ),
     new THREE.Vector3(
-      desktopCandles[desktopCandles.length - 1].x + 0.24,
+      desktopCandles[desktopCandles.length - 1].x + 0.1,
       priceToY(desktopCandles[desktopCandles.length - 1].close + 0.6),
       CORRIDOR_Z_END
     ),
@@ -291,13 +290,13 @@ export function getFinancialCorridorData(): FinancialCorridorData {
     let sum = 0;
     for (let j = start; j <= i; j++) sum += desktopCandles[j].close;
     const sma = sum / (i - start + 1);
-    refPoints.push(new THREE.Vector3(desktopCandles[i].x - 0.08, priceToY(sma), desktopCandles[i].z));
+    refPoints.push(new THREE.Vector3(desktopCandles[i].x - 0.05, priceToY(sma), desktopCandles[i].z));
   }
   refPoints.unshift(new THREE.Vector3(refPoints[0].x, refPoints[0].y, CORRIDOR_Z_START));
   refPoints.push(new THREE.Vector3(refPoints[refPoints.length - 1].x, refPoints[refPoints.length - 1].y, CORRIDOR_Z_END));
   const refCurve = new THREE.CatmullRomCurve3(refPoints, false, "centripetal", 0.5);
 
-  // Station 04 comparison trajectories (z = -34 to z = -90) spatially aligned with mainCurve.
+  // Station 04 comparison trajectories (z = -34 to z = -90) fanning cleanly in the right-hand vista.
   const nvdaPts: THREE.Vector3[] = [];
   const sapPts: THREE.Vector3[] = [];
   const compSteps = 22;
@@ -306,15 +305,15 @@ export function getFinancialCorridorData(): FinancialCorridorData {
     const t = i / compSteps;
     const z = THREE.MathUtils.lerp(-34, CORRIDOR_Z_END, t);
     sampleCurveAtZ(mainLut, z, scratch);
-    const nvdaGain = 0.25 + smoothstep(0.0, 1.0, t) * 1.45 + (i === 9 ? -0.22 : i === 15 ? 0.18 : 0);
-    const sapDrift = -0.18 + smoothstep(0.0, 1.0, t) * -0.95 + (i === 8 ? 0.14 : i === 14 ? -0.16 : 0);
-    nvdaPts.push(new THREE.Vector3(scratch.x + THREE.MathUtils.lerp(0.25, -1.65, smoothstep(0, 0.85, t)), scratch.y + nvdaGain, z));
-    sapPts.push(new THREE.Vector3(scratch.x + THREE.MathUtils.lerp(0.25, 1.85, smoothstep(0, 0.85, t)), scratch.y + sapDrift, z));
+    const nvdaGain = 0.25 + smoothstep(0.0, 1.0, t) * 1.45 + (i === 9 ? -0.2 : i === 15 ? 0.16 : 0);
+    const sapDrift = -0.18 + smoothstep(0.0, 1.0, t) * -0.95 + (i === 8 ? 0.12 : i === 14 ? -0.14 : 0);
+    nvdaPts.push(new THREE.Vector3(scratch.x + THREE.MathUtils.lerp(0.12, -1.15, smoothstep(0, 0.85, t)), scratch.y + nvdaGain, z));
+    sapPts.push(new THREE.Vector3(scratch.x + THREE.MathUtils.lerp(0.12, 1.25, smoothstep(0, 0.85, t)), scratch.y + sapDrift, z));
   }
   const nvdaCurve = new THREE.CatmullRomCurve3(nvdaPts, false, "centripetal", 0.5);
   const sapCurve = new THREE.CatmullRomCurve3(sapPts, false, "centripetal", 0.5);
 
-  // Three news-to-chart markers anchored directly on the main curve for Station 03 (all visible ahead of camera around p=0.65..0.72).
+  // Three news-to-chart markers anchored directly on the main curve for Station 03 (visible ahead around p=0.65..0.72).
   const markerSpecs: { id: string; language: "DE" | "EN" | "RU"; sentiment: "positive" | "neutral" | "negative"; z: number }[] = [
     { id: "news-de", language: "DE", sentiment: "positive", z: -48 },
     { id: "news-en", language: "EN", sentiment: "neutral", z: -56 },
@@ -336,14 +335,6 @@ export function getFinancialCorridorData(): FinancialCorridorData {
     { price: 180, y: priceToY(180), label: "180" },
   ];
 
-  const depthTicks = [
-    { z: 0, label: "P-01" },
-    { z: -20, label: "P-02" },
-    { z: -40, label: "P-03" },
-    { z: -60, label: "P-04" },
-    { z: -80, label: "P-05" },
-  ];
-
   cachedData = {
     desktopCandles,
     mobileCandles,
@@ -358,7 +349,6 @@ export function getFinancialCorridorData(): FinancialCorridorData {
     desktopParticleKinds: desktopP.kinds,
     mobileParticleKinds: mobileP.kinds,
     priceTicks,
-    depthTicks,
   };
   return cachedData;
 }
@@ -368,7 +358,8 @@ const _curveAhead = new THREE.Vector3();
 
 /**
  * Deterministic, strictly reversible camera pose derived from the actual financial price curve.
- * Zero delta-based easing: scroll progress is the single source of truth.
+ * Positions the camera on the right (+X) looking slightly left-forward so the trajectory reads
+ * clearly Left (foreground) -> Right (ascending into depth) while keeping the left 0–48% HUD safe-zone clear.
  */
 export function computeCameraPose(
   progress: number,
@@ -379,13 +370,13 @@ export function computeCameraPose(
   targetOut: THREE.Vector3
 ): void {
   if (reducedMotion) {
-    // Fixed scenic overview revealing the main curve, candlesticks, and comparison paths.
+    // Fixed scenic Left -> Right overview leaving the left HUD safe-zone calm and readable.
     if (isMobile) {
-      posOut.set(-5.8, 5.4, -36.5);
-      targetOut.set(0.6, 1.4, -62.0);
+      posOut.set(2.8, 4.6, -36.0);
+      targetOut.set(-1.2, 1.8, -62.0);
     } else {
-      posOut.set(-8.6, 6.2, -32.0);
-      targetOut.set(0.9, 1.6, -64.0);
+      posOut.set(5.2, 5.0, -34.0);
+      targetOut.set(-4.8, 1.6, -64.0);
     }
     return;
   }
@@ -395,32 +386,41 @@ export function computeCameraPose(
   sampleCurveAtZ(lut, cameraZ, _curveHere);
 
   const lookAheadProgress = Math.min(1, p + 0.025);
-  const lookAheadZ = THREE.MathUtils.lerp(CAMERA_Z_START, CAMERA_Z_END, lookAheadProgress) - 8.5;
+  const lookAheadZ = THREE.MathUtils.lerp(CAMERA_Z_START, CAMERA_Z_END, lookAheadProgress) - 13.5;
   sampleCurveAtZ(lut, lookAheadZ, _curveAhead);
+
+  // Smooth Station 01 vertical clearance (0.20–0.40) lifting the 3D chart above the 5 bottom index cards.
+  const station1Lift = smoothstep(0.15, 0.24, p) * (1 - smoothstep(0.36, 0.45, p));
 
   // Final controlled overview reveal (0.80 -> 1.00) while camera Z still finishes strictly at -68.
   const revealT = smoothstep(0.8, 1.0, p);
 
-  // Place camera to the left (-X) so the main curve and the x=+8.0 price wall sit heroically in center-right.
   const offsetX = isMobile
-    ? THREE.MathUtils.lerp(2.4, 4.1, revealT)
-    : THREE.MathUtils.lerp(3.2, 5.6, revealT);
+    ? THREE.MathUtils.lerp(1.9, 2.55, revealT)
+    : THREE.MathUtils.lerp(2.45, 3.05, revealT);
   const offsetY = isMobile
-    ? THREE.MathUtils.lerp(1.75, 3.4, revealT)
-    : THREE.MathUtils.lerp(1.45, 3.65, revealT);
+    ? THREE.MathUtils.lerp(1.55, 3.0, revealT) + station1Lift * 0.55
+    : THREE.MathUtils.lerp(1.55, 3.05, revealT) + station1Lift * 1.25;
 
-  const curveDriftX = (_curveAhead.x - _curveHere.x) * 0.14 * (1 - revealT);
+  const curveDriftX = (_curveAhead.x - _curveHere.x) * 0.12 * (1 - revealT);
 
   posOut.set(
-    _curveHere.x - offsetX + curveDriftX,
+    _curveHere.x + offsetX + curveDriftX,
     _curveHere.y + offsetY,
     cameraZ
   );
 
-  const targetXShift = isMobile ? -0.15 : -0.6;
-  targetOut.set(
-    THREE.MathUtils.lerp(_curveAhead.x + targetXShift, _curveAhead.x * 0.55 + 0.35, revealT),
-    THREE.MathUtils.lerp(_curveAhead.y + 0.12, _curveAhead.y - 0.35, revealT),
-    THREE.MathUtils.lerp(lookAheadZ, lookAheadZ - 5.0, revealT)
-  );
+  if (isMobile) {
+    targetOut.set(
+      _curveAhead.x - THREE.MathUtils.lerp(1.25, 1.45, revealT),
+      _curveAhead.y + THREE.MathUtils.lerp(-0.15, -0.45, revealT) - station1Lift * 1.15,
+      lookAheadZ
+    );
+  } else {
+    targetOut.set(
+      _curveAhead.x - THREE.MathUtils.lerp(6.0, 5.8, revealT),
+      _curveAhead.y + THREE.MathUtils.lerp(-0.35, -0.55, revealT) - station1Lift * 3.15,
+      lookAheadZ
+    );
+  }
 }

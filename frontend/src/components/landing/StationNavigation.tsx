@@ -46,12 +46,12 @@ export function StationNavigation({
         <div className="landing-hud-chip flex flex-col items-center gap-3 rounded-full px-2 py-3.5">
           {!reducedMotion && (
             <div
-              className="relative h-20 w-[2px] overflow-hidden rounded-full bg-line-strong/60"
+              className="relative h-20 w-[2px] overflow-hidden rounded-full bg-[#11224D]/18 dark:bg-line-strong/60"
               aria-hidden="true"
             >
               <div
                 ref={progressFillRef}
-                className="h-full w-full origin-top scale-y-0 bg-gold"
+                className="h-full w-full origin-top scale-y-0 bg-[#A67C1E] dark:bg-[#E5C76B]"
               />
             </div>
           )}
@@ -71,15 +71,15 @@ export function StationNavigation({
                   <span
                     className={`rounded-full transition-all duration-200 ${
                       active
-                        ? "h-2.5 w-2.5 bg-gold shadow-[0_0_10px_var(--gold)]"
-                        : "h-1.5 w-1.5 bg-ink-muted/60 group-hover:h-2 group-hover:w-2 group-hover:bg-ink"
+                        ? "h-2.5 w-2.5 bg-[#A67C1E] ring-2 ring-[#11224D]/35 shadow-[0_0_10px_rgba(166,124,30,0.55)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_10px_rgba(229,199,107,0.65)]"
+                        : "h-1.5 w-1.5 bg-[#11224D]/45 group-hover:h-2 group-hover:w-2 group-hover:bg-[#11224D] dark:bg-ink-muted/60 dark:group-hover:bg-ink"
                     }`}
                   />
                   <span
-                    className={`pointer-events-none absolute right-8 whitespace-nowrap rounded-md px-2 py-0.5 font-mono text-[10px] font-medium transition-opacity duration-150 ${
+                    className={`pointer-events-none absolute right-8 whitespace-nowrap rounded-md px-2 py-0.5 font-mono text-[10px] transition-opacity duration-150 ${
                       active
-                        ? "landing-hud-chip text-gold-text opacity-100"
-                        : "landing-hud-chip text-ink-secondary opacity-0 group-hover:opacity-100"
+                        ? "landing-hud-chip border-[#11224D]/22 font-semibold text-[#11224D] opacity-100 dark:border-[#E5C76B]/30 dark:text-[#E5C76B]"
+                        : "landing-hud-chip font-medium text-ink-secondary opacity-0 group-hover:opacity-100"
                     }`}
                   >
                     {labels[index]}
@@ -110,8 +110,8 @@ export function StationNavigation({
               <span
                 className={`rounded-full transition-all duration-200 ${
                   active
-                    ? "h-2.5 w-2.5 bg-gold shadow-[0_0_8px_var(--gold)]"
-                    : "h-1.5 w-1.5 bg-ink-muted/65"
+                    ? "h-2.5 w-2.5 bg-[#A67C1E] ring-2 ring-[#11224D]/35 shadow-[0_0_8px_rgba(166,124,30,0.55)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_8px_rgba(229,199,107,0.65)]"
+                    : "h-1.5 w-1.5 bg-[#11224D]/45 dark:bg-ink-muted/65"
                 }`}
               />
             </button>
