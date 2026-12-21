@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchStockDetail } from "@/lib/api";
@@ -35,6 +35,11 @@ export function StockDetailView({ ticker }: { ticker: string }) {
   const [loadingRange, setLoadingRange] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
+  const unknownErrorRef = useRef(t.common.unknownError);
+  useEffect(() => {
+    unknownErrorRef.current = t.common.unknownError;
+  }, [t.common.unknownError]);
+
   const loadStock = useCallback(
     async (targetRange: ChartRange, isRangeSwitch = false) => {
       if (isRangeSwitch) {
@@ -51,13 +56,13 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
       } finally {
         setLoading(false);
         setLoadingRange(false);
       }
     },
-    [normalizedTicker, t.common.unknownError]
+    [normalizedTicker]
   );
 
   useEffect(() => {
@@ -75,7 +80,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -85,7 +90,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
       active = false;
       controller.abort();
     };
-  }, [normalizedTicker, t.common.unknownError]);
+  }, [normalizedTicker]);
 
   const handleRangeChange = (nextRange: ChartRange) => {
     if (nextRange === range) return;
@@ -246,7 +251,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
               currency={data.currency}
               currentPrice={data.price}
             />
-            <ScoreBreakdownCard score={data.score} />
+            <ScoreBreakdownCard score={data.score} stock={data} />
           </div>
 
           <NewsFeed

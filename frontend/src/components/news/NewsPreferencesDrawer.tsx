@@ -5,7 +5,6 @@ import { Check, Loader2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import {
-  DEFAULT_SUBSCRIBED_LANGUAGES,
   DEFAULT_SUBSCRIBED_TOPICS,
   NEWS_LANGUAGES,
   NEWS_TOPICS,
@@ -34,7 +33,7 @@ function DrawerInner({
   onClose,
   onSave,
 }: Omit<NewsPreferencesDrawerProps, "open">) {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const [draftTopics, setDraftTopics] = useState<NewsTopic[]>(initialTopics);
   const [draftLanguages, setDraftLanguages] = useState<NewsLanguage[]>(initialLanguages);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -78,7 +77,7 @@ function DrawerInner({
   const resetDefaults = () => {
     setLocalError(null);
     setDraftTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
-    setDraftLanguages([...DEFAULT_SUBSCRIBED_LANGUAGES]);
+    setDraftLanguages([locale]);
   };
 
   const handleSubmit = async () => {

@@ -202,6 +202,95 @@ export const de: TranslationDictionary = {
     articlesCount: "{count} Artikel",
     allNewsLink: "Alle News →",
     emptyNews: "Aktuell liegen keine Nachrichten vor.",
+    report: {
+      mood: {
+        bullish: "Freundlich",
+        neutral: "Abwartend",
+        bearish: "Belastet",
+      },
+      headline: {
+        bullish: "Konstruktives Marktumfeld: Leitindizes tendieren überwiegend freundlich",
+        neutral: "Gemischtes Bild: Märkte suchen nach klarer Richtung",
+        bearish: "Zurückhaltung an den Börsen: Druck auf zentrale Aktienindizes",
+      },
+      summaryCore: "Im Fokus stehen heute {indices}.",
+      summaryCoreLimited:
+        "Für die zentralen Leitindizes liegen aktuell nur eingeschränkte Kursdaten vor.",
+      summaryGainerAndLoser:
+        "Auf Einzeltitelebene führt {gainerName} ({gainerTicker}) mit {gainerPct} die Gewinnerliste an, während {loserName} ({loserTicker}) mit {loserPct} am stärksten nachgibt.",
+      summaryGainerOnly:
+        "Auf Einzeltitelebene führt {gainerName} ({gainerTicker}) mit {gainerPct} die Gewinnerliste an.",
+      summaryLoserOnly:
+        "Den größten Rücksetzer verzeichnet {loserName} ({loserTicker}) mit {loserPct}.",
+      summaryNews:
+        "Die automatisierte Auswertung von {count} Schlagzeilen zeigt ein durchschnittliches Sentiment von {avg}/100 ({pos} positiv, {neu} neutral, {neg} negativ).",
+      highlightBreadth:
+        "Marktbreite: {pos} von {total} beobachteten Indizes im Plus (Ø {avg}).",
+      highlightTopGainer: "Stärkster Gewinner: {name} ({ticker}) mit {pct}.",
+      highlightTopLoser: "Schwächster Wert: {name} ({ticker}) mit {pct}.",
+      highlightImpulse: "Impulsgebende Meldung ({publisher}): „{title}“.",
+      highlightLimited: "Aktuell stehen nur begrenzte Echtzeit-Marktdaten zur Verfügung.",
+      sectionIndicesHeading: "Leitindizes & Marktbreite",
+      sectionIndicesContent:
+        "Über alle {count} erfassten Leitindizes liegt die durchschnittliche Tagesveränderung bei {avg}. Relative Stärke zeigt {bestName} ({bestPct}), während {worstName} ({worstPct}) das untere Ende bildet.",
+      sectionIndicesFallback:
+        "Die Indexdaten konnten vorübergehend nicht vollständig abgerufen werden. Bitte später erneut aktualisieren.",
+      sectionMoversHeading: "Top Mover im Fokus",
+      sectionMoversGainers:
+        "Auf der Gewinnerseite überzeugen in der Watchlist vor allem {items}.",
+      sectionMoversLosers: "Abgabedruck verzeichnen hingegen {items}.",
+      sectionMoversFallback:
+        "Aktuell konnten keine auffälligen Tagesbewegungen innerhalb der Watchlist ermittelt werden.",
+      sectionNewsHeading: "Nachrichtenlage & Sentiment",
+      sectionNewsContent:
+        "Die Schlagzeilenlage fällt heute {tone} aus (Ø Score {avg}/100). Von {count} ausgewerteten Artikeln wurden {pos} positiv, {neu} neutral und {neg} negativ eingestuft.",
+      sectionNewsFallback:
+        "Derzeit liegen keine aktuellen Markt-Schlagzeilen für eine Sentiment-Auswertung vor.",
+      newsTone: {
+        optimistic: "überwiegend optimistisch",
+        balanced: "weitgehend ausgeglichen",
+        cautious: "merklich vorsichtig",
+      },
+      warnings: {
+        indices_unavailable: "Leitindizes konnten aktuell nicht abgerufen werden.",
+        movers_unavailable: "Watchlist-Bewegungen stehen vorübergehend nicht zur Verfügung.",
+        news_unavailable: "Aktuelle Markt-Schlagzeilen konnten nicht geladen werden.",
+      },
+    },
+  },
+  analysis: {
+    componentNames: {
+      analyst: "Analysten-Upside & Konsens",
+      sentiment: "News-Sentiment",
+      momentum: "Kurs-Momentum",
+    },
+    tone: {
+      positive: "positiv",
+      mixed: "gemischt",
+      negative: "negativ",
+    },
+    conjunctionAnd: "und",
+    reasonAnalystUpside: "Analysten sehen {upside} Potenzial",
+    reasonAnalystConsensus: "Analysten-Konsens bei {score}/100",
+    reasonNewsSentiment: "News-Stimmung {tone} ({score}/100)",
+    reasonMomentum30d: "30T-Momentum {pct}",
+    reasonMomentumScore: "Momentum {score}/100",
+    reasonRedistributed: "Gewichte umverteilt (ohne {missing}).",
+    reasonNoData:
+      "Keine ausreichenden Daten für eine automatisierte Bewertung vorhanden (neutraler Basiswert 50).",
+    analystUnavailable: "Keine Analysten-Kursziele oder Ratings verfügbar.",
+    analystUpsideAndConsensus: "Upside {upside} zum Kursziel-Ø · {consensus}",
+    analystUpsideOnly: "Upside {upside} (ohne Rating-Verteilung)",
+    analystConsensusOnly: "{consensus} (ohne Kursziel)",
+    analystConsensusPrefix: "Konsens: {rating}",
+    analystConsensusFallback: "Analysten-Konsens",
+    analystBuyRatio: "{bullish}/{total} Buy/Strong Buy",
+    sentimentUnavailable: "Keine aktuellen Schlagzeilen für eine Sentiment-Bewertung gefunden.",
+    sentimentBreakdown: "{count} Schlagzeilen: {pos} positiv, {neu} neutral, {neg} negativ",
+    momentumUnavailable: "Zu wenige historische Kursdaten für Momentum-Berechnung.",
+    momentumBoth: "30T-Rendite {ret} · Abstand {smaLabel}: {smaDist}",
+    momentumReturnOnly: "30T-Rendite {ret}",
+    momentumSmaOnly: "Abstand {smaLabel}: {smaDist}",
   },
   news: {
     title: "News-Hub",
@@ -296,6 +385,39 @@ export const de: TranslationDictionary = {
       sourcePrefix: "Quelle",
       openOriginal: "Originalartikel öffnen",
       moreNews: "Weitere News",
+      editorial: {
+        sentimentTone: {
+          positive: "positiv",
+          neutral: "neutral / abwartend",
+          negative: "negativ",
+        },
+        takeawayMeta: "Sprache: {lang} · Themen: {topics} · Quelle: {source}.",
+        takeawaySentiment: "Automatisiertes Sentiment: {score}/100 ({tone}).",
+        takeawayTickers: "Direkt verknüpfte Symbole: {tickers}.",
+        takeawayMacroFocus: "Fokus liegt auf dem breiten Marktumfeld bzw. Makro-Trends.",
+        sectionContextHeading: "Einordnung",
+        sectionContextBody:
+          "Der Artikel von {source} wird dem Bereich „{category}“ zugeordnet. {summary}",
+        sectionWhyHeading: "Warum das für den Markt wichtig ist",
+        sectionWhyByCategory: {
+          markets:
+            "Bewegungen auf Ebene der Leitindizes, Anleiherenditen oder breiter Sektortrends beeinflussen häufig die Risikobereitschaft institutioneller Investoren. Kursschwankungen einzelner Aktien sind in solchen Phasen stark mit dem Gesamtmarkt korreliert.",
+          companies:
+            "Unternehmensmeldungen zu Quartalszahlen, Prognosen, Produktstarts oder Analysten-Einschätzungen steuern kurzfristig die Bewertung einzelner Titel und liefern oft Rückschlüsse auf die Dynamik der gesamten Branche — etwa bei Margen, Nachfrage oder Investitionszyklen.",
+          politics:
+            "Geldpolitik, Zinsentscheidungen, Fiskalprogramme, Handelszölle und geopolitische Spannungen verändern die Diskontierungsfaktoren und Gewinnmargen über Ländergrenzen hinweg. Besonders zinssensitive Wachstumswerte, Exportkonzerne sowie Rohstoff- und Devisenmärkte reagieren empfindlich auf neue Impulse.",
+        },
+        sectionAffectedHeading: "Betroffene Aktien & Sektoren",
+        sectionAffectedWithTickers:
+          "Im direkten Zusammenhang mit dieser Meldung stehen folgende Symbole: {tickers}. Ein Klick auf ein Ticker-Badge führt direkt zur aktuellen Kursanalyse, Analysten-Kurszielspanne und automatisierten Score-Aufschlüsselung.",
+        sectionAffectedMacro:
+          "Diese Nachricht betrifft in erster Linie den Gesamtmarkt, Währungen oder konjunkturelle Rahmenbedingungen und wirkt daher indirekt über Indizes wie DAX, S&P 500 oder NASDAQ Composite.",
+        sectionSentimentHeading: "Sentiment-Einschätzung",
+        sectionSentimentWithKeywords:
+          "Die automatisierte Keyword-Heuristik bewertet die Schlagzeile mit {score}/100 Punkten ({tone}). Ausschlaggebend waren unter anderem die Signalbegriffe {keywords}. Hinweis: Das Sentiment basiert ausschließlich auf Überschrift und Kurztext und ersetzt keine vollständige Lektüre der Originalquelle.",
+        sectionSentimentNoKeywords:
+          "Die automatisierte Keyword-Heuristik stuft den Ton dieser Meldung mit {score}/100 Punkten als {tone} ein, da keine stark polarisierenden Signalbegriffe in der Schlagzeile erkannt wurden. Für eine fundierte Einordnung empfiehlt sich der Blick in den Originalbericht.",
+      },
     },
   },
   recommendations: {

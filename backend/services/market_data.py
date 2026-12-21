@@ -31,6 +31,7 @@ from models.schemas import (
     IndexQuote,
     MarketReportResponse,
     MarketStatus,
+    MarketWarningKey,
     MoverItem,
     NewsArticleCategory,
     NewsArticleItem,
@@ -1124,6 +1125,7 @@ def get_market_report() -> MarketReportResponse:
             return cached
 
         warnings_list: list[str] = []
+        warning_keys: list[MarketWarningKey] = []
         try:
             index_results: dict[str, IndexQuote] = {}
             raw_news_collected: list[dict[str, Any]] = []
@@ -1169,12 +1171,15 @@ def get_market_report() -> MarketReportResponse:
 
             if all(idx.price is None for idx in indices):
                 warnings_list.append("Leitindizes konnten aktuell nicht abgerufen werden.")
+                warning_keys.append("indices_unavailable")
             if not top_gainers and not top_losers:
                 warnings_list.append("Watchlist-Bewegungen stehen vorübergehend nicht zur Verfügung.")
+                warning_keys.append("movers_unavailable")
 
             news_items = _dedupe_and_sort_news(enrich_news_with_sentiment(raw_news_collected), limit=14)
             if not news_items:
                 warnings_list.append("Aktuelle Markt-Schlagzeilen konnten nicht geladen werden.")
+                warning_keys.append("news_unavailable")
 
             if all(idx.price is None for idx in indices) and not top_gainers and not news_items:
                 stale = market_cache.get_stale(cache_key)
@@ -1197,6 +1202,7 @@ def get_market_report() -> MarketReportResponse:
                 report=report,
                 updated_at=now_iso,
                 warnings=warnings_list,
+                warning_keys=warning_keys,
             )
             market_cache.set(cache_key, response, ttl=REPORT_CACHE_TTL_SECONDS)
             return response
@@ -1243,6 +1249,7 @@ def _build_all_recommendations() -> tuple[list[RecommendationItem], str]:
                 change_percent=detail.change_percent,
                 score=detail.score.total_score,
                 signal=detail.score.signal,
+                analyst_score=comp_map.get("analyst"),
                 analyst_upside_percent=detail.analyst_targets.upside_percent,
                 target_mean=detail.analyst_targets.mean,
                 sentiment_score=comp_map.get("sentiment"),
@@ -1250,6 +1257,7 @@ def _build_all_recommendations() -> tuple[list[RecommendationItem], str]:
                 return_30d_percent=detail.metrics.return_30d_percent,
                 reason=detail.score.summary_reason,
                 redistributed_weights=detail.score.redistributed_weights,
+                missing_components=[comp.key for comp in detail.score.components if not comp.available],
                 market_status=detail.market_status,
             )
 

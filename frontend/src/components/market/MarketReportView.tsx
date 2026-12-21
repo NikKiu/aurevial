@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchMarketReport } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
+import { localizeMarketWarnings } from "@/lib/localizedContent";
 import type { MarketReportResponse } from "@/lib/types";
 import { MarketReportSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
@@ -20,6 +21,11 @@ export function MarketReportView() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+
+  const unknownErrorRef = useRef(t.common.unknownError);
+  useEffect(() => {
+    unknownErrorRef.current = t.common.unknownError;
+  }, [t.common.unknownError]);
 
   const loadReport = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -36,12 +42,12 @@ export function MarketReportView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error(t.common.unknownError));
+      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [t.common.unknownError]);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,7 +63,7 @@ export function MarketReportView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -67,7 +73,11 @@ export function MarketReportView() {
       active = false;
       controller.abort();
     };
-  }, [t.common.unknownError]);
+  }, []);
+
+  const localizedWarnings = data
+    ? localizeMarketWarnings(data.warnings, data.warning_keys, t)
+    : [];
 
   return (
     <div className="space-y-6">
@@ -109,9 +119,9 @@ export function MarketReportView() {
         />
       ) : data ? (
         <>
-          {data.warnings.length > 0 && (
+          {localizedWarnings.length > 0 && (
             <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
-              {data.warnings.join(" ")}
+              {localizedWarnings.join(" ")}
             </div>
           )}
 
@@ -119,7 +129,13 @@ export function MarketReportView() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
             <div className="space-y-6 lg:col-span-2">
-              <DailyReportPanel report={data.report} />
+              <DailyReportPanel
+                report={data.report}
+                indices={data.indices}
+                gainers={data.top_gainers}
+                losers={data.top_losers}
+                news={data.news}
+              />
               <NewsFeed title={t.market.newsTitle} items={data.news} showHubLink />
             </div>
             <div className="lg:col-span-1">

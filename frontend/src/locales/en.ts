@@ -202,6 +202,94 @@ export const en: TranslationDictionary = {
     articlesCount: "{count} articles",
     allNewsLink: "All news →",
     emptyNews: "No news articles available right now.",
+    report: {
+      mood: {
+        bullish: "Constructive",
+        neutral: "Cautious",
+        bearish: "Under Pressure",
+      },
+      headline: {
+        bullish: "Constructive market backdrop: benchmark indices lean higher",
+        neutral: "Mixed session: markets search for clear direction",
+        bearish: "Cautious tone: selling pressure across major equity indices",
+      },
+      summaryCore: "Key benchmarks in focus today: {indices}.",
+      summaryCoreLimited:
+        "Live quote coverage for the major benchmark indices is currently limited.",
+      summaryGainerAndLoser:
+        "Among individual stocks, {gainerName} ({gainerTicker}) leads the gainers at {gainerPct}, while {loserName} ({loserTicker}) lags at {loserPct}.",
+      summaryGainerOnly:
+        "Among individual stocks, {gainerName} ({gainerTicker}) leads the gainers at {gainerPct}.",
+      summaryLoserOnly:
+        "The steepest pullback comes from {loserName} ({loserTicker}) at {loserPct}.",
+      summaryNews:
+        "Automated analysis of {count} headlines shows an average sentiment score of {avg}/100 ({pos} positive, {neu} neutral, {neg} negative).",
+      highlightBreadth:
+        "Market breadth: {pos} of {total} tracked indices in positive territory (avg {avg}).",
+      highlightTopGainer: "Top gainer: {name} ({ticker}) at {pct}.",
+      highlightTopLoser: "Weakest mover: {name} ({ticker}) at {pct}.",
+      highlightImpulse: "Key market-moving headline ({publisher}): “{title}”.",
+      highlightLimited: "Only limited real-time market data is currently available.",
+      sectionIndicesHeading: "Benchmark Indices & Breadth",
+      sectionIndicesContent:
+        "Across all {count} tracked benchmark indices, the average daily move stands at {avg}. Relative strength is led by {bestName} ({bestPct}), while {worstName} ({worstPct}) trails at the bottom.",
+      sectionIndicesFallback:
+        "Index quotes could not be retrieved completely right now. Please refresh again shortly.",
+      sectionMoversHeading: "Top Movers in Focus",
+      sectionMoversGainers: "On the upside, {items} stand out across the watchlist.",
+      sectionMoversLosers: "Selling pressure is most visible in {items}.",
+      sectionMoversFallback:
+        "No notable intraday moves could be determined across the watchlist right now.",
+      sectionNewsHeading: "News Flow & Sentiment",
+      sectionNewsContent:
+        "Overall headline tone is {tone} today (avg score {avg}/100). Out of {count} analyzed articles, {pos} scored positive, {neu} neutral, and {neg} negative.",
+      sectionNewsFallback:
+        "No recent market headlines are currently available for sentiment scoring.",
+      newsTone: {
+        optimistic: "predominantly optimistic",
+        balanced: "largely balanced",
+        cautious: "noticeably cautious",
+      },
+      warnings: {
+        indices_unavailable: "Benchmark indices could not be retrieved right now.",
+        movers_unavailable: "Watchlist movers are temporarily unavailable.",
+        news_unavailable: "Latest market headlines could not be loaded.",
+      },
+    },
+  },
+  analysis: {
+    componentNames: {
+      analyst: "Analyst Upside & Consensus",
+      sentiment: "News Sentiment",
+      momentum: "Price Momentum",
+    },
+    tone: {
+      positive: "positive",
+      mixed: "mixed",
+      negative: "negative",
+    },
+    conjunctionAnd: "and",
+    reasonAnalystUpside: "Analyst target implies {upside}",
+    reasonAnalystConsensus: "Analyst consensus at {score}/100",
+    reasonNewsSentiment: "News sentiment {tone} ({score}/100)",
+    reasonMomentum30d: "30D momentum {pct}",
+    reasonMomentumScore: "Momentum {score}/100",
+    reasonRedistributed: "Weights redistributed (excluding {missing}).",
+    reasonNoData:
+      "Insufficient data available for automated scoring (neutral baseline 50).",
+    analystUnavailable: "No analyst price targets or ratings available.",
+    analystUpsideAndConsensus: "Upside {upside} to avg target · {consensus}",
+    analystUpsideOnly: "Upside {upside} (no rating breakdown)",
+    analystConsensusOnly: "{consensus} (no price target)",
+    analystConsensusPrefix: "Consensus: {rating}",
+    analystConsensusFallback: "Analyst consensus",
+    analystBuyRatio: "{bullish}/{total} Buy/Strong Buy",
+    sentimentUnavailable: "No recent headlines available for sentiment scoring.",
+    sentimentBreakdown: "{count} headlines: {pos} positive, {neu} neutral, {neg} negative",
+    momentumUnavailable: "Insufficient historical price data for momentum scoring.",
+    momentumBoth: "30D return {ret} · vs. {smaLabel}: {smaDist}",
+    momentumReturnOnly: "30D return {ret}",
+    momentumSmaOnly: "vs. {smaLabel}: {smaDist}",
   },
   news: {
     title: "News Hub",
@@ -296,6 +384,39 @@ export const en: TranslationDictionary = {
       sourcePrefix: "Source",
       openOriginal: "Open original article",
       moreNews: "More news",
+      editorial: {
+        sentimentTone: {
+          positive: "positive",
+          neutral: "neutral / wait-and-see",
+          negative: "negative",
+        },
+        takeawayMeta: "Language: {lang} · Topics: {topics} · Source: {source}.",
+        takeawaySentiment: "Automated sentiment: {score}/100 ({tone}).",
+        takeawayTickers: "Directly linked symbols: {tickers}.",
+        takeawayMacroFocus: "Focus is on the broader market backdrop and macro trends.",
+        sectionContextHeading: "Context",
+        sectionContextBody:
+          "This article from {source} is categorized under “{category}”. {summary}",
+        sectionWhyHeading: "Why this matters for the market",
+        sectionWhyByCategory: {
+          markets:
+            "Moves across major benchmark indices, bond yields, or broad sector trends often shift institutional risk appetite. During such sessions, single-stock price swings tend to correlate closely with the overall market.",
+          companies:
+            "Corporate updates on quarterly earnings, guidance, product launches, or analyst revisions drive near-term valuations for individual stocks and frequently offer clues about sector-wide margins, demand, and capex cycles.",
+          politics:
+            "Monetary policy, rate decisions, fiscal programs, trade tariffs, and geopolitical tensions alter discount rates and profit margins across borders. Rate-sensitive growth stocks, exporters, commodities, and FX markets are especially responsive to new developments.",
+        },
+        sectionAffectedHeading: "Affected Stocks & Sectors",
+        sectionAffectedWithTickers:
+          "Directly linked to this report are the following symbols: {tickers}. Click any ticker badge to open its live price analysis, analyst target range, and full score breakdown.",
+        sectionAffectedMacro:
+          "This story primarily affects the broader market, currencies, or macroeconomic conditions and therefore transmits indirectly via indices such as DAX, S&P 500, or NASDAQ Composite.",
+        sectionSentimentHeading: "Sentiment Assessment",
+        sectionSentimentWithKeywords:
+          "The automated keyword heuristic scores this headline at {score}/100 ({tone}), driven in part by the signal terms {keywords}. Note: Sentiment is computed solely from the headline and summary and does not replace reading the original source.",
+        sectionSentimentNoKeywords:
+          "The automated keyword heuristic rates the tone of this report at {score}/100 ({tone}), as no strongly polarizing keywords were detected in the headline. Please refer to the original article for full context.",
+      },
     },
   },
   recommendations: {

@@ -8,6 +8,7 @@ from models.schemas import (
     RatingDistribution,
     ScoreBreakdown,
     ScoreComponent,
+    ScoreComponentKey,
     SentimentLabel,
     SignalCategory,
 )
@@ -269,7 +270,7 @@ def _evaluate_analyst_component(
     analyst_targets: AnalystTargets,
     rating_distribution: RatingDistribution,
     current_price: float | None,
-) -> tuple[float | None, str]:
+) -> tuple[float | None, str, dict[str, float | int | str | None]]:
     upside_pct = analyst_targets.upside_percent
     if upside_pct is None and current_price and current_price > 0 and analyst_targets.mean and analyst_targets.mean > 0:
         upside_pct = ((analyst_targets.mean - current_price) / current_price) * 100.0
@@ -283,6 +284,9 @@ def _evaluate_analyst_component(
 
     consensus_score: float | None = None
     consensus_label: str | None = None
+    bullish_count_data: int | None = None
+    rating_total_data: int | None = None
+    matched_rec_key: str | None = None
     if rating_distribution.total > 0:
         weighted_sum = (
             rating_distribution.strong_buy * 100.0
@@ -293,48 +297,83 @@ def _evaluate_analyst_component(
         )
         consensus_score = weighted_sum / rating_distribution.total
         bullish_count = rating_distribution.strong_buy + rating_distribution.buy
+        bullish_count_data = bullish_count
+        rating_total_data = rating_distribution.total
         consensus_label = f"{bullish_count}/{rating_distribution.total} Buy/Strong Buy"
     elif analyst_targets.recommendation_key:
         rec_key = analyst_targets.recommendation_key.lower().replace(" ", "_")
         if rec_key in _RECOMMENDATION_KEY_SCORES:
             consensus_score = _RECOMMENDATION_KEY_SCORES[rec_key]
+            matched_rec_key = analyst_targets.recommendation_key
             consensus_label = f"Konsens: {analyst_targets.recommendation_key.replace('_', ' ').title()}"
 
+    detail_data: dict[str, float | int | str | None] = {
+        "upside_percent": round(upside_pct, 2) if upside_pct is not None else None,
+        "bullish_count": bullish_count_data,
+        "rating_total": rating_total_data,
+        "recommendation_key": matched_rec_key,
+    }
+
     if upside_score is None and consensus_score is None:
-        return None, "Keine Analysten-Kursziele oder Ratings verfügbar."
+        return None, "Keine Analysten-Kursziele oder Ratings verfügbar.", detail_data
 
     if upside_score is not None and consensus_score is not None:
         combined = round(0.65 * upside_score + 0.35 * consensus_score, 1)
         detail = f"Upside {_format_de_num(upside_pct, 1, signed=True)} % zum Kursziel-Ø"
         if consensus_label:
             detail = f"{detail} · {consensus_label}"
-        return combined, detail
+        return combined, detail, detail_data
 
     if upside_score is not None and upside_pct is not None:
-        return round(upside_score, 1), f"Upside {_format_de_num(upside_pct, 1, signed=True)} % (ohne Rating-Verteilung)"
+        return (
+            round(upside_score, 1),
+            f"Upside {_format_de_num(upside_pct, 1, signed=True)} % (ohne Rating-Verteilung)",
+            detail_data,
+        )
 
     assert consensus_score is not None
-    return round(consensus_score, 1), f"{consensus_label or 'Analysten-Konsens'} (ohne Kursziel)"
+    return (
+        round(consensus_score, 1),
+        f"{consensus_label or 'Analysten-Konsens'} (ohne Kursziel)",
+        detail_data,
+    )
 
 
-def _evaluate_sentiment_component(news: list[NewsItem]) -> tuple[float | None, str]:
+def _evaluate_sentiment_component(
+    news: list[NewsItem],
+) -> tuple[float | None, str, dict[str, float | int | str | None]]:
     sample = news[:10]
     if not sample:
-        return None, "Keine aktuellen Schlagzeilen für eine Sentiment-Bewertung gefunden."
+        return (
+            None,
+            "Keine aktuellen Schlagzeilen für eine Sentiment-Bewertung gefunden.",
+            {
+                "sample_count": 0,
+                "positive_count": 0,
+                "neutral_count": 0,
+                "negative_count": 0,
+            },
+        )
 
     avg_score = round(sum(item.sentiment_score for item in sample) / len(sample), 1)
     pos_count = sum(1 for item in sample if item.sentiment_label == "positive")
     neu_count = sum(1 for item in sample if item.sentiment_label == "neutral")
     neg_count = sum(1 for item in sample if item.sentiment_label == "negative")
     detail = f"{len(sample)} Schlagzeilen: {pos_count} positiv, {neu_count} neutral, {neg_count} negativ"
-    return avg_score, detail
+    detail_data: dict[str, float | int | str | None] = {
+        "sample_count": len(sample),
+        "positive_count": pos_count,
+        "neutral_count": neu_count,
+        "negative_count": neg_count,
+    }
+    return avg_score, detail, detail_data
 
 
 def _evaluate_momentum_component(
     return_30d_percent: float | None,
     distance_to_sma50_percent: float | None,
     distance_to_sma30_percent: float | None,
-) -> tuple[float | None, str]:
+) -> tuple[float | None, str, dict[str, float | int | str | None]]:
     return_score: float | None = None
     if return_30d_percent is not None:
         return_score = _clamp(50.0 + return_30d_percent * 2.5)
@@ -349,8 +388,14 @@ def _evaluate_momentum_component(
     if sma_distance is not None:
         sma_score = _clamp(50.0 + sma_distance * (50.0 / 15.0))
 
+    detail_data: dict[str, float | int | str | None] = {
+        "return_30d_percent": round(return_30d_percent, 2) if return_30d_percent is not None else None,
+        "sma_distance_percent": round(sma_distance, 2) if sma_distance is not None else None,
+        "sma_label": sma_label if sma_distance is not None else None,
+    }
+
     if return_score is None and sma_score is None:
-        return None, "Zu wenige historische Kursdaten für Momentum-Berechnung."
+        return None, "Zu wenige historische Kursdaten für Momentum-Berechnung.", detail_data
 
     if return_score is not None and sma_score is not None and return_30d_percent is not None and sma_distance is not None:
         combined = round(0.55 * return_score + 0.45 * sma_score, 1)
@@ -358,13 +403,21 @@ def _evaluate_momentum_component(
             f"30T-Rendite {_format_de_num(return_30d_percent, 1, signed=True)} % · "
             f"Abstand {sma_label}: {_format_de_num(sma_distance, 1, signed=True)} %"
         )
-        return combined, detail
+        return combined, detail, detail_data
 
     if return_score is not None and return_30d_percent is not None:
-        return round(return_score, 1), f"30T-Rendite {_format_de_num(return_30d_percent, 1, signed=True)} %"
+        return (
+            round(return_score, 1),
+            f"30T-Rendite {_format_de_num(return_30d_percent, 1, signed=True)} %",
+            detail_data,
+        )
 
     assert sma_score is not None and sma_distance is not None
-    return round(sma_score, 1), f"Abstand {sma_label}: {_format_de_num(sma_distance, 1, signed=True)} %"
+    return (
+        round(sma_score, 1),
+        f"Abstand {sma_label}: {_format_de_num(sma_distance, 1, signed=True)} %",
+        detail_data,
+    )
 
 
 def calculate_stock_score(
@@ -379,32 +432,37 @@ def calculate_stock_score(
     """Compute transparent 0–100 score with dynamic weight redistribution for missing signals."""
     effective_price = current_price if current_price is not None else analyst_targets.current_price
 
-    analyst_score, analyst_detail = _evaluate_analyst_component(
+    analyst_score, analyst_detail, analyst_detail_data = _evaluate_analyst_component(
         analyst_targets=analyst_targets,
         rating_distribution=rating_distribution,
         current_price=effective_price,
     )
-    sentiment_score, sentiment_detail = _evaluate_sentiment_component(news)
-    momentum_score, momentum_detail = _evaluate_momentum_component(
+    sentiment_score, sentiment_detail, sentiment_detail_data = _evaluate_sentiment_component(news)
+    momentum_score, momentum_detail, momentum_detail_data = _evaluate_momentum_component(
         return_30d_percent=return_30d_percent,
         distance_to_sma50_percent=distance_to_sma50_percent,
         distance_to_sma30_percent=distance_to_sma30_percent,
     )
 
-    raw_components: list[tuple[str, str, float | None, str]] = [
-        ("analyst", "Analysten-Upside & Konsens", analyst_score, analyst_detail),
-        ("sentiment", "News-Sentiment", sentiment_score, sentiment_detail),
-        ("momentum", "Kurs-Momentum", momentum_score, momentum_detail),
+    raw_components: list[
+        tuple[ScoreComponentKey, str, float | None, str, dict[str, float | int | str | None]]
+    ] = [
+        ("analyst", "Analysten-Upside & Konsens", analyst_score, analyst_detail, analyst_detail_data),
+        ("sentiment", "News-Sentiment", sentiment_score, sentiment_detail, sentiment_detail_data),
+        ("momentum", "Kurs-Momentum", momentum_score, momentum_detail, momentum_detail_data),
     ]
 
-    total_available_weight = sum(BASE_WEIGHTS[key] for key, _, score, _ in raw_components if score is not None)
+    total_available_weight = sum(
+        BASE_WEIGHTS[key] for key, _, score, _, _ in raw_components if score is not None
+    )
     redistributed = total_available_weight < 0.999
 
     components: list[ScoreComponent] = []
     weighted_sum = 0.0
     missing_names: list[str] = []
+    missing_keys: list[ScoreComponentKey] = []
 
-    for key, name, score, detail in raw_components:
+    for key, name, score, detail, detail_data in raw_components:
         base_weight = BASE_WEIGHTS[key]
         available = score is not None
         if available and total_available_weight > 0:
@@ -414,16 +472,18 @@ def calculate_stock_score(
         else:
             effective_weight = 0.0
             missing_names.append(name)
+            missing_keys.append(key)
 
         components.append(
             ScoreComponent(
-                key=key,  # type: ignore[arg-type]
+                key=key,
                 name=name,
                 score=score,
                 base_weight=base_weight,
                 effective_weight=effective_weight,
                 available=available,
                 detail=detail,
+                detail_data=detail_data,
             )
         )
 
@@ -435,6 +495,9 @@ def calculate_stock_score(
             summary_reason="Keine ausreichenden Daten für eine automatisierte Bewertung vorhanden (neutraler Basiswert 50).",
             data_completeness=0.0,
             redistributed_weights=True,
+            missing_components=missing_keys,
+            analyst_upside_percent=analyst_targets.upside_percent,
+            return_30d_percent=return_30d_percent,
         )
 
     total_score = int(round(_clamp(weighted_sum)))
@@ -471,4 +534,7 @@ def calculate_stock_score(
         summary_reason=summary_reason,
         data_completeness=completeness,
         redistributed_weights=redistributed,
+        missing_components=missing_keys,
+        analyst_upside_percent=analyst_targets.upside_percent,
+        return_30d_percent=return_30d_percent,
     )

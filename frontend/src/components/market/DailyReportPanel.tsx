@@ -1,10 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import { Newspaper, TrendingDown, TrendingUp } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatTimestamp } from "@/lib/format";
-import type { DailyMarketReport } from "@/lib/types";
+import { buildLocalizedDailyReport } from "@/lib/localizedContent";
+import type { DailyMarketReport, IndexQuote, MoverItem, NewsItem } from "@/lib/types";
 
 const MOOD_STYLES = {
   bullish: {
@@ -24,10 +26,27 @@ const MOOD_STYLES = {
   },
 };
 
-export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
+export function DailyReportPanel({
+  report,
+  indices,
+  gainers,
+  losers,
+  news,
+}: {
+  report: DailyMarketReport;
+  indices: IndexQuote[];
+  gainers: MoverItem[];
+  losers: MoverItem[];
+  news: NewsItem[];
+}) {
   const { locale, t } = useTranslation();
   const mood = MOOD_STYLES[report.market_mood] || MOOD_STYLES.neutral;
   const MoodIcon = mood.Icon;
+
+  const localized = useMemo(
+    () => buildLocalizedDailyReport(report, indices, gainers, losers, news, locale, t),
+    [report, indices, gainers, losers, news, locale, t]
+  );
 
   return (
     <article className="rounded-xl border border-line bg-surface p-5 sm:p-6">
@@ -36,7 +55,7 @@ export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
           className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${mood.badge}`}
         >
           <MoodIcon className="h-3.5 w-3.5" />
-          {t.market.moodPrefix}: {report.mood_label}
+          {t.market.moodPrefix}: {localized.moodLabel}
         </span>
         <time className="font-mono text-xs text-ink-muted tabular-nums">
           {t.common.asOf}: {formatTimestamp(report.generated_at, locale)}
@@ -46,20 +65,20 @@ export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
       <div className="mt-4 space-y-4">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-            {report.headline}
+            {localized.headline}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
-            {report.summary}
+            {localized.summary}
           </p>
         </div>
 
-        {report.highlights.length > 0 && (
+        {localized.highlights.length > 0 && (
           <div className="border-t border-line pt-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
               {t.market.keyHighlights}
             </h3>
             <ul className="mt-2.5 space-y-2">
-              {report.highlights.map((point, index) => (
+              {localized.highlights.map((point, index) => (
                 <li
                   key={index}
                   className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
@@ -75,9 +94,9 @@ export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
           </div>
         )}
 
-        {report.sections.length > 0 && (
+        {localized.sections.length > 0 && (
           <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 md:grid-cols-3">
-            {report.sections.map((section) => (
+            {localized.sections.map((section) => (
               <div key={section.heading} className="space-y-1.5">
                 <h3 className="text-sm font-semibold text-ink">{section.heading}</h3>
                 <p className="text-xs leading-relaxed text-ink-secondary sm:text-[13px]">

@@ -3,7 +3,11 @@
 import { Info } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import type { ScoreBreakdown } from "@/lib/types";
+import {
+  formatScoreComponentDetail,
+  formatScoreSummaryReason,
+} from "@/lib/localizedContent";
+import type { ScoreBreakdown, StockDetailResponse } from "@/lib/types";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { interpolate } from "@/locales";
@@ -16,8 +20,15 @@ function barColor(score: number | null): string {
   return "bg-rose-500";
 }
 
-export function ScoreBreakdownCard({ score }: { score: ScoreBreakdown }) {
-  const { t } = useTranslation();
+export function ScoreBreakdownCard({
+  score,
+  stock,
+}: {
+  score: ScoreBreakdown;
+  stock?: StockDetailResponse;
+}) {
+  const { locale, t } = useTranslation();
+  const localizedSummary = formatScoreSummaryReason(score, stock, locale, t);
 
   return (
     <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
@@ -31,7 +42,7 @@ export function ScoreBreakdownCard({ score }: { score: ScoreBreakdown }) {
       <div className="flex items-center gap-4">
         <ScoreBadge score={score.total_score} size="lg" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-relaxed text-ink">{score.summary_reason}</p>
+          <p className="text-sm leading-relaxed text-ink">{localizedSummary}</p>
           <p className="mt-1 font-mono text-[11px] text-ink-muted tabular-nums">
             {interpolate(t.stock.dataCoverage, { pct: Math.round(score.data_completeness * 100) })}
           </p>
@@ -49,11 +60,13 @@ export function ScoreBreakdownCard({ score }: { score: ScoreBreakdown }) {
         {score.components.map((comp) => {
           const pctBase = Math.round(comp.base_weight * 100);
           const pctEffective = Math.round(comp.effective_weight * 100);
+          const componentName = t.analysis.componentNames[comp.key] ?? comp.name;
+          const componentDetail = formatScoreComponentDetail(comp, stock, locale, t);
 
           return (
             <div key={comp.key} className="space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-sm font-medium text-ink">{comp.name}</span>
+                <span className="text-sm font-medium text-ink">{componentName}</span>
                 <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                   <span className="text-ink-muted">
                     {comp.available
@@ -77,7 +90,7 @@ export function ScoreBreakdownCard({ score }: { score: ScoreBreakdown }) {
                 />
               </div>
 
-              <p className="text-xs text-ink-secondary">{comp.detail}</p>
+              <p className="text-xs text-ink-secondary">{componentDetail}</p>
             </div>
           );
         })}

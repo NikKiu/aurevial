@@ -1042,3 +1042,133 @@ def test_news_hub_filters_topics_languages_and_limit() -> None:
         assert body["filtered_count"] == 3
         assert len(body["items"]) == 2
         assert body["counts_by_language"] == {"de": 1, "en": 1, "ru": 1}
+
+
+def test_structured_localization_metadata_in_score_and_recommendations() -> None:
+    from models.schemas import (
+        DailyMarketReport,
+        IndexQuote,
+        MarketReportResponse,
+        MoverItem,
+        NewsItem,
+        RecommendationItem,
+    )
+    from services import market_data
+
+    # 1. Partial score (missing analyst component) populates detail_data and missing_components.
+    news = [
+        NewsItem(
+            title="Company reports strong profit growth",
+            publisher="Reuters",
+            link="https://example.com/1",
+            sentiment_score=76.0,
+            sentiment_label="positive",
+        ),
+        NewsItem(
+            title="Stock holds steady after update",
+            publisher="Bloomberg",
+            link="https://example.com/2",
+            sentiment_score=50.0,
+            sentiment_label="neutral",
+        ),
+    ]
+    partial_score = calculate_stock_score(
+        analyst_targets=AnalystTargets(),
+        rating_distribution=RatingDistribution(),
+        news=news,
+        return_30d_percent=12.4,
+        distance_to_sma50_percent=5.2,
+    )
+    assert partial_score.missing_components == ["analyst"]
+    assert partial_score.return_30d_percent == 12.4
+    comp_map = {c.key: c for c in partial_score.components}
+    assert comp_map["analyst"].detail_data["upside_percent"] is None
+    assert comp_map["sentiment"].detail_data == {
+        "sample_count": 2,
+        "positive_count": 1,
+        "neutral_count": 1,
+        "negative_count": 0,
+    }
+    assert comp_map["momentum"].detail_data == {
+        "return_30d_percent": 12.4,
+        "sma_distance_percent": 5.2,
+        "sma_label": "SMA-50",
+    }
+
+    # 2. Full score populates analyst detail_data and analyst_upside_percent.
+    full_score = calculate_stock_score(
+        analyst_targets=AnalystTargets(current_price=100.0, mean=120.0, upside_percent=20.0),
+        rating_distribution=RatingDistribution(strong_buy=4, buy=2, hold=1, total=7),
+        news=news,
+        return_30d_percent=8.0,
+        distance_to_sma50_percent=3.0,
+        current_price=100.0,
+    )
+    assert full_score.missing_components == []
+    assert full_score.analyst_upside_percent == 20.0
+    full_comp_map = {c.key: c for c in full_score.components}
+    assert full_comp_map["analyst"].detail_data == {
+        "upside_percent": 20.0,
+        "bullish_count": 6,
+        "rating_total": 7,
+        "recommendation_key": None,
+    }
+
+    # 3. RecommendationItem exposes analyst_score and missing_components.
+    rec = RecommendationItem(
+        ticker="META",
+        name="Meta Platforms Inc.",
+        currency="USD",
+        price=600.0,
+        score=72,
+        signal="Watch",
+        analyst_score=81.0,
+        sentiment_score=48.0,
+        momentum_score=77.0,
+        return_30d_percent=15.6,
+        reason="Analysten-Konsens bei 81/100, News-Stimmung gemischt (48/100), 30T-Momentum +15,6 %.",
+        missing_components=["analyst"],
+    )
+    assert rec.analyst_score == 81.0
+    assert rec.missing_components == ["analyst"]
+
+    # 4. MarketReportResponse warning_keys mirrors missing data warnings.
+    market_cache.clear()
+    try:
+        with (
+            patch(
+                "services.market_data._fetch_single_index",
+                side_effect=lambda cfg: IndexQuote(
+                    symbol=cfg["symbol"],
+                    name=cfg["name"],
+                    region=cfg["region"],
+                    currency=cfg["currency"],
+                    price=None,
+                ),
+            ),
+            patch("services.market_data._fetch_proxy_news", return_value=[]),
+            patch(
+                "services.market_data._fetch_watchlist_movers",
+                return_value=(
+                    [
+                        MoverItem(
+                            ticker="AAPL",
+                            name="Apple Inc.",
+                            price=200.0,
+                            change=2.0,
+                            change_percent=1.0,
+                            currency="USD",
+                        )
+                    ],
+                    [],
+                ),
+            ),
+            patch("services.market_data.time.sleep"),
+        ):
+            report_resp: MarketReportResponse = market_data.get_market_report()
+            assert "indices_unavailable" in report_resp.warning_keys
+            assert "news_unavailable" in report_resp.warning_keys
+            assert isinstance(report_resp.report, DailyMarketReport)
+    finally:
+        market_cache.clear()
+

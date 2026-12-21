@@ -8,6 +8,8 @@ SentimentLabel = Literal["positive", "neutral", "negative"]
 ChartRange = Literal["1M", "6M", "1Y"]
 MarketMood = Literal["bullish", "neutral", "bearish"]
 MarketStatus = Literal["open", "closed"]
+MarketWarningKey = Literal["indices_unavailable", "movers_unavailable", "news_unavailable"]
+ScoreComponentKey = Literal["analyst", "sentiment", "momentum"]
 NewsCategory = Literal["all", "markets", "companies", "politics"]
 NewsArticleCategory = Literal["markets", "companies", "politics"]
 NewsLanguage = Literal["de", "en", "ru"]
@@ -104,6 +106,7 @@ class MarketReportResponse(BaseModel):
     report: DailyMarketReport
     updated_at: str
     warnings: list[str] = Field(default_factory=list)
+    warning_keys: list[MarketWarningKey] = Field(default_factory=list)
 
 
 class PricePoint(BaseModel):
@@ -137,13 +140,14 @@ class RatingDistribution(BaseModel):
 
 
 class ScoreComponent(BaseModel):
-    key: Literal["analyst", "sentiment", "momentum"]
+    key: ScoreComponentKey
     name: str
     score: float | None = None
     base_weight: float
     effective_weight: float
     available: bool
     detail: str
+    detail_data: dict[str, float | int | str | None] = Field(default_factory=dict)
 
 
 class ScoreBreakdown(BaseModel):
@@ -153,6 +157,9 @@ class ScoreBreakdown(BaseModel):
     summary_reason: str
     data_completeness: float
     redistributed_weights: bool
+    missing_components: list[ScoreComponentKey] = Field(default_factory=list)
+    analyst_upside_percent: float | None = None
+    return_30d_percent: float | None = None
 
 
 class StockMetrics(BaseModel):
@@ -200,6 +207,7 @@ class RecommendationItem(BaseModel):
     change_percent: float | None = None
     score: int
     signal: SignalCategory
+    analyst_score: float | None = None
     analyst_upside_percent: float | None = None
     target_mean: float | None = None
     sentiment_score: float | None = None
@@ -207,6 +215,7 @@ class RecommendationItem(BaseModel):
     return_30d_percent: float | None = None
     reason: str
     redistributed_weights: bool = False
+    missing_components: list[ScoreComponentKey] = Field(default_factory=list)
     market_status: MarketStatus | None = None
 
 

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchNewsDetail } from "@/lib/api";
 import { formatRelativeTime, formatTimestamp } from "@/lib/format";
+import { buildLocalizedNewsDetailEditorial } from "@/lib/localizedContent";
 import { getSafeExternalUrl, getSafeImageUrl } from "@/lib/security";
 import type { NewsDetailResponse, NewsLanguage, SentimentLabel } from "@/lib/types";
 import { NewsDetailSkeleton } from "@/components/ui/Skeletons";
@@ -34,6 +35,11 @@ export function NewsDetailView({ id }: { id: string }) {
   const [error, setError] = useState<Error | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
 
+  const unknownErrorRef = useRef(t.common.unknownError);
+  useEffect(() => {
+    unknownErrorRef.current = t.common.unknownError;
+  }, [t.common.unknownError]);
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -44,11 +50,11 @@ export function NewsDetailView({ id }: { id: string }) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error(t.common.unknownError));
+      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
     } finally {
       setLoading(false);
     }
-  }, [id, t.common.unknownError]);
+  }, [id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,7 +70,7 @@ export function NewsDetailView({ id }: { id: string }) {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -74,7 +80,7 @@ export function NewsDetailView({ id }: { id: string }) {
       active = false;
       controller.abort();
     };
-  }, [id, t.common.unknownError]);
+  }, [id]);
 
   if (loading && !data) {
     return <NewsDetailSkeleton />;
@@ -104,6 +110,7 @@ export function NewsDetailView({ id }: { id: string }) {
   const langStyle = LANGUAGE_BADGE_STYLE[lang] ?? LANGUAGE_BADGE_STYLE.en;
   const topics = data.topics ?? [];
   const categoryLabel = t.news.categories[data.category] ?? data.category_label;
+  const editorial = buildLocalizedNewsDetailEditorial(data, locale, t);
 
   return (
     <article className="mx-auto max-w-[720px] space-y-8 pb-8">
@@ -193,13 +200,13 @@ export function NewsDetailView({ id }: { id: string }) {
         </figure>
       )}
 
-      {data.key_takeaways.length > 0 && (
+      {editorial.keyTakeaways.length > 0 && (
         <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             {t.news.detail.atAGlance}
           </h2>
           <ul className="mt-3 space-y-2">
-            {data.key_takeaways.map((point, idx) => (
+            {editorial.keyTakeaways.map((point, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
@@ -216,7 +223,7 @@ export function NewsDetailView({ id }: { id: string }) {
       )}
 
       <div className="space-y-7">
-        {data.sections.map((section) => (
+        {editorial.sections.map((section) => (
           <section key={section.heading} className="space-y-2">
             <h2 className="text-xl font-semibold tracking-tight text-ink">{section.heading}</h2>
             <p className="text-[15px] leading-relaxed text-ink-secondary sm:text-base">

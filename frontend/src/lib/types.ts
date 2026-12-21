@@ -3,6 +3,8 @@ export type SentimentLabel = "positive" | "neutral" | "negative";
 export type ChartRange = "1M" | "6M" | "1Y";
 export type MarketMood = "bullish" | "neutral" | "bearish";
 export type MarketStatus = "open" | "closed";
+export type MarketWarningKey = "indices_unavailable" | "movers_unavailable" | "news_unavailable";
+export type ScoreComponentKey = "analyst" | "sentiment" | "momentum";
 
 export interface HealthResponse {
   status: "ok";
@@ -71,6 +73,7 @@ export interface MarketReportResponse {
   report: DailyMarketReport;
   updated_at: string;
   warnings: string[];
+  warning_keys?: MarketWarningKey[];
 }
 
 export interface PricePoint {
@@ -104,13 +107,14 @@ export interface RatingDistribution {
 }
 
 export interface ScoreComponent {
-  key: "analyst" | "sentiment" | "momentum";
+  key: ScoreComponentKey;
   name: string;
   score: number | null;
   base_weight: number;
   effective_weight: number;
   available: boolean;
   detail: string;
+  detail_data?: Record<string, number | string | null | undefined>;
 }
 
 export interface ScoreBreakdown {
@@ -120,6 +124,9 @@ export interface ScoreBreakdown {
   summary_reason: string;
   data_completeness: number;
   redistributed_weights: boolean;
+  missing_components?: ScoreComponentKey[];
+  analyst_upside_percent?: number | null;
+  return_30d_percent?: number | null;
 }
 
 export interface StockMetrics {
@@ -167,6 +174,7 @@ export interface RecommendationItem {
   change_percent: number | null;
   score: number;
   signal: SignalCategory;
+  analyst_score?: number | null;
   analyst_upside_percent: number | null;
   target_mean: number | null;
   sentiment_score: number | null;
@@ -174,6 +182,7 @@ export interface RecommendationItem {
   return_30d_percent: number | null;
   reason: string;
   redistributed_weights: boolean;
+  missing_components?: ScoreComponentKey[];
   market_status?: MarketStatus | null;
 }
 

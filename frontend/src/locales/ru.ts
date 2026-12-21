@@ -202,6 +202,95 @@ export const ru: TranslationDictionary = {
     articlesCount: "{count} мат.",
     allNewsLink: "Все новости →",
     emptyNews: "Сейчас нет доступных новостей.",
+    report: {
+      mood: {
+        bullish: "Позитивное",
+        neutral: "Выжидательное",
+        bearish: "Под давлением",
+      },
+      headline: {
+        bullish: "Конструктивный фон: ведущие индексы преимущественно в плюсе",
+        neutral: "Смешанная динамика: рынки ищут чёткое направление",
+        bearish: "Осторожность на биржах: давление на ключевые фондовые индексы",
+      },
+      summaryCore: "В центре внимания сегодня: {indices}.",
+      summaryCoreLimited:
+        "По ключевым фондовым индексам сейчас доступны ограниченные котировки.",
+      summaryGainerAndLoser:
+        "Среди отдельных бумаг лидирует {gainerName} ({gainerTicker}) с результатом {gainerPct}, тогда как сильнее всего снижается {loserName} ({loserTicker}) ({loserPct}).",
+      summaryGainerOnly:
+        "Среди отдельных бумаг лидирует {gainerName} ({gainerTicker}) с результатом {gainerPct}.",
+      summaryLoserOnly:
+        "Наибольшее снижение показывает {loserName} ({loserTicker}) ({loserPct}).",
+      summaryNews:
+        "Автоматическая оценка {count} заголовков показывает средний сентимент {avg}/100 ({pos} позитивных, {neu} нейтральных, {neg} негативных).",
+      highlightBreadth:
+        "Ширина рынка: {pos} из {total} отслеживаемых индексов в плюсе (в среднем {avg}).",
+      highlightTopGainer: "Лидер роста: {name} ({ticker}) — {pct}.",
+      highlightTopLoser: "Наибольшее падение: {name} ({ticker}) — {pct}.",
+      highlightImpulse: "Значимая новость ({publisher}): «{title}».",
+      highlightLimited: "Сейчас доступно ограниченное количество рыночных данных.",
+      sectionIndicesHeading: "Ключевые индексы и ширина рынка",
+      sectionIndicesContent:
+        "По всем {count} отслеживаемым индексам среднее дневное изменение составляет {avg}. Относительную силу демонстрирует {bestName} ({bestPct}), а замыкает список {worstName} ({worstPct}).",
+      sectionIndicesFallback:
+        "Данные по индексам временно загружены не полностью. Попробуйте обновить позже.",
+      sectionMoversHeading: "Лидеры движений в фокусе",
+      sectionMoversGainers: "Среди лидеров роста в списке выделяются {items}.",
+      sectionMoversLosers: "Давление продавцов заметнее всего в {items}.",
+      sectionMoversFallback:
+        "Заметных внутридневных движений в базовом списке пока не зафиксировано.",
+      sectionNewsHeading: "Новостной фон и сентимент",
+      sectionNewsContent:
+        "Общая тональность новостей сегодня {tone} (средний балл {avg}/100). Из {count} проанализированных материалов {pos} оценены позитивно, {neu} — нейтрально и {neg} — негативно.",
+      sectionNewsFallback:
+        "Сейчас нет актуальных рыночных заголовков для оценки сентимента.",
+      newsTone: {
+        optimistic: "преимущественно оптимистичная",
+        balanced: "в целом сбалансированная",
+        cautious: "заметно осторожная",
+      },
+      warnings: {
+        indices_unavailable: "Не удалось временно загрузить ведущие индексы.",
+        movers_unavailable: "Данные по лидерам движений временно недоступны.",
+        news_unavailable: "Не удалось загрузить актуальные рыночные заголовки.",
+      },
+    },
+  },
+  analysis: {
+    componentNames: {
+      analyst: "Прогноз и консенсус аналитиков",
+      sentiment: "Новостной сентимент",
+      momentum: "Ценовой импульс",
+    },
+    tone: {
+      positive: "позитивный",
+      mixed: "смешанный",
+      negative: "негативный",
+    },
+    conjunctionAnd: "и",
+    reasonAnalystUpside: "Прогноз аналитиков: {upside}",
+    reasonAnalystConsensus: "Консенсус аналитиков: {score}/100",
+    reasonNewsSentiment: "Новостной фон {tone} ({score}/100)",
+    reasonMomentum30d: "Импульс 30д: {pct}",
+    reasonMomentumScore: "Импульс: {score}/100",
+    reasonRedistributed: "Веса перераспределены (без: {missing}).",
+    reasonNoData:
+      "Недостаточно данных для автоматической оценки (нейтральная база 50).",
+    analystUnavailable: "Целевые цены и рейтинги аналитиков недоступны.",
+    analystUpsideAndConsensus: "Потенциал {upside} до средней цели · {consensus}",
+    analystUpsideOnly: "Потенциал {upside} (без распределения рейтингов)",
+    analystConsensusOnly: "{consensus} (без целевой цены)",
+    analystConsensusPrefix: "Консенсус: {rating}",
+    analystConsensusFallback: "Консенсус аналитиков",
+    analystBuyRatio: "{bullish}/{total} Buy/Strong Buy",
+    sentimentUnavailable: "Нет свежих заголовков для оценки новостного фона.",
+    sentimentBreakdown:
+      "{count} заголовков: {pos} позитивных, {neu} нейтральных, {neg} негативных",
+    momentumUnavailable: "Недостаточно исторических данных для расчёта импульса.",
+    momentumBoth: "Доходность 30д: {ret} · к {smaLabel}: {smaDist}",
+    momentumReturnOnly: "Доходность 30д: {ret}",
+    momentumSmaOnly: "Отклонение от {smaLabel}: {smaDist}",
   },
   news: {
     title: "Центр новостей",
@@ -296,6 +385,39 @@ export const ru: TranslationDictionary = {
       sourcePrefix: "Источник",
       openOriginal: "Открыть оригинал",
       moreNews: "Другие новости",
+      editorial: {
+        sentimentTone: {
+          positive: "позитивный",
+          neutral: "нейтральный / выжидательный",
+          negative: "негативный",
+        },
+        takeawayMeta: "Язык: {lang} · Темы: {topics} · Источник: {source}.",
+        takeawaySentiment: "Автоматический сентимент: {score}/100 ({tone}).",
+        takeawayTickers: "Связанные тикеры: {tickers}.",
+        takeawayMacroFocus: "Фокус на общем рыночном фоне и макроэкономических трендах.",
+        sectionContextHeading: "Контекст",
+        sectionContextBody:
+          "Материал от {source} отнесён к разделу «{category}». {summary}",
+        sectionWhyHeading: "Почему это важно для рынка",
+        sectionWhyByCategory: {
+          markets:
+            "Движения ключевых индексов, доходностей облигаций и широких секторов часто меняют аппетит институциональных инвесторов к риску. В такие периоды колебания отдельных акций сильно коррелируют с рынком в целом.",
+          companies:
+            "Корпоративные новости о квартальных отчётах, прогнозах, запусках продуктов и пересмотре рейтингов напрямую влияют на оценку отдельных бумаг и задают ориентиры для всей отрасли — по марже, спросу и капитальным затратам.",
+          politics:
+            "Денежно-кредитная политика, решения по ставкам, фискальные меры, пошлины и геополитические события меняют ставки дисконтирования и рентабельность компаний по всему миру. Наиболее чувствительны к ним акции роста, экспортёры, сырьевой и валютный рынки.",
+        },
+        sectionAffectedHeading: "Затронутые акции и сектора",
+        sectionAffectedWithTickers:
+          "С этой новостью напрямую связаны следующие тикеры: {tickers}. Нажмите на любой бейдж, чтобы открыть график, диапазон целевых цен аналитиков и подробный скоринг.",
+        sectionAffectedMacro:
+          "Эта новость прежде всего затрагивает рынок в целом, валюты и макроэкономические условия и поэтому отражается косвенно через индексы DAX, S&P 500 и NASDAQ Composite.",
+        sectionSentimentHeading: "Оценка сентимента",
+        sectionSentimentWithKeywords:
+          "Автоматический анализ ключевых слов оценивает заголовок в {score}/100 ({tone}) на основе сигнальных терминов: {keywords}. Примечание: оценка основана только на заголовке и кратком тексте и не заменяет чтение оригинала.",
+        sectionSentimentNoKeywords:
+          "Автоматический анализ оценивает тон сообщения в {score}/100 ({tone}), так как ярко выраженные поляризующие слова в заголовке не обнаружены. Для полной картины рекомендуем обратиться к первоисточнику.",
+      },
     },
   },
   recommendations: {

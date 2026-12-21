@@ -198,6 +198,11 @@ export interface NewsHubQuery {
   bypassCache?: boolean;
 }
 
+export const FULL_NEWS_HUB_QUERY: NewsHubQuery = {
+  category: "all",
+  limit: 120,
+};
+
 function buildNewsHubPath(options?: NewsCategory | NewsHubQuery): string {
   const opts: NewsHubQuery =
     typeof options === "string" ? { category: options } : options ?? {};

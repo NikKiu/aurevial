@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,7 +14,6 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import {
-  DEFAULT_SUBSCRIBED_LANGUAGES,
   DEFAULT_SUBSCRIBED_TOPICS,
   normalizeLanguages,
   normalizeTopics,
@@ -49,14 +49,24 @@ const NewsPreferencesContext = createContext<NewsPreferencesContextValue | null>
 
 export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading, configured } = useAuth();
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const [topics, setTopics] = useState<NewsTopic[]>(DEFAULT_SUBSCRIBED_TOPICS);
-  const [languages, setLanguages] = useState<NewsLanguage[]>(DEFAULT_SUBSCRIBED_LANGUAGES);
+  const [savedLanguages, setSavedLanguages] = useState<NewsLanguage[] | null>(null);
   const [hasSavedPreferences, setHasSavedPreferences] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  const loadFailedMessageRef = useRef(t.news.drawer.loadFailedMessage);
+  useEffect(() => {
+    loadFailedMessageRef.current = t.news.drawer.loadFailedMessage;
+  }, [t.news.drawer.loadFailedMessage]);
+
+  const languages = useMemo<NewsLanguage[]>(
+    () => (hasSavedPreferences && savedLanguages ? savedLanguages : [locale]),
+    [hasSavedPreferences, savedLanguages, locale]
+  );
 
   useEffect(() => {
     if (authLoading) return;
@@ -70,11 +80,11 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
           if (!active) return;
           if (prefs) {
             setTopics(prefs.topics);
-            setLanguages(prefs.languages);
+            setSavedLanguages(prefs.languages);
             setHasSavedPreferences(true);
           } else {
             setTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
-            setLanguages([...DEFAULT_SUBSCRIBED_LANGUAGES]);
+            setSavedLanguages(null);
             setHasSavedPreferences(false);
           }
           setError(null);
@@ -82,9 +92,9 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
         .catch(() => {
           if (!active) return;
           setTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
-          setLanguages([...DEFAULT_SUBSCRIBED_LANGUAGES]);
+          setSavedLanguages(null);
           setHasSavedPreferences(false);
-          setError(t.news.drawer.loadFailedMessage);
+          setError(loadFailedMessageRef.current);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -93,7 +103,7 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => {
         if (!active) return;
         setTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
-        setLanguages([...DEFAULT_SUBSCRIBED_LANGUAGES]);
+        setSavedLanguages(null);
         setHasSavedPreferences(false);
         setError(null);
         setSaveMessage(null);
@@ -104,7 +114,7 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, configured, user, t.news.drawer.loadFailedMessage]);
+  }, [authLoading, configured, user]);
 
   const savePreferences = useCallback(
     async (
@@ -123,11 +133,11 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
       const safeLanguages = normalizeLanguages(nextLanguages);
 
       const prevTopics = topics;
-      const prevLanguages = languages;
+      const prevSavedLanguages = savedLanguages;
       const prevSaved = hasSavedPreferences;
 
       setTopics(safeTopics);
-      setLanguages(safeLanguages);
+      setSavedLanguages(safeLanguages);
       setHasSavedPreferences(true);
       setSaving(true);
       setError(null);
@@ -141,13 +151,13 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
           safeLanguages
         );
         setTopics(saved.topics);
-        setLanguages(saved.languages);
+        setSavedLanguages(saved.languages);
         setHasSavedPreferences(true);
         setSaveMessage(t.news.drawer.savedMessage);
         return { ok: true };
       } catch {
         setTopics(prevTopics);
-        setLanguages(prevLanguages);
+        setSavedLanguages(prevSavedLanguages);
         setHasSavedPreferences(prevSaved);
         const msg = t.news.drawer.saveFailedMessage;
         setError(msg);
@@ -159,7 +169,7 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
     [
       configured,
       hasSavedPreferences,
-      languages,
+      savedLanguages,
       topics,
       user,
       t.news.drawer.loginRequiredSave,

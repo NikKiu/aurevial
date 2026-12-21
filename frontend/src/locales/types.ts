@@ -197,6 +197,82 @@ export interface TranslationDictionary {
     articlesCount: string;
     allNewsLink: string;
     emptyNews: string;
+    report: {
+      mood: {
+        bullish: string;
+        neutral: string;
+        bearish: string;
+      };
+      headline: {
+        bullish: string;
+        neutral: string;
+        bearish: string;
+      };
+      summaryCore: string;
+      summaryCoreLimited: string;
+      summaryGainerAndLoser: string;
+      summaryGainerOnly: string;
+      summaryLoserOnly: string;
+      summaryNews: string;
+      highlightBreadth: string;
+      highlightTopGainer: string;
+      highlightTopLoser: string;
+      highlightImpulse: string;
+      highlightLimited: string;
+      sectionIndicesHeading: string;
+      sectionIndicesContent: string;
+      sectionIndicesFallback: string;
+      sectionMoversHeading: string;
+      sectionMoversGainers: string;
+      sectionMoversLosers: string;
+      sectionMoversFallback: string;
+      sectionNewsHeading: string;
+      sectionNewsContent: string;
+      sectionNewsFallback: string;
+      newsTone: {
+        optimistic: string;
+        balanced: string;
+        cautious: string;
+      };
+      warnings: {
+        indices_unavailable: string;
+        movers_unavailable: string;
+        news_unavailable: string;
+      };
+    };
+  };
+  analysis: {
+    componentNames: {
+      analyst: string;
+      sentiment: string;
+      momentum: string;
+    };
+    tone: {
+      positive: string;
+      mixed: string;
+      negative: string;
+    };
+    conjunctionAnd: string;
+    reasonAnalystUpside: string;
+    reasonAnalystConsensus: string;
+    reasonNewsSentiment: string;
+    reasonMomentum30d: string;
+    reasonMomentumScore: string;
+    reasonRedistributed: string;
+    reasonNoData: string;
+    analystUnavailable: string;
+    analystUpsideAndConsensus: string;
+    analystUpsideOnly: string;
+    analystConsensusOnly: string;
+    analystConsensusPrefix: string;
+    analystConsensusFallback: string;
+    analystBuyRatio: string;
+    sentimentUnavailable: string;
+    sentimentBreakdown: string;
+    momentumUnavailable: string;
+    momentumBoth: string;
+    momentumReturnOnly: string;
+    momentumSmaOnly: string;
   };
   news: {
     title: string;
@@ -260,6 +336,31 @@ export interface TranslationDictionary {
       sourcePrefix: string;
       openOriginal: string;
       moreNews: string;
+      editorial: {
+        sentimentTone: {
+          positive: string;
+          neutral: string;
+          negative: string;
+        };
+        takeawayMeta: string;
+        takeawaySentiment: string;
+        takeawayTickers: string;
+        takeawayMacroFocus: string;
+        sectionContextHeading: string;
+        sectionContextBody: string;
+        sectionWhyHeading: string;
+        sectionWhyByCategory: {
+          markets: string;
+          companies: string;
+          politics: string;
+        };
+        sectionAffectedHeading: string;
+        sectionAffectedWithTickers: string;
+        sectionAffectedMacro: string;
+        sectionSentimentHeading: string;
+        sectionSentimentWithKeywords: string;
+        sectionSentimentNoKeywords: string;
+      };
     };
   };
   recommendations: {

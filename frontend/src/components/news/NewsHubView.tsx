@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Globe,
@@ -17,7 +17,7 @@ import { useNewsPreferences } from "@/components/news/NewsPreferencesProvider";
 import { NewsPreferencesDrawer } from "@/components/news/NewsPreferencesDrawer";
 import { NewsHubSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
-import { fetchNewsHub, getCachedNewsHub, type NewsHubQuery } from "@/lib/api";
+import { FULL_NEWS_HUB_QUERY, fetchNewsHub, getCachedNewsHub } from "@/lib/api";
 import { formatRelativeTime, formatTimestamp } from "@/lib/format";
 import { NEWS_LANGUAGES, NEWS_TOPICS } from "@/lib/newsConfig";
 import { getSafeImageUrl } from "@/lib/security";
@@ -31,6 +31,7 @@ import type {
 import { interpolate } from "@/locales";
 
 type FeedTab = "for_you" | "all";
+type DiscoverLanguageFilter = "all" | NewsLanguage;
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -281,7 +282,7 @@ function ArticleCard({
 
 export function NewsHubView() {
   const { user, loading: authLoading } = useAuth();
-  const { locale, t } = useTranslation();
+  const { locale, localeRevision, t } = useTranslation();
   const {
     topics: subscribedTopics,
     languages: subscribedLanguages,
@@ -294,95 +295,112 @@ export function NewsHubView() {
   } = useNewsPreferences();
 
   const [tabChoice, setTabChoice] = useState<FeedTab | null>(null);
-  const [selectedLanguages, setSelectedLanguages] = useState<NewsLanguage[]>([]);
+  const [languageOverride, setLanguageOverride] = useState<{
+    revision: number;
+    value: DiscoverLanguageFilter;
+  } | null>(null);
   const [selectedTopics, setSelectedTopics] = useState<NewsTopic[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const [dataMap, setDataMap] = useState<Record<string, NewsHubResponse>>({});
-  const [errorMap, setErrorMap] = useState<Record<string, Error | null>>({});
+  const [feedData, setFeedData] = useState<NewsHubResponse | null>(null);
+  const [feedError, setFeedError] = useState<Error | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const unknownErrorRef = useRef(t.common.unknownError);
+  useEffect(() => {
+    unknownErrorRef.current = t.common.unknownError;
+  }, [t.common.unknownError]);
 
   const activeTab: FeedTab =
     tabChoice === "for_you" && !user ? "all" : tabChoice ?? (user ? "for_you" : "all");
 
-  const activeQuery = useMemo<NewsHubQuery>(() => {
-    if (activeTab === "for_you" && user) {
-      return {
-        category: "all",
-        topics: subscribedTopics,
-        languages: subscribedLanguages,
-        limit: 60,
-      };
-    }
-    return {
-      category: "all",
-      ...(selectedTopics.length > 0 ? { topics: selectedTopics } : {}),
-      ...(selectedLanguages.length > 0 ? { languages: selectedLanguages } : {}),
-      limit: 60,
-    };
-  }, [activeTab, user, subscribedTopics, subscribedLanguages, selectedTopics, selectedLanguages]);
+  const discoverLanguage: DiscoverLanguageFilter =
+    languageOverride && languageOverride.revision === localeRevision
+      ? languageOverride.value
+      : locale;
 
-  const queryKey = useMemo(() => {
-    const tKey = activeQuery.topics ? [...activeQuery.topics].sort().join(",") : "*";
-    const lKey = activeQuery.languages ? [...activeQuery.languages].sort().join(",") : "*";
-    return `${activeTab}|t=${tKey}|l=${lKey}`;
-  }, [activeTab, activeQuery]);
-
-  const cachedData = getCachedNewsHub(activeQuery);
-  const data = dataMap[queryKey] ?? cachedData;
-  const error = errorMap[queryKey] ?? null;
+  const cachedData = getCachedNewsHub(FULL_NEWS_HUB_QUERY);
+  const data = feedData ?? cachedData;
+  const error = feedError;
   const loading = !data && !error;
 
   const waitForPrefs = activeTab === "for_you" && Boolean(user) && prefsLoading;
 
   useEffect(() => {
-    if (authLoading || waitForPrefs) return;
+    if (authLoading) return;
 
     const controller = new AbortController();
     let active = true;
 
-    fetchNewsHub(activeQuery, controller.signal)
+    fetchNewsHub(FULL_NEWS_HUB_QUERY, controller.signal)
       .then((res) => {
         if (!active) return;
-        setDataMap((prev) => ({ ...prev, [queryKey]: res }));
-        setErrorMap((prev) => ({ ...prev, [queryKey]: null }));
+        setFeedData(res);
+        setFeedError(null);
       })
       .catch((err: unknown) => {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        const normalized = err instanceof Error ? err : new Error(t.common.unknownError);
-        setErrorMap((prev) => ({ ...prev, [queryKey]: normalized }));
+        const normalized = err instanceof Error ? err : new Error(unknownErrorRef.current);
+        setFeedError(normalized);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [authLoading, waitForPrefs, activeQuery, queryKey, t.common.unknownError]);
+  }, [authLoading]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await fetchNewsHub({ ...activeQuery, bypassCache: true });
-      setDataMap((prev) => ({ ...prev, [queryKey]: res }));
-      setErrorMap((prev) => ({ ...prev, [queryKey]: null }));
+      const res = await fetchNewsHub({ ...FULL_NEWS_HUB_QUERY, bypassCache: true });
+      setFeedData(res);
+      setFeedError(null);
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      const normalized = err instanceof Error ? err : new Error(t.common.unknownError);
-      setErrorMap((prev) => ({ ...prev, [queryKey]: normalized }));
+      const normalized = err instanceof Error ? err : new Error(unknownErrorRef.current);
+      setFeedError(normalized);
     } finally {
       setRefreshing(false);
     }
-  }, [activeQuery, queryKey, t.common.unknownError]);
+  }, []);
 
-  const toggleDiscoverLanguage = (code: NewsLanguage) => {
-    setSelectedLanguages((prev) =>
-      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
-    );
-  };
+  const filteredItems = useMemo<NewsArticleItem[]>(() => {
+    if (!data) return [];
+    const activeLangs: NewsLanguage[] =
+      activeTab === "for_you" && user
+        ? subscribedLanguages
+        : discoverLanguage === "all"
+        ? []
+        : [discoverLanguage];
+    const activeTopics: NewsTopic[] =
+      activeTab === "for_you" && user ? subscribedTopics : selectedTopics;
+
+    const langSet = activeLangs.length > 0 ? new Set<NewsLanguage>(activeLangs) : null;
+    const topicSet = activeTopics.length > 0 ? new Set<NewsTopic>(activeTopics) : null;
+
+    return data.items.filter((article) => {
+      const articleLang: NewsLanguage = article.language ?? "en";
+      if (langSet && !langSet.has(articleLang)) return false;
+      if (topicSet) {
+        const articleTopics = article.topics ?? [];
+        if (!articleTopics.some((topic) => topicSet.has(topic))) return false;
+      }
+      return true;
+    });
+  }, [
+    data,
+    activeTab,
+    user,
+    subscribedLanguages,
+    subscribedTopics,
+    discoverLanguage,
+    selectedTopics,
+  ]);
 
   const toggleDiscoverTopic = (slug: NewsTopic) => {
     setSelectedTopics((prev) =>
@@ -599,10 +617,10 @@ export function NewsHubView() {
             </span>
             <button
               type="button"
-              onClick={() => setSelectedLanguages([])}
-              aria-pressed={selectedLanguages.length === 0}
+              onClick={() => setLanguageOverride({ revision: localeRevision, value: "all" })}
+              aria-pressed={discoverLanguage === "all"}
               className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
-                selectedLanguages.length === 0
+                discoverLanguage === "all"
                   ? "border-brand/50 bg-brand-soft text-brand"
                   : "border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink"
               }`}
@@ -610,7 +628,7 @@ export function NewsHubView() {
               {t.common.all}
             </button>
             {NEWS_LANGUAGES.map((lang) => {
-              const active = selectedLanguages.includes(lang.code);
+              const active = discoverLanguage === lang.code;
               const count = langCounts?.[lang.code];
               return (
                 <button
@@ -618,7 +636,9 @@ export function NewsHubView() {
                   id={`filter-lang-${lang.code}`}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => toggleDiscoverLanguage(lang.code)}
+                  onClick={() =>
+                    setLanguageOverride({ revision: localeRevision, value: lang.code })
+                  }
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
                     active
                       ? "border-brand/50 bg-brand-soft text-brand"
@@ -683,7 +703,7 @@ export function NewsHubView() {
       ) : error && !data ? (
         <StateFeedback error={error} onRetry={() => void handleRefresh()} />
       ) : data ? (
-        data.items.length === 0 ? (
+        filteredItems.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface p-10 text-center">
             <p className="text-sm text-ink-secondary">{t.news.emptyFiltered}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -702,7 +722,7 @@ export function NewsHubView() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedLanguages([]);
+                    setLanguageOverride({ revision: localeRevision, value: "all" });
                     setSelectedTopics([]);
                   }}
                   className={`rounded-xl border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand ${FOCUS_RING}`}
@@ -721,7 +741,7 @@ export function NewsHubView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((article, idx) => (
+            {filteredItems.map((article, idx) => (
               <ArticleCard key={article.id} article={article} featured={idx === 0} />
             ))}
           </div>

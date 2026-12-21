@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Info, RefreshCw } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
+import { formatRecommendationReason } from "@/lib/localizedContent";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { RecommendationsResponse, SignalCategory } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
@@ -29,6 +30,11 @@ export function RecommendationsView() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
+  const unknownErrorRef = useRef(t.common.unknownError);
+  useEffect(() => {
+    unknownErrorRef.current = t.common.unknownError;
+  }, [t.common.unknownError]);
+
   const filterOptions: { key: FilterKey; label: string; id: string }[] = [
     { key: "ALL", label: t.recommendations.filterAll, id: "filter-all" },
     { key: "WATCHLIST", label: t.recommendations.filterWatchlist, id: "filter-watchlist" },
@@ -41,30 +47,27 @@ export function RecommendationsView() {
   const apiSignalFor = (filter: FilterKey): SignalCategory | undefined =>
     filter === "ALL" || filter === "WATCHLIST" ? undefined : filter;
 
-  const loadData = useCallback(
-    async (filter: FilterKey, isRefresh = false) => {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      setError(null);
+  const loadData = useCallback(async (filter: FilterKey, isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
 
-      try {
-        const res = await fetchRecommendations(apiSignalFor(filter));
-        setData(res);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
+    try {
+      const res = await fetchRecommendations(apiSignalFor(filter));
+      setData(res);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
       }
-    },
-    [t.common.unknownError]
-  );
+      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +85,7 @@ export function RecommendationsView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -92,7 +95,7 @@ export function RecommendationsView() {
       active = false;
       controller.abort();
     };
-  }, [selectedFilter, t.common.unknownError]);
+  }, [selectedFilter]);
 
   const handleSelectFilter = (nextFilter: FilterKey) => {
     if (nextFilter === selectedFilter) return;
@@ -335,7 +338,7 @@ export function RecommendationsView() {
                           </td>
                           <td className="max-w-sm px-5 py-4 align-middle">
                             <p className="text-xs leading-relaxed text-ink-secondary">
-                              {item.reason}
+                              {formatRecommendationReason(item, locale, t)}
                             </p>
                             {item.redistributed_weights && (
                               <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
@@ -437,7 +440,7 @@ export function RecommendationsView() {
                       </div>
 
                       <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
-                        {item.reason}
+                        {formatRecommendationReason(item, locale, t)}
                       </p>
                     </Link>
                   </div>

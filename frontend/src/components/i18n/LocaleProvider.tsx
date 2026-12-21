@@ -26,6 +26,7 @@ type RemoteSyncFn = (nextLocale: AppLocale) => Promise<void> | void;
 
 interface LocaleContextValue {
   locale: AppLocale;
+  localeRevision: number;
   intlLocale: string;
   t: TranslationDictionary;
   hydrated: boolean;
@@ -58,24 +59,37 @@ function writeStoredLocale(locale: AppLocale): void {
 export function LocaleProvider({ children }: { children: ReactNode }) {
   // Start with "de" for SSR and first paint to avoid hydration mismatches.
   const [locale, setLocaleState] = useState<AppLocale>("de");
+  const [localeRevision, setLocaleRevision] = useState(0);
   const [hydrated, setHydrated] = useState(false);
+  const localeRef = useRef<AppLocale>("de");
   const remoteSyncRef = useRef<RemoteSyncFn | null>(null);
+
+  const commitLocale = useCallback((next: AppLocale) => {
+    if (next !== localeRef.current) {
+      localeRef.current = next;
+      setLocaleState(next);
+      setLocaleRevision((rev) => rev + 1);
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
       const resolved = readStoredLocale() ?? detectBrowserLocale();
-      setLocaleState(resolved);
-      document.documentElement.lang = resolved;
+      commitLocale(resolved);
       setHydrated(true);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [commitLocale]);
 
   useEffect(() => {
+    localeRef.current = locale;
     if (typeof document !== "undefined") {
       document.documentElement.lang = locale;
     }
@@ -85,33 +99,37 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     remoteSyncRef.current = fn;
   }, []);
 
-  const applyRemoteLocale = useCallback((remote: string | null | undefined) => {
-    if (!isAppLocale(remote)) return;
-    setLocaleState(remote);
-    writeStoredLocale(remote);
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = remote;
-    }
-  }, []);
+  const applyRemoteLocale = useCallback(
+    (remote: string | null | undefined) => {
+      if (!isAppLocale(remote)) return;
+      commitLocale(remote);
+      writeStoredLocale(remote);
+    },
+    [commitLocale]
+  );
 
-  const setLocale = useCallback((next: AppLocale) => {
-    if (!isAppLocale(next)) return;
-    setLocaleState(next);
-    writeStoredLocale(next);
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = next;
-    }
-    const syncFn = remoteSyncRef.current;
-    if (syncFn) {
-      Promise.resolve(syncFn(next)).catch(() => {
-        // Keep local choice intact even if Supabase sync temporarily fails.
-      });
-    }
-  }, []);
+  const setLocale = useCallback(
+    (next: AppLocale) => {
+      if (!isAppLocale(next)) return;
+      if (next === localeRef.current) {
+        return;
+      }
+      commitLocale(next);
+      writeStoredLocale(next);
+      const syncFn = remoteSyncRef.current;
+      if (syncFn) {
+        Promise.resolve(syncFn(next)).catch(() => {
+          // Keep local choice intact even if Supabase sync temporarily fails.
+        });
+      }
+    },
+    [commitLocale]
+  );
 
   const value = useMemo<LocaleContextValue>(
     () => ({
       locale,
+      localeRevision,
       intlLocale: getIntlLocale(locale),
       t: DICTIONARIES[locale],
       hydrated,
@@ -119,7 +137,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       applyRemoteLocale,
       registerRemoteSync,
     }),
-    [locale, hydrated, setLocale, applyRemoteLocale, registerRemoteSync]
+    [locale, localeRevision, hydrated, setLocale, applyRemoteLocale, registerRemoteSync]
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
@@ -134,6 +152,6 @@ export function useLocale(): LocaleContextValue {
 }
 
 export function useTranslation() {
-  const { locale, intlLocale, t, setLocale } = useLocale();
-  return { locale, intlLocale, t, setLocale };
+  const { locale, localeRevision, intlLocale, t, setLocale } = useLocale();
+  return { locale, localeRevision, intlLocale, t, setLocale };
 }
