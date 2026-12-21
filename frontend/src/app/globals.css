@@ -264,3 +264,125 @@ html.dark .landing-bg-start {
   }
 }
 
+/* Editorial subpage surfaces, lightweight hover spotlight, scrollbar helper & ticker marquee */
+.editorial-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(15, 23, 42, 0.045);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(15, 23, 42, 0.1);
+}
+
+html.dark .editorial-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.6);
+}
+
+.editorial-surface-interactive {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.editorial-surface-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 32px -14px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .editorial-surface-interactive:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.72);
+}
+
+.spotlight-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spotlight-surface::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      280px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+      color-mix(in srgb, var(--brand) 9%, transparent),
+      transparent 68%
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .spotlight-surface[data-spot-active="true"]::after {
+    opacity: 1;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes mp-editorial-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.editorial-fade-in {
+  animation: mp-editorial-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mp-ticker-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.market-ticker-wrap {
+  overflow: hidden;
+}
+
+.market-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: mp-ticker-scroll 34s linear infinite;
+}
+
+.market-ticker-wrap:hover .market-ticker-track,
+.market-ticker-wrap:focus-within .market-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-surface-interactive:hover {
+    transform: none;
+  }
+  .spotlight-surface::after {
+    display: none;
+  }
+  .editorial-fade-in {
+    animation: none;
+  }
+  .market-ticker-wrap {
+    overflow-x: auto;
+  }
+  .market-ticker-track {
+    animation: none;
+  }
+}
+
+

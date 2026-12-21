@@ -39,8 +39,8 @@ export function AnalystTargetsCard({
   ];
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-3">
+    <section className="editorial-surface rounded-2xl p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-2 border-b border-line/60 pb-3">
         <h2 className="text-base font-semibold tracking-tight text-ink">
           {t.stock.targetsTitle}
         </h2>
@@ -62,10 +62,10 @@ export function AnalystTargetsCard({
             </div>
             {targets.upside_percent !== null && (
               <span
-                className={`rounded-md border px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${
+                className={`rounded-full px-3 py-1 font-mono text-sm font-semibold tabular-nums ${
                   upsidePos
-                    ? "border-positive-border bg-positive-soft text-positive"
-                    : "border-negative-border bg-negative-soft text-negative"
+                    ? "bg-positive-soft text-positive"
+                    : "bg-negative-soft text-negative"
                 }`}
               >
                 {formatPercent(targets.upside_percent, true, 2, locale)}
@@ -122,12 +122,12 @@ export function AnalystTargetsCard({
           )}
         </div>
       ) : (
-        <p className="rounded-lg border border-line bg-canvas px-4 py-3 text-xs text-ink-secondary">
+        <p className="rounded-xl bg-elevated/70 px-4 py-3 text-xs text-ink-secondary">
           {t.stock.noTargets}
         </p>
       )}
 
-      <div className="mt-6 border-t border-line pt-4">
+      <div className="mt-6 border-t border-line/60 pt-4">
         <div className="mb-2.5 flex items-center justify-between text-xs">
           <span className="font-semibold text-ink-secondary">{t.stock.ratingDistribution}</span>
           <span className="font-mono text-ink-muted">

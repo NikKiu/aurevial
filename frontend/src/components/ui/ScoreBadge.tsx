@@ -20,9 +20,9 @@ function getScoreColor(score: number): { stroke: string; text: string; bg: strin
   }
   if (score >= 40) {
     return {
-      stroke: "#f59e0b",
+      stroke: "#d97706",
       text: "text-amber-800 dark:text-amber-300",
-      bg: "bg-amber-500/10",
+      bg: "bg-amber-500/12",
     };
   }
   return {
@@ -46,16 +46,16 @@ export function ScoreBadge({
   if (size === "sm") {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${color.bg} ${color.text}`}
+        className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${color.bg} ${color.text}`}
       >
         {clamped}
       </span>
     );
   }
 
-  const radius = size === "lg" ? 26 : 16;
-  const dimension = size === "lg" ? 64 : 40;
-  const strokeWidth = size === "lg" ? 4.5 : 3.2;
+  const radius = size === "lg" ? 27 : 17;
+  const dimension = size === "lg" ? 68 : 44;
+  const strokeWidth = size === "lg" ? 5.2 : 3.8;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - clamped / 100);
 
@@ -76,7 +76,7 @@ export function ScoreBadge({
           cy={dimension / 2}
           r={radius}
           fill="none"
-          className="stroke-line-strong/60"
+          className="stroke-elevated"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -92,7 +92,7 @@ export function ScoreBadge({
         />
       </svg>
       <span
-        className={`font-mono font-semibold tabular-nums ${color.text} ${
+        className={`font-mono font-bold tabular-nums ${color.text} ${
           size === "lg" ? "text-lg" : "text-xs"
         }`}
       >

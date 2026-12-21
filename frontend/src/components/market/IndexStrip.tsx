@@ -6,6 +6,7 @@ import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { Sparkline } from "@/components/ui/Sparkline";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 
 export function IndexStrip({
   indices,
@@ -18,17 +19,17 @@ export function IndexStrip({
 
   return (
     <section aria-label={t.market.indicesAria} className="space-y-2.5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {indices.map((idx) => {
           const isPositive = (idx.change_percent ?? 0) >= 0;
           const hasData = idx.price !== null;
 
           return (
-            <div
+            <SpotlightCard
               key={idx.symbol}
-              className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4 transition hover:border-line-strong"
+              className="flex flex-col justify-between rounded-2xl p-4 sm:p-5"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h2 className="truncate text-sm font-semibold text-ink">{idx.name}</h2>
@@ -38,7 +39,12 @@ export function IndexStrip({
                   </div>
                   <p className="mt-0.5 font-mono text-[11px] text-ink-muted">{idx.symbol}</p>
                 </div>
-                <Sparkline values={idx.sparkline} positive={isPositive} className="h-7 w-14 shrink-0" />
+                <Sparkline
+                  values={idx.sparkline}
+                  positive={isPositive}
+                  filled
+                  className="h-9 w-20 shrink-0"
+                />
               </div>
 
               <div className="mt-3">
@@ -50,7 +56,7 @@ export function IndexStrip({
                 />
               </div>
 
-              <div className="mt-2.5 flex items-baseline justify-between gap-2">
+              <div className="mt-3 flex items-baseline justify-between gap-2">
                 <span className="font-mono text-lg font-semibold tracking-tight text-ink tabular-nums">
                   {hasData ? formatIndexPoints(idx.price, locale) : "—"}
                   {hasData && (
@@ -60,7 +66,7 @@ export function IndexStrip({
                   )}
                 </span>
                 <span
-                  className={`font-mono text-xs font-medium tabular-nums ${
+                  className={`font-mono text-xs font-semibold tabular-nums ${
                     !hasData
                       ? "text-ink-muted"
                       : isPositive
@@ -71,7 +77,7 @@ export function IndexStrip({
                   {hasData ? formatPercent(idx.change_percent, true, 2, locale) : t.common.notAvailable}
                 </span>
               </div>
-            </div>
+            </SpotlightCard>
           );
         })}
       </div>

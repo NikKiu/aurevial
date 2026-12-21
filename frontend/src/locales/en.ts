@@ -209,6 +209,7 @@ export const en: TranslationDictionary = {
     articlesCount: "{count} articles",
     allNewsLink: "All news →",
     emptyNews: "No news articles available right now.",
+    tickerAria: "Live market ticker",
     report: {
       mood: {
         bullish: "Constructive",
@@ -310,6 +311,8 @@ export const en: TranslationDictionary = {
     guestBanner:
       "Sign in to subscribe to topics and save your feed permanently. You can still filter freely by language and topic in the “Discover / All” tab.",
     guestSignIn: "Sign in",
+    guestPillCta: "Unlock For You",
+    topStoryBadge: "Top Story",
     yourSubscriptions: "Your subscriptions:",
     languageFilterLabel: "Language:",
     topicFilterLabel: "Topic:",
@@ -451,6 +454,13 @@ export const en: TranslationDictionary = {
     mobilePrice: "Price",
     mobileUpside: "Upside",
     mobile30d: "30D",
+    quickPreview: {
+      openAria: "Open quick preview for {ticker}",
+      closeAria: "Close quick preview",
+      rationaleHeading: "Signal rationale",
+      dayChange: "Daily change",
+      openFullAnalysis: "Open full analysis",
+    },
   },
   stock: {
     searchPageTitle: "Ticker Search & Deep Analysis",
@@ -498,6 +508,12 @@ export const en: TranslationDictionary = {
       "Some data sources were missing for this ticker. Weights were automatically redistributed proportionally across available components.",
     effectiveWeight: "eff. {eff}% (base {base}%)",
     notAvailableWeight: "n/a (base {base}%)",
+    tabs: {
+      aria: "Stock analysis sections",
+      overview: "Overview",
+      analysts: "Analysts",
+      news: "News",
+    },
     scoreAria: "Score {score} out of 100",
   },
   watchlist: {

@@ -31,8 +31,8 @@ export function ScoreBreakdownCard({
   const localizedSummary = formatScoreSummaryReason(score, stock, locale, t);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3">
+    <section className="editorial-surface rounded-2xl p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3 border-b border-line/60 pb-3">
         <h2 className="text-base font-semibold tracking-tight text-ink">
           {t.stock.scoreBreakdownTitle}
         </h2>
@@ -50,7 +50,7 @@ export function ScoreBreakdownCard({
       </div>
 
       {score.redistributed_weights && (
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+        <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/12 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{t.stock.redistributedHint}</span>
         </div>

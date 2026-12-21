@@ -2,24 +2,28 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Info, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronRight, Info, RefreshCw, X } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { formatRecommendationReason } from "@/lib/localizedContent";
 import { formatCurrencyCode } from "@/lib/marketHours";
-import type { RecommendationsResponse, SignalCategory } from "@/lib/types";
+import type { RecommendationItem, RecommendationsResponse, SignalCategory } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { RecommendationsSkeleton } from "@/components/ui/Skeletons";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { StateFeedback } from "@/components/ui/StateFeedback";
 import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { interpolate } from "@/locales";
 
 type FilterKey = "ALL" | "WATCHLIST" | SignalCategory;
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 export function RecommendationsView() {
   const { locale, t } = useTranslation();
@@ -29,11 +33,21 @@ export function RecommendationsView() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [previewItem, setPreviewItem] = useState<RecommendationItem | null>(null);
 
   const unknownErrorRef = useRef(t.common.unknownError);
   useEffect(() => {
     unknownErrorRef.current = t.common.unknownError;
   }, [t.common.unknownError]);
+
+  useEffect(() => {
+    if (!previewItem) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewItem(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewItem]);
 
   const filterOptions: { key: FilterKey; label: string; id: string }[] = [
     { key: "ALL", label: t.recommendations.filterAll, id: "filter-all" },
@@ -144,7 +158,7 @@ export function RecommendationsView() {
             type="button"
             disabled={loading || refreshing}
             onClick={() => void loadData(selectedFilter, true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
+            className="editorial-surface inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             {t.common.refresh}
@@ -152,43 +166,47 @@ export function RecommendationsView() {
         </div>
       </div>
 
+      {/* Single-line horizontally scrollable filter segment bar */}
       <div
-        className="flex flex-wrap items-center gap-2"
+        className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
         role="group"
         aria-label={t.recommendations.filterAria}
       >
-        {filterOptions.map((option) => {
-          const active = selectedFilter === option.key;
-          const count = countFor(option.key);
-          return (
-            <button
-              key={option.key}
-              id={option.id}
-              type="button"
-              onClick={() => handleSelectFilter(option.key)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:text-sm ${
-                active
-                  ? "border-brand/40 bg-brand-soft text-brand"
-                  : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              <span>{option.label}</span>
-              {count !== null && (
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                    active ? "bg-brand/15 text-brand" : "bg-elevated text-ink-muted"
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        <div className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-elevated/85 p-1">
+          {filterOptions.map((option) => {
+            const active = selectedFilter === option.key;
+            const count = countFor(option.key);
+            return (
+              <button
+                key={option.key}
+                id={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleSelectFilter(option.key)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:text-sm ${FOCUS_RING} ${
+                  active
+                    ? "bg-surface text-brand shadow-xs"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                <span>{option.label}</span>
+                {count !== null && (
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                      active ? "bg-brand-soft text-brand" : "bg-canvas/70 text-ink-muted"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {selectedFilter === "WATCHLIST" && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs text-ink-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-elevated/80 px-4 py-2.5 text-xs text-ink-secondary">
           <span>{t.recommendations.watchlistBanner}</span>
           <Link href="/watchlist" className="font-semibold text-brand hover:underline">
             {t.recommendations.toFullWatchlist}
@@ -202,7 +220,7 @@ export function RecommendationsView() {
         <StateFeedback error={error} onRetry={() => void loadData(selectedFilter, false)} />
       ) : data ? (
         visibleItems.length === 0 ? (
-          <div className="rounded-xl border border-line bg-surface p-8 text-center">
+          <div className="editorial-surface rounded-2xl p-8 text-center">
             <p className="text-sm text-ink-secondary">
               {selectedFilter === "WATCHLIST"
                 ? t.recommendations.emptyWatchlist
@@ -212,7 +230,7 @@ export function RecommendationsView() {
               <button
                 type="button"
                 onClick={() => handleSelectFilter("ALL")}
-                className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink transition hover:border-brand hover:text-brand"
+                className="rounded-lg bg-elevated px-4 py-2 text-xs font-semibold text-ink transition hover:bg-brand-soft hover:text-brand"
               >
                 {t.recommendations.showAll}
               </button>
@@ -227,11 +245,17 @@ export function RecommendationsView() {
             </div>
           </div>
         ) : (
-          <div className={loading ? "opacity-70 transition-opacity" : "transition-opacity"}>
-            <div className="hidden overflow-hidden rounded-xl border border-line bg-surface md:block">
+          <div
+            key={selectedFilter}
+            className={`editorial-fade-in ${
+              loading ? "opacity-70 transition-opacity" : "transition-opacity"
+            }`}
+          >
+            {/* Desktop table */}
+            <div className="editorial-surface hidden overflow-hidden rounded-2xl md:block">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-line bg-elevated/60 text-xs font-medium uppercase tracking-wider text-ink-muted">
+                  <thead className="border-b border-line/70 bg-elevated/45 text-xs font-medium uppercase tracking-wider text-ink-muted">
                     <tr>
                       <th className="px-4 py-3.5 text-center" aria-label={t.recommendations.colWatch}>
                         ★
@@ -243,9 +267,10 @@ export function RecommendationsView() {
                       <th className="px-4 py-3.5 text-right">{t.recommendations.colUpside}</th>
                       <th className="px-4 py-3.5 text-right">{t.recommendations.colMomentum}</th>
                       <th className="px-5 py-3.5">{t.recommendations.colReason}</th>
+                      <th className="w-10 pr-3" aria-hidden="true" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="divide-y divide-line/60">
                     {visibleItems.map((item) => {
                       const upsidePos = (item.analyst_upside_percent ?? 0) >= 0;
                       const momPos = (item.return_30d_percent ?? 0) >= 0;
@@ -254,18 +279,34 @@ export function RecommendationsView() {
                       return (
                         <tr
                           key={item.ticker}
-                          className="group transition hover:bg-elevated/50"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={interpolate(t.recommendations.quickPreview.openAria, {
+                            ticker: item.ticker,
+                          })}
+                          onClick={() => setPreviewItem(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setPreviewItem(item);
+                            }
+                          }}
+                          className="group cursor-pointer transition hover:bg-elevated/55 focus-visible:bg-elevated/60 focus-visible:outline-none"
                         >
-                          <td className="px-4 py-4 text-center align-middle">
+                          <td
+                            className="px-4 py-4 text-center align-middle"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <WatchlistButton ticker={item.ticker} compact />
                           </td>
                           <td className="px-4 py-4 align-middle">
                             <Link
                               href={`/stock/${encodeURIComponent(item.ticker)}`}
+                              onClick={(e) => e.stopPropagation()}
                               className="block space-y-1"
                             >
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <p className="font-mono text-sm font-semibold text-ink group-hover:text-brand">
+                                <p className="font-mono text-sm font-semibold text-ink transition group-hover:text-brand">
                                   {item.ticker}
                                 </p>
                                 <MarketStatusBadge
@@ -287,7 +328,7 @@ export function RecommendationsView() {
                               </span>
                             </p>
                             <p
-                              className={`text-xs ${
+                              className={`text-xs font-medium ${
                                 item.change_percent === null
                                   ? "text-ink-muted"
                                   : dayPos
@@ -308,13 +349,7 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
                             {item.analyst_upside_percent !== null ? (
-                              <span
-                                className={
-                                  upsidePos
-                                    ? "text-positive"
-                                    : "text-negative"
-                                }
-                              >
+                              <span className={upsidePos ? "text-positive" : "text-negative"}>
                                 {formatPercent(item.analyst_upside_percent, true, 2, locale)}
                               </span>
                             ) : (
@@ -323,13 +358,7 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
                             {item.return_30d_percent !== null ? (
-                              <span
-                                className={
-                                  momPos
-                                    ? "text-positive"
-                                    : "text-negative"
-                                }
-                              >
+                              <span className={momPos ? "text-positive" : "text-negative"}>
                                 {formatPercent(item.return_30d_percent, true, 2, locale)}
                               </span>
                             ) : (
@@ -347,6 +376,12 @@ export function RecommendationsView() {
                               </span>
                             )}
                           </td>
+                          <td className="w-10 pr-3 text-right align-middle">
+                            <ChevronRight
+                              className="inline h-4 w-4 text-ink-muted/60 transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+                              aria-hidden="true"
+                            />
+                          </td>
                         </tr>
                       );
                     })}
@@ -355,19 +390,22 @@ export function RecommendationsView() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:hidden">
+            {/* Mobile cards */}
+            <div className="grid grid-cols-1 gap-3.5 md:hidden">
               {visibleItems.map((item) => {
                 const upsidePos = (item.analyst_upside_percent ?? 0) >= 0;
                 const momPos = (item.return_30d_percent ?? 0) >= 0;
 
                 return (
-                  <div
+                  <SpotlightCard
                     key={item.ticker}
-                    className="rounded-xl border border-line bg-surface p-4 transition hover:border-line-strong"
+                    className="rounded-2xl p-4"
+                    onClick={() => setPreviewItem(item)}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <Link
                         href={`/stock/${encodeURIComponent(item.ticker)}`}
+                        onClick={(e) => e.stopPropagation()}
                         className="min-w-0 flex-1"
                       >
                         <div className="flex flex-wrap items-center gap-2">
@@ -383,73 +421,205 @@ export function RecommendationsView() {
                         </div>
                         <p className="mt-0.5 truncate text-xs text-ink-muted">{item.name}</p>
                       </Link>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div
+                        className="flex shrink-0 items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <WatchlistButton ticker={item.ticker} compact />
                         <ScoreBadge score={item.score} size="md" />
                       </div>
                     </div>
 
-                    <Link
-                      href={`/stock/${encodeURIComponent(item.ticker)}`}
-                      className="mt-3 block"
-                    >
-                      <div className="grid grid-cols-3 gap-2 border-y border-line py-2.5 font-mono text-xs tabular-nums">
-                        <div>
-                          <p className="font-sans text-[11px] text-ink-muted">
-                            {t.recommendations.mobilePrice}
-                          </p>
-                          <p className="mt-0.5 text-ink">
-                            {formatPrice(item.price, item.currency, locale)}{" "}
-                            <span className="text-[10px] text-ink-muted">
-                              {formatCurrencyCode(item.currency)}
-                            </span>
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-sans text-[11px] text-ink-muted">
-                            {t.recommendations.mobileUpside}
-                          </p>
-                          <p
-                            className={`mt-0.5 ${
-                              item.analyst_upside_percent === null
-                                ? "text-ink-muted"
-                                : upsidePos
-                                ? "text-positive"
-                                : "text-negative"
-                            }`}
-                          >
-                            {formatPercent(item.analyst_upside_percent, true, 2, locale)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-sans text-[11px] text-ink-muted">
-                            {t.recommendations.mobile30d}
-                          </p>
-                          <p
-                            className={`mt-0.5 ${
-                              item.return_30d_percent === null
-                                ? "text-ink-muted"
-                                : momPos
-                                ? "text-positive"
-                                : "text-negative"
-                            }`}
-                          >
-                            {formatPercent(item.return_30d_percent, true, 2, locale)}
-                          </p>
-                        </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-y border-line/60 py-2.5 font-mono text-xs tabular-nums">
+                      <div>
+                        <p className="font-sans text-[11px] text-ink-muted">
+                          {t.recommendations.mobilePrice}
+                        </p>
+                        <p className="mt-0.5 text-ink">
+                          {formatPrice(item.price, item.currency, locale)}{" "}
+                          <span className="text-[10px] text-ink-muted">
+                            {formatCurrencyCode(item.currency)}
+                          </span>
+                        </p>
                       </div>
+                      <div>
+                        <p className="font-sans text-[11px] text-ink-muted">
+                          {t.recommendations.mobileUpside}
+                        </p>
+                        <p
+                          className={`mt-0.5 font-semibold ${
+                            item.analyst_upside_percent === null
+                              ? "text-ink-muted"
+                              : upsidePos
+                              ? "text-positive"
+                              : "text-negative"
+                          }`}
+                        >
+                          {formatPercent(item.analyst_upside_percent, true, 2, locale)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-sans text-[11px] text-ink-muted">
+                          {t.recommendations.mobile30d}
+                        </p>
+                        <p
+                          className={`mt-0.5 font-semibold ${
+                            item.return_30d_percent === null
+                              ? "text-ink-muted"
+                              : momPos
+                              ? "text-positive"
+                              : "text-negative"
+                          }`}
+                        >
+                          {formatPercent(item.return_30d_percent, true, 2, locale)}
+                        </p>
+                      </div>
+                    </div>
 
-                      <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
-                        {formatRecommendationReason(item, locale, t)}
-                      </p>
-                    </Link>
-                  </div>
+                    <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+                      {formatRecommendationReason(item, locale, t)}
+                    </p>
+                  </SpotlightCard>
                 );
               })}
             </div>
           </div>
         )
       ) : null}
+
+      {/* Quick-Preview Slide-Over Drawer */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${previewItem.ticker} — ${previewItem.name}`}
+        >
+          <div
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            onClick={() => setPreviewItem(null)}
+            aria-hidden="true"
+          />
+
+          <aside className="editorial-fade-in relative z-10 flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-line/70 p-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xl font-bold tracking-tight text-ink">
+                    {previewItem.ticker}
+                  </span>
+                  <MarketStatusBadge
+                    symbol={previewItem.ticker}
+                    serverStatus={previewItem.market_status}
+                    compact
+                  />
+                </div>
+                <p className="mt-1 truncate text-sm text-ink-secondary">{previewItem.name}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                aria-label={t.recommendations.quickPreview.closeAria}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated text-ink-secondary transition hover:text-ink ${FOCUS_RING}`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-elevated/60 p-4">
+                <div>
+                  <p className="font-mono text-2xl font-bold text-ink tabular-nums">
+                    {formatPrice(previewItem.price, previewItem.currency, locale)}{" "}
+                    <span className="text-xs font-medium text-ink-muted">
+                      {formatCurrencyCode(previewItem.currency)}
+                    </span>
+                  </p>
+                  <p
+                    className={`mt-1 font-mono text-xs font-semibold tabular-nums ${
+                      previewItem.change_percent === null
+                        ? "text-ink-muted"
+                        : (previewItem.change_percent ?? 0) >= 0
+                        ? "text-positive"
+                        : "text-negative"
+                    }`}
+                  >
+                    {t.recommendations.quickPreview.dayChange}:{" "}
+                    {formatPercent(previewItem.change_percent, true, 2, locale)}
+                  </p>
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                  <ScoreBadge score={previewItem.score} size="lg" />
+                  <SignalBadge signal={previewItem.signal} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 font-mono tabular-nums">
+                <div className="rounded-xl bg-elevated/60 p-3.5">
+                  <p className="font-sans text-xs text-ink-muted">
+                    {t.recommendations.colUpside}
+                  </p>
+                  <p
+                    className={`mt-1 text-lg font-bold ${
+                      previewItem.analyst_upside_percent === null
+                        ? "text-ink-muted"
+                        : (previewItem.analyst_upside_percent ?? 0) >= 0
+                        ? "text-positive"
+                        : "text-negative"
+                    }`}
+                  >
+                    {formatPercent(previewItem.analyst_upside_percent, true, 2, locale)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-elevated/60 p-3.5">
+                  <p className="font-sans text-xs text-ink-muted">
+                    {t.recommendations.colMomentum}
+                  </p>
+                  <p
+                    className={`mt-1 text-lg font-bold ${
+                      previewItem.return_30d_percent === null
+                        ? "text-ink-muted"
+                        : (previewItem.return_30d_percent ?? 0) >= 0
+                        ? "text-positive"
+                        : "text-negative"
+                    }`}
+                  >
+                    {formatPercent(previewItem.return_30d_percent, true, 2, locale)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  {t.recommendations.quickPreview.rationaleHeading}
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {formatRecommendationReason(previewItem, locale, t)}
+                </p>
+                {previewItem.redistributed_weights && (
+                  <p className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/12 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+                    <Info className="h-3.5 w-3.5 shrink-0" />
+                    {t.recommendations.redistributed}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-line/70 p-6">
+              <WatchlistButton ticker={previewItem.ticker} />
+              <Link
+                href={`/stock/${encodeURIComponent(previewItem.ticker)}`}
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
+              >
+                <span>{t.recommendations.quickPreview.openFullAnalysis}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

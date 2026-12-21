@@ -22,6 +22,7 @@ import type { StockDetailResponse } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { interpolate } from "@/locales";
 import { WatchlistButton } from "./WatchlistButton";
 import { useWatchlist } from "./WatchlistProvider";
@@ -119,14 +120,14 @@ export function WatchlistView() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {syncMode === "supabase" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-positive-border bg-positive-soft px-3 py-1 text-xs font-medium text-positive">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-positive-soft px-3 py-1 text-xs font-semibold text-positive">
               <Cloud className="h-3.5 w-3.5" />
               {t.watchlist.syncedSupabase}
             </span>
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:border-brand hover:text-brand"
+              className="editorial-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-brand"
             >
               <HardDrive className="h-3.5 w-3.5" />
               {t.watchlist.storedLocally}
@@ -139,7 +140,7 @@ export function WatchlistView() {
               type="button"
               disabled={loadingSnapshots}
               onClick={() => setRefreshToken((v) => v + 1)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
+              className="editorial-surface inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingSnapshots ? "animate-spin" : ""}`} />
               {t.watchlist.refreshPrices}
@@ -149,7 +150,7 @@ export function WatchlistView() {
       </div>
 
       {migratedCount > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-positive-border bg-positive-soft px-4 py-2.5 text-xs text-positive">
+        <div className="flex items-center gap-2 rounded-xl bg-positive-soft px-4 py-2.5 text-xs font-medium text-positive">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
             {migratedCount === 1
@@ -162,7 +163,7 @@ export function WatchlistView() {
       {(listError || inputError) && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-negative-border bg-negative-soft px-4 py-2.5 text-xs text-negative"
+          className="flex items-center justify-between gap-3 rounded-xl bg-negative-soft px-4 py-2.5 text-xs font-medium text-negative"
         >
           <span>{inputError || listError}</span>
           {listError && (
@@ -175,7 +176,7 @@ export function WatchlistView() {
 
       <form
         onSubmit={(e) => void handleAdd(e)}
-        className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center"
+        className="editorial-surface flex flex-col gap-2.5 rounded-2xl p-4 sm:flex-row sm:items-center"
         noValidate
       >
         <input
@@ -190,12 +191,12 @@ export function WatchlistView() {
             if (inputError) setInputError(null);
           }}
           placeholder={t.watchlist.addPlaceholder}
-          className="flex-1 rounded-lg border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+          className="flex-1 rounded-xl bg-elevated/70 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/40"
         />
         <button
           id="watchlist-add-submit"
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
         >
           <Plus className="h-4 w-4" />
           {t.watchlist.addButton}
@@ -205,11 +206,11 @@ export function WatchlistView() {
       {listLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-32 animate-pulse rounded-xl border border-line bg-surface" />
+            <div key={n} className="editorial-surface h-32 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : tickers.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface p-8 text-center sm:p-10">
+        <div className="editorial-surface rounded-2xl p-8 text-center sm:p-10">
           <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300">
             <Star className="h-5 w-5" />
           </div>
@@ -223,7 +224,7 @@ export function WatchlistView() {
                 key={symbol}
                 type="button"
                 onClick={() => void addTicker(symbol)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-1.5 font-mono text-xs font-semibold text-ink transition hover:border-brand hover:text-brand"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 font-mono text-xs font-semibold text-ink transition hover:bg-brand-soft hover:text-brand"
               >
                 <Plus className="h-3 w-3" />
                 {symbol}
@@ -238,9 +239,10 @@ export function WatchlistView() {
             const isPos = (detail?.change_percent ?? 0) >= 0;
 
             return (
-              <article
+              <SpotlightCard
+                as="article"
                 key={symbol}
-                className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5 transition hover:border-line-strong"
+                className="flex flex-col justify-between rounded-2xl p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -311,7 +313,7 @@ export function WatchlistView() {
                     </Link>
                   </div>
                 )}
-              </article>
+              </SpotlightCard>
             );
           })}
         </div>

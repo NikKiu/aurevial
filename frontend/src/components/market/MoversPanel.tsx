@@ -8,6 +8,7 @@ import { formatPercent, formatPrice } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { MoverItem } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 
 function MoverList({
@@ -22,12 +23,12 @@ function MoverList({
   const { locale, t } = useTranslation();
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-5">
-      <div className="mb-3 flex items-center gap-2 border-b border-line pb-3">
+    <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+      <div className="mb-3 flex items-center gap-2 border-b border-line/60 pb-3">
         {positive ? (
-          <ArrowUpRight className="h-4 w-4 text-positive" />
+          <ArrowUpRight className="h-4 w-4 text-positive" aria-hidden="true" />
         ) : (
-          <ArrowDownRight className="h-4 w-4 text-negative" />
+          <ArrowDownRight className="h-4 w-4 text-negative" aria-hidden="true" />
         )}
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
       </div>
@@ -35,14 +36,14 @@ function MoverList({
       {items.length === 0 ? (
         <p className="py-4 text-xs text-ink-muted">{t.market.noMoversData}</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line/60">
           {items.map((item) => {
             const isGain = item.change_percent >= 0;
             return (
               <li key={item.ticker} className="flex items-center gap-2 py-1.5">
                 <Link
                   href={`/stock/${encodeURIComponent(item.ticker)}`}
-                  className="-mx-1.5 flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-elevated"
+                  className="-mx-2 flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-xl px-2 py-2 transition hover:bg-elevated/80"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -63,10 +64,8 @@ function MoverList({
                       </span>
                     </p>
                     <p
-                      className={`text-xs font-medium ${
-                        isGain
-                          ? "text-positive"
-                          : "text-negative"
+                      className={`text-xs font-semibold ${
+                        isGain ? "text-positive" : "text-negative"
                       }`}
                     >
                       {formatPercent(item.change_percent, true, 2, locale)}
@@ -79,7 +78,7 @@ function MoverList({
           })}
         </ul>
       )}
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -93,7 +92,10 @@ export function MoversPanel({
   const { t } = useTranslation();
 
   return (
-    <section aria-label={t.market.moversAria} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
+    <section
+      aria-label={t.market.moversAria}
+      className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1"
+    >
       <MoverList title={t.market.topGainers} items={gainers} positive />
       <MoverList title={t.market.topLosers} items={losers} positive={false} />
     </section>

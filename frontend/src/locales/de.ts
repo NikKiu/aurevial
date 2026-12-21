@@ -209,6 +209,7 @@ export const de: TranslationDictionary = {
     articlesCount: "{count} Artikel",
     allNewsLink: "Alle News →",
     emptyNews: "Aktuell liegen keine Nachrichten vor.",
+    tickerAria: "Live-Markt-Ticker",
     report: {
       mood: {
         bullish: "Freundlich",
@@ -311,6 +312,8 @@ export const de: TranslationDictionary = {
     guestBanner:
       "Melde dich an, um Themen zu abonnieren und deinen Feed dauerhaft zu speichern. Im Tab „Entdecken / Alle“ kannst du weiterhin frei nach Sprache und Thema filtern.",
     guestSignIn: "Anmelden",
+    guestPillCta: "Für dich freischalten",
+    topStoryBadge: "Top-Meldung",
     yourSubscriptions: "Deine Abos:",
     languageFilterLabel: "Sprache:",
     topicFilterLabel: "Thema:",
@@ -453,6 +456,13 @@ export const de: TranslationDictionary = {
     mobilePrice: "Kurs",
     mobileUpside: "Upside",
     mobile30d: "30T",
+    quickPreview: {
+      openAria: "Schnellvorschau für {ticker} öffnen",
+      closeAria: "Schnellvorschau schließen",
+      rationaleHeading: "Signal-Begründung",
+      dayChange: "Tagesänderung",
+      openFullAnalysis: "Vollständige Analyse öffnen",
+    },
   },
   stock: {
     searchPageTitle: "Ticker-Suche & Detailanalyse",
@@ -500,6 +510,12 @@ export const de: TranslationDictionary = {
       "Einzelne Datenquellen fehlten für diesen Ticker. Die Gewichte wurden automatisch proportional auf die verfügbaren Komponenten umverteilt.",
     effectiveWeight: "eff. {eff} % (Basis {base} %)",
     notAvailableWeight: "n. v. (Basis {base} %)",
+    tabs: {
+      aria: "Aktienanalyse-Bereiche",
+      overview: "Übersicht",
+      analysts: "Analysten",
+      news: "News",
+    },
     scoreAria: "Score {score} von 100",
   },
   watchlist: {

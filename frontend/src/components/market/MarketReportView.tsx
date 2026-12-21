@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchMarketReport } from "@/lib/api";
-import { formatTimestamp } from "@/lib/format";
+import { formatIndexPoints, formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { localizeMarketWarnings } from "@/lib/localizedContent";
 import type { MarketReportResponse } from "@/lib/types";
 import { MarketReportSkeleton } from "@/components/ui/Skeletons";
@@ -79,6 +79,27 @@ export function MarketReportView() {
     ? localizeMarketWarnings(data.warnings, data.warning_keys, t)
     : [];
 
+  const tickerEntries = useMemo(() => {
+    if (!data) return [];
+    const indexItems = data.indices
+      .filter((idx) => idx.price !== null)
+      .map((idx) => ({
+        key: `idx-${idx.symbol}`,
+        label: idx.name,
+        priceText: formatIndexPoints(idx.price, locale),
+        pct: idx.change_percent ?? 0,
+      }));
+    const moverItems = [...data.top_gainers.slice(0, 3), ...data.top_losers.slice(0, 3)].map(
+      (m) => ({
+        key: `mv-${m.ticker}`,
+        label: m.ticker,
+        priceText: formatPrice(m.price, m.currency, locale),
+        pct: m.change_percent,
+      })
+    );
+    return [...indexItems, ...moverItems];
+  }, [data, locale]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -100,7 +121,7 @@ export function MarketReportView() {
             type="button"
             disabled={loading || refreshing}
             onClick={() => void loadReport(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
+            className="editorial-surface inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             {t.common.refresh}
@@ -119,8 +140,46 @@ export function MarketReportView() {
         />
       ) : data ? (
         <>
+          {tickerEntries.length > 0 && (
+            <div
+              aria-label={t.market.tickerAria}
+              className="market-ticker-wrap editorial-surface rounded-xl py-2.5"
+            >
+              <div className="market-ticker-track">
+                {[0, 1].map((copy) => (
+                  <div
+                    key={copy}
+                    aria-hidden={copy === 1 ? "true" : undefined}
+                    className="flex shrink-0 items-center gap-6 px-4"
+                  >
+                    {tickerEntries.map((entry) => {
+                      const pos = entry.pct >= 0;
+                      return (
+                        <div
+                          key={`${copy}-${entry.key}`}
+                          className="flex items-center gap-2 text-xs whitespace-nowrap tabular-nums"
+                        >
+                          <span className="font-mono font-semibold text-ink">{entry.label}</span>
+                          <span className="font-mono text-ink-secondary">{entry.priceText}</span>
+                          <span
+                            className={`font-mono font-semibold ${
+                              pos ? "text-positive" : "text-negative"
+                            }`}
+                          >
+                            {formatPercent(entry.pct, true, 2, locale)}
+                          </span>
+                          <span className="ml-2 h-3 w-px bg-line" aria-hidden="true" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {localizedWarnings.length > 0 && (
-            <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+            <div className="rounded-xl bg-amber-500/12 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
               {localizedWarnings.join(" ")}
             </div>
           )}

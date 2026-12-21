@@ -10,9 +10,9 @@ import type { NewsItem, SentimentLabel } from "@/lib/types";
 import { interpolate } from "@/locales";
 
 const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
-  positive: "border-positive-border bg-positive-soft text-positive",
-  neutral: "border-line bg-elevated text-ink-secondary",
-  negative: "border-negative-border bg-negative-soft text-negative",
+  positive: "bg-positive-soft text-positive",
+  neutral: "bg-elevated text-ink-secondary",
+  negative: "bg-negative-soft text-negative",
 };
 
 export function NewsFeed({
@@ -29,8 +29,8 @@ export function NewsFeed({
   const { locale, t } = useTranslation();
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+    <section className="editorial-surface rounded-2xl p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
         <h2 className="text-base font-semibold tracking-tight text-ink">
           {title ?? t.market.defaultNewsTitle}
         </h2>
@@ -41,7 +41,7 @@ export function NewsFeed({
           {showHubLink && (
             <Link
               href="/news"
-              className="text-xs font-medium text-brand transition hover:text-brand-hover"
+              className="text-xs font-semibold text-brand transition hover:text-brand-hover"
             >
               {t.market.allNewsLink}
             </Link>
@@ -52,7 +52,7 @@ export function NewsFeed({
       {items.length === 0 ? (
         <p className="py-6 text-sm text-ink-muted">{emptyMessage ?? t.market.emptyNews}</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line/60">
           {items.map((item, idx) => {
             const sentimentClass = SENTIMENT_STYLE[item.sentiment_label] || SENTIMENT_STYLE.neutral;
             const sentimentLabel = t.sentiment[item.sentiment_label] || t.sentiment.neutral;
@@ -83,7 +83,7 @@ export function NewsFeed({
                       {item.related_ticker && (
                         <Link
                           href={`/stock/${encodeURIComponent(item.related_ticker)}`}
-                          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-brand transition hover:bg-brand-soft"
+                          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand transition hover:bg-brand-soft"
                         >
                           {item.related_ticker}
                         </Link>
@@ -93,7 +93,7 @@ export function NewsFeed({
 
                   <div className="flex shrink-0 items-center gap-2 self-start">
                     <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${sentimentClass}`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
                     >
                       {sentimentLabel}
                     </span>

@@ -105,7 +105,7 @@ export function StockPriceChart({
   const hasSma = history.some((pt) => pt.sma_30 !== null);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+    <section className="editorial-surface rounded-2xl p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-ink">{t.stock.chartTitle}</h2>
@@ -128,7 +128,7 @@ export function StockPriceChart({
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-line bg-canvas p-1"
+          className="inline-flex rounded-xl bg-elevated/85 p-1"
           role="group"
           aria-label={t.stock.chartRangeAria}
         >
@@ -141,8 +141,8 @@ export function StockPriceChart({
                 type="button"
                 disabled={loadingRange}
                 onClick={() => onRangeChange(opt.value)}
-                className={`rounded-md px-3 py-1 font-mono text-xs font-medium transition ${
-                  active ? "bg-brand-soft text-brand" : "text-ink-muted hover:text-ink"
+                className={`rounded-lg px-3 py-1 font-mono text-xs font-semibold transition ${
+                  active ? "bg-surface text-brand shadow-xs" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {opt.label}

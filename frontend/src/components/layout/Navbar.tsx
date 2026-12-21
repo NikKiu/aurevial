@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogIn, LogOut, Menu, User, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -18,6 +18,16 @@ export function Navbar() {
   const { tickers } = useWatchlist();
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 8;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const navItems = [
     { href: "/market", label: t.nav.market },
@@ -39,7 +49,13 @@ export function Navbar() {
     t.nav.account;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
+        scrolled
+          ? "border-line bg-canvas/82 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md dark:shadow-[0_1px_16px_-4px_rgba(0,0,0,0.5)]"
+          : "border-line/50 bg-canvas/75 backdrop-blur-sm"
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3 lg:gap-4 xl:gap-6">
           <Link
@@ -125,7 +141,7 @@ export function Navbar() {
           <ThemeToggle />
 
           {user ? (
-            <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
+            <div className="inline-flex items-center gap-1 rounded-lg bg-elevated/85 p-0.5">
               <Link
                 href="/login"
                 className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-ink transition hover:bg-elevated"

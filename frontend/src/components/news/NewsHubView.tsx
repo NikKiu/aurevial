@@ -16,6 +16,7 @@ import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { useNewsPreferences } from "@/components/news/NewsPreferencesProvider";
 import { NewsPreferencesDrawer } from "@/components/news/NewsPreferencesDrawer";
 import { NewsHubSkeleton } from "@/components/ui/Skeletons";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { StateFeedback } from "@/components/ui/StateFeedback";
 import { FULL_NEWS_HUB_QUERY, fetchNewsHub, getCachedNewsHub } from "@/lib/api";
 import { formatRelativeTime, formatTimestamp } from "@/lib/format";
@@ -37,26 +38,89 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
-  positive: "border-positive-border bg-positive-soft text-positive",
-  neutral: "border-line-strong/80 bg-elevated text-ink-secondary",
-  negative: "border-negative-border bg-negative-soft text-negative",
+  positive: "bg-positive-soft text-positive",
+  neutral: "bg-elevated text-ink-secondary",
+  negative: "bg-negative-soft text-negative",
+};
+
+const SENTIMENT_BAR: Record<SentimentLabel, string> = {
+  positive: "bg-positive",
+  neutral: "bg-line-strong",
+  negative: "bg-negative",
+};
+
+const HERO_FALLBACK_GRADIENT: Record<SentimentLabel, string> = {
+  positive:
+    "bg-[radial-gradient(ellipse_at_top_left,rgba(15,118,110,0.22),transparent_62%),radial-gradient(ellipse_at_bottom_right,rgba(4,120,87,0.16),transparent_65%),linear-gradient(135deg,#EFF6F5_0%,#E2ECEB_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(45,212,191,0.2),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(52,211,153,0.12),transparent_65%),linear-gradient(135deg,#122022_0%,#0E151B_100%)]",
+  neutral:
+    "bg-[radial-gradient(ellipse_at_top_left,rgba(15,118,110,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(71,85,105,0.14),transparent_68%),linear-gradient(135deg,#F1F5F9_0%,#E2E8F0_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(99,102,241,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(51,65,85,0.22),transparent_65%),linear-gradient(135deg,#161D29_0%,#0F141B_100%)]",
+  negative:
+    "bg-[radial-gradient(ellipse_at_top_left,rgba(185,28,28,0.16),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(217,119,6,0.12),transparent_65%),linear-gradient(135deg,#FBF2F2_0%,#F3E8E8_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(251,113,133,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(245,158,11,0.12),transparent_65%),linear-gradient(135deg,#211519_0%,#12141A_100%)]",
 };
 
 const LANGUAGE_BADGE_STYLE: Record<NewsLanguage, string> = {
-  de: "border-brand/30 bg-brand-soft text-brand",
-  en: "border-sky-600/30 bg-sky-500/10 text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200",
-  ru: "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200",
+  de: "bg-brand-soft text-brand",
+  en: "bg-sky-500/12 text-sky-900 dark:bg-sky-500/18 dark:text-sky-200",
+  ru: "bg-amber-500/14 text-amber-900 dark:bg-amber-500/18 dark:text-amber-200",
 };
 
-function ArticleThumbnail({
-  src,
-  alt,
-  featured = false,
+function FeaturedHeroVisual({
+  article,
+  topStoryLabel,
+  topicLabel,
 }: {
-  src: string | null | undefined;
-  alt: string;
-  featured?: boolean;
+  article: NewsArticleItem;
+  topStoryLabel: string;
+  topicLabel: string | null;
 }) {
+  const [failed, setFailed] = useState(false);
+  const safeSrc = getSafeImageUrl(article.image_url);
+  const gradientClass =
+    HERO_FALLBACK_GRADIENT[article.sentiment_label] || HERO_FALLBACK_GRADIENT.neutral;
+
+  if (safeSrc && !failed) {
+    return (
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-elevated lg:aspect-auto lg:h-full lg:min-h-[260px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={safeSrc}
+          alt={article.title}
+          loading="eager"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden rounded-xl p-6 lg:aspect-auto lg:h-full lg:min-h-[260px] ${gradientClass}`}
+      aria-hidden="true"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="rounded-full bg-surface/85 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+          {topStoryLabel}
+        </span>
+        {topicLabel && (
+          <span className="rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
+            {topicLabel}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-1">
+        <p className="font-mono text-2xl font-bold tracking-tight text-ink/80 sm:text-3xl">
+          {(article.related_tickers[0] || article.source || "MP").slice(0, 12).toUpperCase()}
+        </p>
+        <p className="truncate text-xs font-medium text-ink-secondary">{article.source}</p>
+      </div>
+    </div>
+  );
+}
+
+function ArticleThumbnail({ src, alt }: { src: string | null | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
   const safeSrc = getSafeImageUrl(src);
 
@@ -65,18 +129,12 @@ function ArticleThumbnail({
   }
 
   return (
-    <div
-      className={`overflow-hidden bg-elevated ${
-        featured
-          ? "aspect-[16/9] w-full rounded-xl lg:aspect-auto lg:h-full"
-          : "aspect-[16/10] w-full rounded-t-xl"
-      }`}
-    >
+    <div className="aspect-[16/10] w-full overflow-hidden bg-elevated">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={safeSrc}
         alt={alt}
-        loading={featured ? "eager" : "lazy"}
+        loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -94,32 +152,38 @@ function ArticleCard({
 }) {
   const { locale, t } = useTranslation();
   const sentimentClass = SENTIMENT_STYLE[article.sentiment_label] || SENTIMENT_STYLE.neutral;
+  const sentimentBar = SENTIMENT_BAR[article.sentiment_label] || SENTIMENT_BAR.neutral;
   const sentimentLabel = t.sentiment[article.sentiment_label] || t.sentiment.neutral;
   const relTime = formatRelativeTime(article.published_at, locale);
-  const hasImage = Boolean(getSafeImageUrl(article.image_url));
   const lang: NewsLanguage = article.language ?? "en";
   const langClass = LANGUAGE_BADGE_STYLE[lang] ?? LANGUAGE_BADGE_STYLE.en;
   const topics = article.topics ?? [];
+  const primaryTopicLabel = topics[0] ? t.news.topics[topics[0]]?.label ?? topics[0] : null;
 
   if (featured) {
     return (
-      <article className="group overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-brand/50 hover:shadow-sm lg:col-span-2">
-        <div className={`grid h-full grid-cols-1 ${hasImage ? "lg:grid-cols-12" : ""}`}>
-          {hasImage && (
-            <div className="p-4 pb-0 lg:col-span-5 lg:p-4 lg:pr-0">
-              <ArticleThumbnail src={article.image_url} alt={article.title} featured />
-            </div>
-          )}
+      <SpotlightCard
+        as="article"
+        className="group overflow-hidden rounded-2xl lg:col-span-3"
+      >
+        <div className={`h-0.5 w-full ${sentimentBar}`} aria-hidden="true" />
+        <div className="grid h-full grid-cols-1 gap-2 p-4 sm:p-5 lg:grid-cols-12 lg:gap-6">
+          <div className="lg:col-span-5">
+            <FeaturedHeroVisual
+              article={article}
+              topStoryLabel={t.news.topStoryBadge}
+              topicLabel={primaryTopicLabel}
+            />
+          </div>
 
-          <div
-            className={`flex flex-col justify-between p-5 sm:p-6 ${
-              hasImage ? "lg:col-span-7" : ""
-            }`}
-          >
-            <div className="space-y-3">
+          <div className="flex flex-col justify-between p-1 sm:p-2 lg:col-span-7">
+            <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">
+                  {t.news.topStoryBadge}
+                </span>
                 <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold uppercase ${langClass}`}
+                  className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-bold uppercase ${langClass}`}
                   aria-label={interpolate(t.news.languageBadgeAria, { lang: lang.toUpperCase() })}
                 >
                   {lang.toUpperCase()}
@@ -134,7 +198,7 @@ function ArticleCard({
               >
                 <h2
                   lang={lang}
-                  className="text-xl font-semibold leading-snug tracking-tight text-ink transition group-hover:text-brand sm:text-2xl"
+                  className="text-xl font-semibold leading-snug tracking-tight text-ink transition group-hover:text-brand sm:text-2xl lg:text-[1.7rem]"
                 >
                   {article.title}
                 </h2>
@@ -142,7 +206,7 @@ function ArticleCard({
 
               <p
                 lang={lang}
-                className="line-clamp-3 text-sm leading-relaxed text-ink-secondary"
+                className="line-clamp-3 max-w-[65ch] text-sm leading-relaxed text-ink-secondary sm:text-[15px]"
               >
                 {article.summary}
               </p>
@@ -152,7 +216,7 @@ function ArticleCard({
                   {topics.slice(0, 3).map((topic) => (
                     <span
                       key={topic}
-                      className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand"
+                      className="rounded-md bg-elevated px-2.5 py-0.5 text-xs font-medium text-ink-secondary"
                     >
                       {t.news.topics[topic]?.label ?? topic}
                     </span>
@@ -161,22 +225,22 @@ function ArticleCard({
               )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
               <div className="flex flex-wrap items-center gap-1.5">
                 {article.related_tickers.slice(0, 4).map((ticker) => (
                   <Link
                     key={ticker}
                     href={`/stock/${encodeURIComponent(ticker)}`}
-                    className={`rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-xs font-medium text-ink transition hover:border-brand hover:text-brand ${FOCUS_RING}`}
+                    className={`rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-ink transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
                   >
                     {ticker}
                   </Link>
                 ))}
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${sentimentClass}`}
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${sentimentClass}`}
                 >
                   {sentimentLabel}
                 </span>
@@ -191,25 +255,28 @@ function ArticleCard({
             </div>
           </div>
         </div>
-      </article>
+      </SpotlightCard>
     );
   }
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-brand/50 hover:shadow-sm">
+    <SpotlightCard as="article" className="group flex flex-col justify-between overflow-hidden rounded-2xl">
       <div>
+        <div className={`h-[3px] w-full ${sentimentBar}`} aria-hidden="true" />
         <ArticleThumbnail src={article.image_url} alt={article.title} />
 
         <div className="space-y-2.5 p-5">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span
-              className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs font-bold uppercase ${langClass}`}
-              aria-label={interpolate(t.news.languageBadgeAria, { lang: lang.toUpperCase() })}
-            >
-              {lang.toUpperCase()}
-            </span>
-            <span className="truncate font-medium text-ink-secondary">{article.source}</span>
-            {relTime && <span className="text-ink-muted">· {relTime}</span>}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase ${langClass}`}
+                aria-label={interpolate(t.news.languageBadgeAria, { lang: lang.toUpperCase() })}
+              >
+                {lang.toUpperCase()}
+              </span>
+              <span className="truncate font-medium text-ink-secondary">{article.source}</span>
+              {relTime && <span className="shrink-0 text-ink-muted">· {relTime}</span>}
+            </div>
           </div>
 
           <Link
@@ -218,7 +285,7 @@ function ArticleCard({
           >
             <h3
               lang={lang}
-              className="line-clamp-3 text-base font-semibold leading-snug tracking-tight text-ink transition group-hover:text-brand"
+              className="line-clamp-2 text-base font-semibold leading-snug tracking-tight text-ink transition group-hover:text-brand"
             >
               {article.title}
             </h3>
@@ -236,7 +303,7 @@ function ArticleCard({
               {topics.slice(0, 2).map((topic) => (
                 <span
                   key={topic}
-                  className="rounded bg-elevated px-2 py-0.5 text-xs font-medium text-ink-secondary"
+                  className="rounded bg-elevated px-2 py-0.5 text-[11px] font-medium text-ink-secondary"
                 >
                   {t.news.topics[topic]?.label ?? topic}
                 </span>
@@ -246,22 +313,22 @@ function ArticleCard({
         </div>
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3.5">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line/60 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-1">
           {article.related_tickers.slice(0, 3).map((ticker) => (
             <Link
               key={ticker}
               href={`/stock/${encodeURIComponent(ticker)}`}
-              className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-xs font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+              className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
             >
               {ticker}
             </Link>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <span
-            className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${sentimentClass}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
           >
             {sentimentLabel}
           </span>
@@ -274,7 +341,7 @@ function ArticleCard({
           </Link>
         </div>
       </div>
-    </article>
+    </SpotlightCard>
   );
 }
 
@@ -408,9 +475,10 @@ export function NewsHubView() {
 
   const langCounts = data?.counts_by_language;
   const topicCounts = data?.counts_by_topic;
+  const transitionKey = `${activeTab}-${discoverLanguage}-${selectedTopics.join(",")}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
@@ -421,7 +489,7 @@ export function NewsHubView() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {data && (
-            <span className="font-mono text-xs text-ink-secondary tabular-nums">
+            <span className="font-mono text-xs text-ink-muted tabular-nums">
               {t.common.asOf}: {formatTimestamp(data.updated_at, locale)}
             </span>
           )}
@@ -433,7 +501,7 @@ export function NewsHubView() {
                 clearFeedback();
                 setDrawerOpen(true);
               }}
-              className={`inline-flex items-center gap-2 rounded-lg border border-brand/40 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/15 ${FOCUS_RING}`}
+              className={`inline-flex items-center gap-2 rounded-lg bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/15 ${FOCUS_RING}`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               {t.news.customizeFeed}
@@ -444,7 +512,7 @@ export function NewsHubView() {
             type="button"
             disabled={refreshing}
             onClick={() => void handleRefresh()}
-            className={`inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50 ${FOCUS_RING}`}
+            className={`editorial-surface inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50 ${FOCUS_RING}`}
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -455,66 +523,78 @@ export function NewsHubView() {
         </div>
       </div>
 
-      {/* Primary Tabs: For You / Discover */}
+      {/* Primary Tabs + inline guest pill */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3"
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3"
         role="tablist"
         aria-label={t.news.tabListAria}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            id="news-tab-for-you"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "for_you"}
-            disabled={!user}
-            onClick={() => setTabChoice("for_you")}
-            className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${FOCUS_RING} ${
-              activeTab === "for_you"
-                ? "border-brand/50 bg-brand-soft text-brand"
-                : !user
-                ? "cursor-not-allowed border-line bg-surface/60 text-ink-muted"
-                : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-            }`}
-          >
-            {user ? (
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{t.news.tabForYou}</span>
-          </button>
+          <div className="inline-flex items-center gap-1 rounded-xl bg-elevated/85 p-1">
+            <button
+              id="news-tab-for-you"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "for_you"}
+              disabled={!user}
+              onClick={() => setTabChoice("for_you")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS_RING} ${
+                activeTab === "for_you"
+                  ? "bg-surface text-brand shadow-xs"
+                  : !user
+                  ? "cursor-not-allowed text-ink-muted"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {user ? (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{t.news.tabForYou}</span>
+            </button>
 
-          <button
-            id="news-tab-all"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "all"}
-            onClick={() => setTabChoice("all")}
-            className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${FOCUS_RING} ${
-              activeTab === "all"
-                ? "border-brand/50 bg-brand-soft text-brand"
-                : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-            }`}
-          >
-            <Globe className="h-4 w-4" aria-hidden="true" />
-            <span>{t.news.tabDiscover}</span>
-            {data && (
-              <span
-                className={`rounded px-1.5 py-0.5 font-mono text-xs tabular-nums ${
-                  activeTab === "all"
-                    ? "bg-brand/15 text-brand"
-                    : "bg-elevated text-ink-secondary"
-                }`}
-              >
-                {data.total_count}
-              </span>
-            )}
-          </button>
+            <button
+              id="news-tab-all"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "all"}
+              onClick={() => setTabChoice("all")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS_RING} ${
+                activeTab === "all"
+                  ? "bg-surface text-brand shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.news.tabDiscover}</span>
+              {data && (
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                    activeTab === "all"
+                      ? "bg-brand-soft text-brand"
+                      : "bg-canvas/70 text-ink-muted"
+                  }`}
+                >
+                  {data.total_count}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {!authLoading && !user && (
+            <Link
+              href="/login"
+              className={`inline-flex items-center gap-1.5 rounded-full bg-elevated/90 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+            >
+              <span>{t.news.guestPillCta}</span>
+              <span className="font-semibold text-brand">{t.news.guestSignIn} →</span>
+            </Link>
+          )}
         </div>
 
         {data?.active_sources && data.active_sources.length > 0 && (
-          <p className="text-xs text-ink-secondary">
+          <p className="text-xs text-ink-muted">
             {interpolate(t.news.sourcesStatus, {
               sources: data.active_sources.length,
               count: data.total_count,
@@ -527,7 +607,7 @@ export function NewsHubView() {
       {prefsSaveMessage && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-positive-border bg-positive-soft px-4 py-2.5 text-xs font-medium text-positive"
+          className="flex items-center justify-between gap-3 rounded-xl bg-positive-soft px-4 py-2.5 text-xs font-medium text-positive"
         >
           <span>{prefsSaveMessage}</span>
           <button
@@ -543,7 +623,7 @@ export function NewsHubView() {
       {prefsError && !drawerOpen && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-negative-border bg-negative-soft px-4 py-2.5 text-xs font-medium text-negative"
+          className="flex items-center justify-between gap-3 rounded-xl bg-negative-soft px-4 py-2.5 text-xs font-medium text-negative"
         >
           <span>{prefsError}</span>
           <button
@@ -556,39 +636,24 @@ export function NewsHubView() {
         </div>
       )}
 
-      {/* Logged-out banner */}
-      {!authLoading && !user && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-line-strong/80 bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-ink-secondary">{t.news.guestBanner}</p>
-          <Link
-            href="/login"
-            className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
-          >
-            {t.news.guestSignIn}
-          </Link>
-        </div>
-      )}
-
-      {/* Tab-specific controls */}
+      {/* Single-line horizontally scrollable filter segment bar */}
       {activeTab === "for_you" && user ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-ink">{t.news.yourSubscriptions}</span>
+        <div className="no-scrollbar flex items-center justify-between gap-3 overflow-x-auto py-0.5">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs">
+            <span className="mr-1 font-semibold text-ink">{t.news.yourSubscriptions}</span>
             {subscribedLanguages.map((code) => (
               <span
                 key={code}
-                className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-xs font-bold uppercase ${LANGUAGE_BADGE_STYLE[code]}`}
+                className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-bold uppercase ${LANGUAGE_BADGE_STYLE[code]}`}
               >
                 {code.toUpperCase()}
               </span>
             ))}
-            <span className="text-line-strong" aria-hidden="true">
-              |
-            </span>
+            <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
             {subscribedTopics.map((topic) => (
               <span
                 key={topic}
-                className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand"
+                className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-brand"
               >
                 {t.news.topics[topic]?.label ?? topic}
               </span>
@@ -601,26 +666,30 @@ export function NewsHubView() {
               clearFeedback();
               setDrawerOpen(true);
             }}
-            className={`rounded text-xs font-semibold text-brand hover:underline ${FOCUS_RING}`}
+            className={`shrink-0 rounded text-xs font-semibold text-brand hover:underline ${FOCUS_RING}`}
           >
             {t.common.edit}
           </button>
         </div>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
-          {/* Language filter chips */}
-          <div className="flex flex-wrap items-center gap-2" aria-label={t.news.languageFilterLabel}>
-            <span className="mr-1 text-xs font-semibold text-ink">
-              {t.news.languageFilterLabel}
-            </span>
+        <div
+          className="no-scrollbar flex items-center gap-2.5 overflow-x-auto py-0.5"
+          aria-label={t.news.topicFilterLabel}
+        >
+          {/* Compact language segment control */}
+          <div
+            className="inline-flex shrink-0 items-center rounded-xl bg-elevated/85 p-1"
+            role="group"
+            aria-label={t.news.languageFilterLabel}
+          >
             <button
               type="button"
               onClick={() => setLanguageOverride({ revision: localeRevision, value: "all" })}
               aria-pressed={discoverLanguage === "all"}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${FOCUS_RING} ${
                 discoverLanguage === "all"
-                  ? "border-brand/50 bg-brand-soft text-brand"
-                  : "border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink"
+                  ? "bg-surface text-brand shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
               {t.common.all}
@@ -634,64 +703,70 @@ export function NewsHubView() {
                   id={`filter-lang-${lang.code}`}
                   type="button"
                   aria-pressed={active}
+                  title={
+                    count !== undefined
+                      ? `${t.news.languageNames[lang.code]} (${count})`
+                      : t.news.languageNames[lang.code]
+                  }
                   onClick={() =>
                     setLanguageOverride({ revision: localeRevision, value: lang.code })
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-xs font-bold whitespace-nowrap transition ${FOCUS_RING} ${
                     active
-                      ? "border-brand/50 bg-brand-soft text-brand"
-                      : "border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink"
+                      ? "bg-surface text-brand shadow-xs"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
-                  <span className="font-mono font-bold">{lang.badge}</span>
-                  <span>{t.news.languageNames[lang.code]}</span>
-                  {count !== undefined && (
-                    <span className="font-mono text-xs text-ink-muted tabular-nums">({count})</span>
-                  )}
+                  <span>{lang.badge}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Topic filter chips */}
-          <div className="flex flex-wrap items-center gap-2" aria-label={t.news.topicFilterLabel}>
-            <span className="mr-1 text-xs font-semibold text-ink">{t.news.topicFilterLabel}</span>
-            <button
-              type="button"
-              onClick={() => setSelectedTopics([])}
-              aria-pressed={selectedTopics.length === 0}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
-                selectedTopics.length === 0
-                  ? "border-brand/50 bg-brand-soft text-brand"
-                  : "border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              {t.news.allTopics}
-            </button>
-            {NEWS_TOPICS.map((topic) => {
-              const active = selectedTopics.includes(topic.slug);
-              const count = topicCounts?.[topic.slug];
-              return (
-                <button
-                  key={topic.slug}
-                  id={`filter-topic-${topic.slug}`}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleDiscoverTopic(topic.slug)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${FOCUS_RING} ${
-                    active
-                      ? "border-brand/50 bg-brand-soft text-brand"
-                      : "border-line bg-canvas text-ink-secondary hover:border-line-strong hover:text-ink"
-                  }`}
-                >
-                  <span>{t.news.topics[topic.slug].label}</span>
-                  {count !== undefined && (
-                    <span className="font-mono text-xs text-ink-muted tabular-nums">{count}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <span className="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+
+          {/* Topic pills in single horizontal line */}
+          <button
+            type="button"
+            onClick={() => setSelectedTopics([])}
+            aria-pressed={selectedTopics.length === 0}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+              selectedTopics.length === 0
+                ? "bg-brand text-brand-ink shadow-xs"
+                : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+            }`}
+          >
+            {t.news.allTopics}
+          </button>
+          {NEWS_TOPICS.map((topic) => {
+            const active = selectedTopics.includes(topic.slug);
+            const count = topicCounts?.[topic.slug];
+            return (
+              <button
+                key={topic.slug}
+                id={`filter-topic-${topic.slug}`}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleDiscoverTopic(topic.slug)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+                  active
+                    ? "bg-brand text-brand-ink shadow-xs"
+                    : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+                }`}
+              >
+                <span>{t.news.topics[topic.slug].label}</span>
+                {count !== undefined && (
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      active ? "text-brand-ink/80" : "text-ink-muted"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -702,7 +777,7 @@ export function NewsHubView() {
         <StateFeedback error={error} onRetry={() => void handleRefresh()} />
       ) : data ? (
         filteredItems.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface p-10 text-center">
+          <div className="editorial-surface rounded-2xl p-10 text-center">
             <p className="text-sm text-ink-secondary">{t.news.emptyFiltered}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               {activeTab === "for_you" && user ? (
@@ -723,7 +798,7 @@ export function NewsHubView() {
                     setLanguageOverride({ revision: localeRevision, value: "all" });
                     setSelectedTopics([]);
                   }}
-                  className={`rounded-xl border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand ${FOCUS_RING}`}
+                  className={`rounded-xl bg-elevated px-4 py-2 text-xs font-semibold text-ink transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
                 >
                   {t.news.resetFilters}
                 </button>
@@ -731,14 +806,17 @@ export function NewsHubView() {
               <button
                 type="button"
                 onClick={() => setTabChoice("all")}
-                className={`rounded-xl border border-line bg-surface px-4 py-2 text-xs font-medium text-ink-secondary transition hover:text-ink ${FOCUS_RING}`}
+                className={`rounded-xl px-4 py-2 text-xs font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink ${FOCUS_RING}`}
               >
                 {t.news.viewAllNews}
               </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            key={transitionKey}
+            className="editorial-fade-in grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+          >
             {filteredItems.map((article, idx) => (
               <ArticleCard key={article.id} article={article} featured={idx === 0} />
             ))}

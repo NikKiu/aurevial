@@ -209,6 +209,7 @@ export const ru: TranslationDictionary = {
     articlesCount: "{count} мат.",
     allNewsLink: "Все новости →",
     emptyNews: "Сейчас нет доступных новостей.",
+    tickerAria: "Биржевая лента",
     report: {
       mood: {
         bullish: "Позитивное",
@@ -311,6 +312,8 @@ export const ru: TranslationDictionary = {
     guestBanner:
       "Войдите, чтобы подписываться на темы и сохранять ленту навсегда. Во вкладке «Обзор / Все» фильтры по языкам и темам доступны без входа.",
     guestSignIn: "Войти",
+    guestPillCta: "Открыть «Для вас»",
+    topStoryBadge: "Главное",
     yourSubscriptions: "Ваши подписки:",
     languageFilterLabel: "Язык:",
     topicFilterLabel: "Тема:",
@@ -452,6 +455,13 @@ export const ru: TranslationDictionary = {
     mobilePrice: "Цена",
     mobileUpside: "Потенциал",
     mobile30d: "30д",
+    quickPreview: {
+      openAria: "Открыть быстрый просмотр {ticker}",
+      closeAria: "Закрыть предпросмотр",
+      rationaleHeading: "Обоснование сигнала",
+      dayChange: "За день",
+      openFullAnalysis: "Открыть полный анализ",
+    },
   },
   stock: {
     searchPageTitle: "Поиск тикера и анализ",
@@ -499,6 +509,12 @@ export const ru: TranslationDictionary = {
       "Часть источников данных отсутствовала. Веса автоматически перераспределены между доступными компонентами.",
     effectiveWeight: "эфф. {eff} % (база {base} %)",
     notAvailableWeight: "н/д (база {base} %)",
+    tabs: {
+      aria: "Разделы анализа акции",
+      overview: "Обзор",
+      analysts: "Аналитики",
+      news: "Новости",
+    },
     scoreAria: "Оценка {score} из 100",
   },
   watchlist: {

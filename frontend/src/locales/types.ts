@@ -204,6 +204,7 @@ export interface TranslationDictionary {
     articlesCount: string;
     allNewsLink: string;
     emptyNews: string;
+    tickerAria: string;
     report: {
       mood: {
         bullish: string;
@@ -291,6 +292,8 @@ export interface TranslationDictionary {
     sourcesStatus: string;
     guestBanner: string;
     guestSignIn: string;
+    guestPillCta: string;
+    topStoryBadge: string;
     yourSubscriptions: string;
     languageFilterLabel: string;
     topicFilterLabel: string;
@@ -394,6 +397,13 @@ export interface TranslationDictionary {
     mobilePrice: string;
     mobileUpside: string;
     mobile30d: string;
+    quickPreview: {
+      openAria: string;
+      closeAria: string;
+      rationaleHeading: string;
+      dayChange: string;
+      openFullAnalysis: string;
+    };
   };
   stock: {
     searchPageTitle: string;
@@ -438,6 +448,12 @@ export interface TranslationDictionary {
     redistributedHint: string;
     effectiveWeight: string;
     notAvailableWeight: string;
+    tabs: {
+      aria: string;
+      overview: string;
+      analysts: string;
+      news: string;
+    };
     scoreAria: string;
   };
   watchlist: {
