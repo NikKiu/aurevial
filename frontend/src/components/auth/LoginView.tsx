@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AurevialLogo } from "@/components/AurevialLogo";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { interpolate } from "@/locales";
@@ -123,6 +124,9 @@ export function LoginView() {
 
     return (
       <div className="mx-auto max-w-lg space-y-6 py-6">
+        <Link href="/" aria-label={t.nav.homeAria} className="inline-flex">
+          <AurevialLogo size={42} />
+        </Link>
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
           <div className="flex items-center gap-2 text-brand">
             <ShieldCheck className="h-5 w-5" />
@@ -175,6 +179,9 @@ export function LoginView() {
   return (
     <div className="mx-auto max-w-md space-y-5 py-6">
       <div className="text-center">
+        <Link href="/" aria-label={t.nav.homeAria} className="mb-5 inline-flex">
+          <AurevialLogo size={42} />
+        </Link>
         <p className="font-mono text-xs font-medium uppercase tracking-widest text-brand">
           {t.auth.eyebrow}
         </p>

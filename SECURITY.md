@@ -1,6 +1,6 @@
 # Sicherheitsbericht & Härtung (`SECURITY.md`)
 
-Dieser Bericht dokumentiert das Security-Audit (orientiert an **OWASP Top 10** und **OWASP API Security Top 10**) sowie die direkt umgesetzten Härtungsmaßnahmen für **MarketPulse** (`/backend` & `/frontend`).
+Dieser Bericht dokumentiert das Security-Audit (orientiert an **OWASP Top 10** und **OWASP API Security Top 10**) sowie die direkt umgesetzten Härtungsmaßnahmen für **Aurevial** (`/backend` & `/frontend`).
 
 > **Audit-Stand:** Dependency-Prüfung (`npm audit`: **0 Schwachstellen** bei 471 Paketen, `pip check`: keine Konflikte) und statischer Code-Scan (**0 Funde** für `eval`, `exec`, `pickle`, `subprocess`, `os.system`, `dangerouslySetInnerHTML`, `innerHTML`, `document.write`). Es werden keine Secrets über `NEXT_PUBLIC_*` offengelegt (einzige öffentliche Variable: `NEXT_PUBLIC_API_URL`).
 

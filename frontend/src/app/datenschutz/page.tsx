@@ -6,7 +6,7 @@ import { LegalLanguageNotice } from "@/components/legal/LegalLanguageNotice";
 export const metadata: Metadata = {
   title: "Datenschutz",
   description:
-    "Informationen zur Datenverarbeitung bei MarketPulse (Hosting, Supabase Auth/Watchlist, localStorage, Marktdaten-APIs).",
+    "Informationen zur Datenverarbeitung bei Aurevial (Hosting, Supabase Auth/Watchlist, localStorage, Marktdaten-APIs).",
 };
 
 export default function DatenschutzPage() {
@@ -19,7 +19,7 @@ export default function DatenschutzPage() {
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Datenschutzerklärung</h1>
         <p className="text-sm text-ink-secondary">
-          Kompakte Übersicht darüber, welche Daten beim Besuch von MarketPulse verarbeitet werden.
+          Kompakte Übersicht darüber, welche Daten beim Besuch von Aurevial verarbeitet werden.
           Verantwortliche Stelle siehe{" "}
           <Link href="/impressum" className="font-medium text-brand hover:underline">
             Impressum
@@ -44,7 +44,7 @@ export default function DatenschutzPage() {
           2. Freiwilliges Konto &amp; Watchlist (Supabase Auth &amp; Datenbank)
         </h2>
         <p>
-          MarketPulse ist vollständig ohne Registrierung nutzbar. Wenn du freiwillig ein Konto
+          Aurevial ist vollständig ohne Registrierung nutzbar. Wenn du freiwillig ein Konto
           erstellst, werden E-Mail-Adresse, verschlüsselte Anmeldedaten (ausschließlich über{" "}
           <strong className="text-ink">Supabase Auth</strong>), optionaler Anzeigename,
           Design-Präferenz (<code className="font-mono text-xs">profiles</code>) sowie deine
@@ -59,7 +59,7 @@ export default function DatenschutzPage() {
           3. Lokaler Speicher (localStorage) &amp; keine Tracking-Cookies
         </h2>
         <p>
-          MarketPulse setzt <strong className="text-ink">keine Tracking-, Analyse- oder Marketing-Cookies</strong>{" "}
+          Aurevial setzt <strong className="text-ink">keine Tracking-, Analyse- oder Marketing-Cookies</strong>{" "}
           ein. Im lokalen Browser-Speicher (<code className="font-mono text-xs">localStorage</code>)
           werden ausschließlich dein gewähltes Farbschema (System/Hell/Dunkel) und — sofern du nicht
           angemeldet bist — deine lokale Gast-Watchlist abgelegt. Bei der Anmeldung kann die lokale

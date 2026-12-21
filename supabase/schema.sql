@@ -1,4 +1,4 @@
--- MarketPulse Supabase schema. Safe to re-run; all user-owned rows are protected by RLS.
+-- Aurevial Supabase schema. Safe to re-run; all user-owned rows are protected by RLS.
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text,

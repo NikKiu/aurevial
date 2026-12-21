@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LogIn, LogOut, Menu, User, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AurevialLogo } from "@/components/AurevialLogo";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { TickerAutocomplete } from "@/components/stock/TickerAutocomplete";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
@@ -60,37 +61,10 @@ export function Navbar() {
         <div className="flex min-w-0 items-center gap-3 lg:gap-4 xl:gap-6">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 text-ink transition hover:opacity-85"
+            className="shrink-0 transition hover:opacity-85"
             aria-label={t.nav.homeAria}
           >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 28 28"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect
-                x="1"
-                y="1"
-                width="26"
-                height="26"
-                rx="7"
-                className="fill-surface stroke-brand/45"
-                strokeWidth="1.25"
-              />
-              <path
-                d="M6.5 18L11 13.5L14.5 16L21.5 9.5"
-                className="stroke-brand"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="21.5" cy="9.5" r="2.1" className="fill-brand" />
-            </svg>
-            <span className="text-base font-semibold tracking-tight">MarketPulse</span>
+            <AurevialLogo size={30} />
           </Link>
 
           <nav aria-label={t.nav.mainAria} className="hidden items-center gap-0.5 lg:flex xl:gap-1">

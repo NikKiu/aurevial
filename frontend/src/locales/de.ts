@@ -26,7 +26,7 @@ export const de: TranslationDictionary = {
     readMore: "Weiterlesen",
   },
   nav: {
-    homeAria: "MarketPulse Startseite",
+    homeAria: "Aurevial Startseite",
     mainAria: "Hauptnavigation",
     mobileAria: "Mobile Navigation",
     market: "Markt-Report",
@@ -70,7 +70,7 @@ export const de: TranslationDictionary = {
   footer: {
     disclaimerTitle: "Hinweis & Haftungsausschluss:",
     disclaimerBody:
-      "Alle auf MarketPulse dargestellten Daten, Analysen, News-Zusammenfassungen und automatisiert berechneten Signale bzw. Kaufempfehlungen dienen ausschließlich zu Informations- und Bildungszwecken. Sie stellen keine Anlage-, Finanz- oder Rechtsberatung dar und sind keine Aufforderung zum Kauf oder Verkauf von Wertpapieren. Für die Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit der Daten sowie für etwaige finanzielle Verluste oder Schäden wird keine Haftung übernommen. Es bestehen keinerlei Garantien.",
+      "Alle auf Aurevial dargestellten Daten, Analysen, News-Zusammenfassungen und automatisiert berechneten Signale bzw. Kaufempfehlungen dienen ausschließlich zu Informations- und Bildungszwecken. Sie stellen keine Anlage-, Finanz- oder Rechtsberatung dar und sind keine Aufforderung zum Kauf oder Verkauf von Wertpapieren. Für die Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit der Daten sowie für etwaige finanzielle Verluste oder Schäden wird keine Haftung übernommen. Es bestehen keinerlei Garantien.",
     legalNavAria: "Rechtliche Links",
     imprint: "Impressum",
     privacy: "Datenschutz",
@@ -106,15 +106,14 @@ export const de: TranslationDictionary = {
     deSuffixHintAfter: ").",
   },
   landing: {
-    trackAria: "Horizontale Markt-Reise entlang der Kurslinie",
-    heroAria: "MarketPulse Einführung",
-    eyebrow: "MarketPulse · Aktien · Marktdaten · News-Sentiment",
-    eyebrowMobile: "MarketPulse · Aktien · News",
+    heroAria: "Aurevial Einführung",
+    eyebrow: "Aurevial · Aktien · Marktdaten · News-Sentiment",
+    eyebrowMobile: "Aurevial · Aktien · News",
     headlineLine1: "Finanzmärkte klar lesen,",
     headlineLine2: "bevor der Lärm beginnt.",
     headlineMobile: "Finanzmärkte klar lesen, bevor der Lärm beginnt.",
     subline:
-      "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist — entlang einer ruhigen, durchgehenden Kurslinie.",
+      "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist — verbunden durch eine immersive Datenreise.",
     sublineMobile:
       "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist.",
     ctaMarket: "Zum Markt-Report",
@@ -141,7 +140,16 @@ export const de: TranslationDictionary = {
       s3: "Zu Station 3: Kuratiertes News-Sentiment",
       s4: "Zu Station 4: Watchlist-Sync und Start",
     },
-    navAria: "Chart-Stationen",
+    hud: {
+      navAria: "Kapitel-Navigation",
+      progressLabel: "Scroll-Fortschritt",
+      chapterCodes: {
+        market: "01 · MKT",
+        scoring: "02 · SCR",
+        news: "03 · NWS",
+        watchlist: "04 · WTC",
+      },
+    },
     s1Eyebrow: "Station 01 · Live-Markt-Überblick",
     s1Title: "Fünf Leitindizes. Ein ruhiger Horizont.",
     s1Body:
@@ -198,9 +206,21 @@ export const de: TranslationDictionary = {
     heroTerminal: {
       badge: "LIVE-TERMINAL · VORSCHAU",
       benchmarkLabel: "Leitindex-Verlauf",
+      indexTabsAria: "Leitindex für die Diagrammvorschau auswählen",
+      chartAria: "Interaktiver Kursverlauf mit Zeiger-Crosshair",
       scoreLabel: "Signal-Score",
       indicesLabel: "Leitindizes",
       newsLabel: "News-Sprachen",
+    },
+    simulator: {
+      eyebrow: "INTERAKTIVE MODELLRECHNUNG",
+      title: "Live-Score-Simulator",
+      hint: "Wähle ein Beispiel oder passe die drei Werte direkt an.",
+      examplesAria: "Beispielaktie auswählen",
+      slidersAria: "Score-Komponenten anpassen",
+      scoreLabel: "Simulierter Gesamtscore",
+      formulaLabel: "Gewichtete Berechnung",
+      disclaimer: "Illustrative Beispielwerte, keine Live-Bewertung oder Anlageempfehlung.",
     },
     scoring: {
       formulaTitle: "Rechenbeispiel · Offene Formel",
@@ -617,9 +637,9 @@ export const de: TranslationDictionary = {
     submitLogin: "Anmelden",
     submitSignup: "Konto erstellen",
     securityNoteBefore: "Authentifizierung erfolgt ausschließlich verschlüsselt über",
-    securityNoteAfter: ". Es werden keine Passwörter in MarketPulse-Tabellen gespeichert.",
+    securityNoteAfter: ". Es werden keine Passwörter in Aurevial-Tabellen gespeichert.",
     signedInBadge: "Angemeldet via Supabase Auth",
-    defaultAccountName: "MarketPulse-Konto",
+    defaultAccountName: "Aurevial-Konto",
     watchlistLabel: "Watchlist",
     tickerCount: "{count} Ticker",
     syncLabel: "Synchronisation",

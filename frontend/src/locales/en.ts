@@ -26,7 +26,7 @@ export const en: TranslationDictionary = {
     readMore: "Read more",
   },
   nav: {
-    homeAria: "MarketPulse Home",
+    homeAria: "Aurevial Home",
     mainAria: "Main navigation",
     mobileAria: "Mobile navigation",
     market: "Market Report",
@@ -70,7 +70,7 @@ export const en: TranslationDictionary = {
   footer: {
     disclaimerTitle: "Notice & Disclaimer:",
     disclaimerBody:
-      "All data, analyses, news summaries, and automated signals or recommendations displayed on MarketPulse are provided solely for informational and educational purposes. They do not constitute investment, financial, or legal advice, nor a solicitation to buy or sell securities. No liability is assumed for the accuracy, completeness, timeliness, or availability of the data, or for any financial losses or damages. No warranties are given.",
+      "All data, analyses, news summaries, and automated signals or recommendations displayed on Aurevial are provided solely for informational and educational purposes. They do not constitute investment, financial, or legal advice, nor a solicitation to buy or sell securities. No liability is assumed for the accuracy, completeness, timeliness, or availability of the data, or for any financial losses or damages. No warranties are given.",
     legalNavAria: "Legal links",
     imprint: "Legal Notice",
     privacy: "Privacy Policy",
@@ -106,15 +106,14 @@ export const en: TranslationDictionary = {
     deSuffixHintAfter: ").",
   },
   landing: {
-    trackAria: "Horizontal market journey along the chart curve",
-    heroAria: "MarketPulse introduction",
-    eyebrow: "MarketPulse · Equities · Market Data · News Sentiment",
-    eyebrowMobile: "MarketPulse · Equities · News",
+    heroAria: "Aurevial introduction",
+    eyebrow: "Aurevial · Equities · Market Data · News Sentiment",
+    eyebrowMobile: "Aurevial · Equities · News",
     headlineLine1: "Read financial markets clearly,",
     headlineLine2: "before the noise begins.",
     headlineMobile: "Read financial markets clearly, before the noise begins.",
     subline:
-      "Five benchmark indices, transparent 0–100 scoring, curated news sentiment, and a cross-device watchlist — laid out along one calm, continuous chart line.",
+      "Five benchmark indices, transparent 0–100 scoring, curated news sentiment, and a cross-device watchlist — connected through an immersive data journey.",
     sublineMobile:
       "Five benchmark indices, transparent 0–100 scoring, curated news sentiment, and a cross-device watchlist.",
     ctaMarket: "Open Market Report",
@@ -141,7 +140,16 @@ export const en: TranslationDictionary = {
       s3: "Go to Station 3: Curated news sentiment",
       s4: "Go to Station 4: Watchlist sync and start",
     },
-    navAria: "Chart stations",
+    hud: {
+      navAria: "Chapter navigation",
+      progressLabel: "Scroll progress",
+      chapterCodes: {
+        market: "01 · MKT",
+        scoring: "02 · SCR",
+        news: "03 · NWS",
+        watchlist: "04 · WTC",
+      },
+    },
     s1Eyebrow: "Station 01 · Live Market Overview",
     s1Title: "Five benchmark indices. One calm horizon.",
     s1Body:
@@ -198,9 +206,21 @@ export const en: TranslationDictionary = {
     heroTerminal: {
       badge: "LIVE TERMINAL · PREVIEW",
       benchmarkLabel: "Benchmark trajectory",
+      indexTabsAria: "Select benchmark index for chart preview",
+      chartAria: "Interactive price history with pointer crosshair",
       scoreLabel: "Signal Score",
       indicesLabel: "Benchmarks",
       newsLabel: "News Languages",
+    },
+    simulator: {
+      eyebrow: "INTERACTIVE MODEL",
+      title: "Live Score Simulator",
+      hint: "Choose an example or adjust the three inputs directly.",
+      examplesAria: "Choose an example stock",
+      slidersAria: "Adjust score components",
+      scoreLabel: "Simulated total score",
+      formulaLabel: "Weighted calculation",
+      disclaimer: "Illustrative sample values, not live valuations or investment advice.",
     },
     scoring: {
       formulaTitle: "Worked Example · Open Formula",
@@ -615,9 +635,9 @@ export const en: TranslationDictionary = {
     submitLogin: "Sign in",
     submitSignup: "Create account",
     securityNoteBefore: "Authentication is handled exclusively and securely via",
-    securityNoteAfter: ". No passwords are stored in MarketPulse tables.",
+    securityNoteAfter: ". No passwords are stored in Aurevial tables.",
     signedInBadge: "Signed in via Supabase Auth",
-    defaultAccountName: "MarketPulse Account",
+    defaultAccountName: "Aurevial Account",
     watchlistLabel: "Watchlist",
     tickerCount: "{count} tickers",
     syncLabel: "Sync status",

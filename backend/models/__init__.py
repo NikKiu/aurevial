@@ -1,1 +1,1 @@
-"""Pydantic response schemas for the MarketPulse API."""
+"""Pydantic response schemas for the Aurevial API."""

@@ -33,14 +33,14 @@ export async function generateMetadata({
     openGraph: {
       type: "article",
       locale: "de_DE",
-      siteName: "MarketPulse",
+      siteName: "Aurevial",
       url,
-      title: `${title} | MarketPulse`,
+      title: `${title} | Aurevial`,
       description,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | MarketPulse`,
+      title: `${title} | Aurevial`,
       description,
     },
   };

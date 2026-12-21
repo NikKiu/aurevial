@@ -5,7 +5,7 @@ import { LegalLanguageNotice } from "@/components/legal/LegalLanguageNotice";
 
 export const metadata: Metadata = {
   title: "Impressum",
-  description: "Hinweise zum privaten, nicht-kommerziellen Projekt MarketPulse.",
+  description: "Hinweise zum privaten, nicht-kommerziellen Projekt Aurevial.",
 };
 
 export default function ImpressumPage() {
@@ -25,7 +25,7 @@ export default function ImpressumPage() {
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
         <h2 className="text-base font-semibold text-ink">Projektbeschreibung</h2>
         <p>
-          MarketPulse ist ein rein privates, nicht-kommerzielles Hobbyprojekt für den persönlichen
+          Aurevial ist ein rein privates, nicht-kommerzielles Hobbyprojekt für den persönlichen
           Gebrauch und einen geschlossenen Freundeskreis. Es werden keine Waren oder
           Dienstleistungen angeboten, keine Werbung geschaltet und es besteht keine
           Gewinnerzielungsabsicht.
@@ -47,7 +47,7 @@ export default function ImpressumPage() {
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-ink-secondary">
         <h2 className="text-base font-semibold text-ink">Haftungshinweis &amp; Datenschutz</h2>
         <p>
-          Alle auf MarketPulse bereitgestellten Marktdaten, Analysen, News-Zusammenfassungen und
+          Alle auf Aurevial bereitgestellten Marktdaten, Analysen, News-Zusammenfassungen und
           automatisiert berechneten Signale dienen ausschließlich zu Informations- und
           Bildungszwecken und stellen keine Anlage-, Finanz- oder Rechtsberatung dar.
         </p>

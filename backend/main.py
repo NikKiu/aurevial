@@ -65,7 +65,7 @@ def create_app(
     )
 
     api_app = FastAPI(
-        title="MarketPulse Aktien- & Marktanalyse API",
+        title="Aurevial Aktien- & Marktanalyse API",
         description="REST-API für Live-Marktdaten, Tages-Reports, Sentiment-Analysen und automatisierte Aktien-Scores.",
         version="1.0.0",
         docs_url=None if settings.is_production else "/docs",
@@ -171,7 +171,7 @@ def create_app(
     @api_app.get("/", tags=["System"])
     async def root() -> dict[str, str]:
         payload: dict[str, str] = {
-            "service": "MarketPulse Aktien- & Marktanalyse API",
+            "service": "Aurevial Aktien- & Marktanalyse API",
             "health": "/health",
         }
         if not settings.is_production:

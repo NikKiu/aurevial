@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { AurevialLogo } from "@/components/AurevialLogo";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 
 export function Footer() {
@@ -17,6 +18,9 @@ export function Footer() {
           {t.footer.disclaimerBody}
         </p>
         <div className="flex shrink-0 flex-col gap-2 lg:items-end lg:pt-0.5">
+          <Link href="/" aria-label={t.nav.homeAria} className="w-fit">
+            <AurevialLogo size={28} />
+          </Link>
           <nav aria-label={t.footer.legalNavAria} className="flex items-center gap-4 text-xs">
             <Link href="/impressum" className="transition hover:text-ink">
               {t.footer.imprint}

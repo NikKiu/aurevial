@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -19,16 +19,13 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { Sparkline } from "@/components/ui/Sparkline";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { TiltGlassCard } from "@/components/ui/SpotlightCard";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { getIntlLocale, interpolate } from "@/locales";
-import {
-  VerticalTradeAxis,
-  sampleVerticalAxisX,
-} from "./VerticalTradeAxis";
+import { ScoringSimulator } from "./ScoringSimulator";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -213,74 +210,31 @@ function StationEyebrow({ text }: { text: string }) {
   );
 }
 
-/** Central desktop station node with horizontal connector line docking to left or right column. */
-function AxisStationNode({
-  index,
-  side,
-  label,
-  nodeRef,
-}: {
-  index: number;
-  side: "left" | "right";
-  label: string;
-  nodeRef: (el: HTMLDivElement | null) => void;
-}) {
-  const num = String(index + 1).padStart(2, "0");
-  return (
-    <div
-      ref={nodeRef}
-      data-node-active={index === 0 ? "true" : "false"}
-      aria-hidden="true"
-      className="group relative hidden h-full w-[112px] items-center justify-center lg:flex"
-    >
-      {/* Horizontal 1px connector arm toward the primary focal card */}
-      <span
-        className={`absolute top-1/2 h-px w-12 -translate-y-1/2 bg-line-strong transition-colors duration-300 group-data-[node-active=true]:bg-brand ${
-          side === "left" ? "left-0" : "right-0"
-        }`}
-      />
-      <div className="relative z-10 flex flex-col items-center gap-1.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface font-mono text-[11px] font-bold text-ink-muted shadow-xs transition-[border-color,color,transform] duration-300 group-data-[node-active=true]:scale-110 group-data-[node-active=true]:border-brand group-data-[node-active=true]:text-brand">
-          {num}
-        </span>
-        <span className="rounded bg-canvas/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted transition-colors duration-300 group-data-[node-active=true]:text-brand">
-          {label}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** Mobile left-edge milestone dot synced with the slim vertical progress track. */
-function MobileAxisDot({
-  index,
-  dotRef,
-}: {
-  index: number;
-  dotRef: (el: HTMLSpanElement | null) => void;
-}) {
-  return (
-    <span
-      ref={dotRef}
-      data-node-active={index === 0 ? "true" : "false"}
-      aria-hidden="true"
-      className="absolute left-3.5 top-7 z-10 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-line-strong bg-canvas transition-colors duration-300 data-[node-active=true]:border-brand data-[node-active=true]:bg-brand lg:hidden"
-    />
-  );
-}
-
 function HeroMiniTerminal({
+  indices,
   leadIndex,
   hasLiveData,
 }: {
+  indices: IndexQuote[];
   leadIndex: IndexQuote;
   hasLiveData: boolean;
 }) {
   const { locale, t } = useTranslation();
+  const [selectedSymbol, setSelectedSymbol] = useState("^GDAXI");
+  const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
+  const selectableIndices = (["^GDAXI", "^GSPC", "^IXIC"] as const).map(
+    (symbol) =>
+      indices.find((idx) => idx.symbol === symbol) ??
+      FALLBACK_INDICES.find((idx) => idx.symbol === symbol)!
+  );
+  const activeIndex =
+    selectableIndices.find((idx) => idx.symbol === selectedSymbol) ?? leadIndex;
   const values =
-    leadIndex.sparkline && leadIndex.sparkline.length >= 2
-      ? leadIndex.sparkline
-      : [19950, 20020, 20110, 20080, 20210, 20330, 20480];
+    activeIndex.sparkline && activeIndex.sparkline.length >= 2
+      ? activeIndex.sparkline
+      : [
+          0.991, 0.996, 0.994, 1, 1.002, 0.999, 1.004, 1,
+        ].map((factor) => (activeIndex.price ?? 100) * factor);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;
@@ -291,16 +245,16 @@ function HeroMiniTerminal({
   const coords = values.map((v, i) => {
     const x = (i / (values.length - 1)) * w;
     const y = h - padY - ((v - min) / range) * (h - padY * 2);
-    return { x, y };
+    return { x, y, value: v };
   });
   const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" L ")}`;
   const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
   const lastPt = coords[coords.length - 1];
-  const pos = (leadIndex.change_percent ?? 0) >= 0;
+  const pos = (activeIndex.change_percent ?? 0) >= 0;
   const strokeColor = pos ? "var(--positive)" : "var(--negative)";
 
   return (
-    <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+    <TiltGlassCard className="rounded-2xl p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-3.5">
         <div className="flex items-center gap-2">
           <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
@@ -309,18 +263,56 @@ function HeroMiniTerminal({
           </span>
         </div>
         <span className="rounded-full bg-elevated px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
-          {formatCurrencyCode(leadIndex.currency)}
+          {formatCurrencyCode(activeIndex.currency)}
         </span>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label={t.landing.heroTerminal.indexTabsAria}
+        className="mt-4 flex gap-1 rounded-xl bg-elevated/70 p-1"
+      >
+        {selectableIndices.map((idx) => {
+          const label =
+            idx.symbol === "^GDAXI"
+              ? "DAX"
+              : idx.symbol === "^GSPC"
+                ? "S&P 500"
+                : "NASDAQ";
+          const selected = idx.symbol === activeIndex.symbol;
+          return (
+            <button
+              key={idx.symbol}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                setSelectedSymbol(idx.symbol);
+                setHoveredPoint(null);
+              }}
+              className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+                selected
+                  ? "bg-brand text-brand-ink shadow-sm"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-ink-muted">
-            {leadIndex.name} · {leadIndex.symbol}
+            {activeIndex.name} · {activeIndex.symbol}
           </p>
-          <p className="mt-0.5 font-mono text-3xl font-bold tracking-tight text-ink tabular-nums">
-            {leadIndex.price !== null
-              ? formatIndexPoints(leadIndex.price, locale)
+          <p
+            key={activeIndex.symbol}
+            className="mp-number-swap mt-0.5 font-mono text-3xl font-bold tracking-tight text-ink tabular-nums"
+          >
+            {activeIndex.price !== null
+              ? formatIndexPoints(activeIndex.price, locale)
               : "—"}
           </p>
         </div>
@@ -331,12 +323,12 @@ function HeroMiniTerminal({
               pos ? "bg-positive-soft text-positive" : "bg-negative-soft text-negative"
             }`}
           >
-            {formatPercent(leadIndex.change_percent, true, 2, locale)}
+            {formatPercent(activeIndex.change_percent, true, 2, locale)}
           </span>
           <MarketStatusBadge
-            symbol={leadIndex.symbol}
-            region={leadIndex.region}
-            serverStatus={leadIndex.market_status}
+            symbol={activeIndex.symbol}
+            region={activeIndex.region}
+            serverStatus={activeIndex.market_status}
             compact
           />
         </div>
@@ -350,8 +342,15 @@ function HeroMiniTerminal({
         <svg
           viewBox={`0 0 ${w} ${h}`}
           preserveAspectRatio="none"
-          aria-hidden="true"
-          className="h-28 w-full sm:h-32"
+          role="img"
+          aria-label={t.landing.heroTerminal.chartAria}
+          onPointerMove={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            setHoveredPoint(Math.round(ratio * (coords.length - 1)));
+          }}
+          onPointerLeave={() => setHoveredPoint(null)}
+          className="h-28 w-full touch-pan-y cursor-crosshair sm:h-32"
         >
           <defs>
             <linearGradient id="mp-hero-term-grad" x1="0" y1="0" x2="0" y2="1">
@@ -372,17 +371,40 @@ function HeroMiniTerminal({
               className="text-slate-900/[0.06] dark:text-white/[0.07]"
             />
           ))}
-          <path d={areaPath} fill="url(#mp-hero-term-grad)" />
-          <path
-            d={linePath}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-          <circle cx={lastPt.x} cy={lastPt.y} r={4} fill={strokeColor} />
+          <g key={activeIndex.symbol} className="mp-chart-data">
+            <path d={areaPath} fill="url(#mp-hero-term-grad)" />
+            <path
+              d={linePath}
+              fill="none"
+              stroke={strokeColor}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx={lastPt.x} cy={lastPt.y} r={4} fill={strokeColor} />
+          </g>
+          {hoveredPoint !== null && coords[hoveredPoint] && (
+            <g aria-hidden="true">
+              <line
+                x1={coords[hoveredPoint].x}
+                y1={8}
+                x2={coords[hoveredPoint].x}
+                y2={h - 8}
+                stroke="var(--gold)"
+                strokeDasharray="3 4"
+                strokeWidth={1}
+              />
+              <circle
+                cx={coords[hoveredPoint].x}
+                cy={coords[hoveredPoint].y}
+                r={5}
+                fill="var(--gold)"
+                stroke="var(--bg-canvas)"
+                strokeWidth={2}
+              />
+            </g>
+          )}
         </svg>
       </div>
 
@@ -406,7 +428,7 @@ function HeroMiniTerminal({
           </p>
         </div>
       </div>
-    </SpotlightCard>
+    </TiltGlassCard>
   );
 }
 
@@ -422,7 +444,7 @@ function MarketListCard({
   const { locale, t } = useTranslation();
 
   return (
-    <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+    <TiltGlassCard className="rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
         <div>
           <h3 className="text-base font-semibold text-ink">
@@ -503,7 +525,7 @@ function MarketListCard({
           );
         })}
       </ul>
-    </SpotlightCard>
+    </TiltGlassCard>
   );
 }
 
@@ -522,7 +544,7 @@ function WatchlistCard({
   const isExample = tickers.length === 0;
 
   return (
-    <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+    <TiltGlassCard className="rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
         <div>
           <h3 className="text-base font-semibold text-ink">
@@ -609,7 +631,7 @@ function WatchlistCard({
           ? t.landing.watchlistFooterAuth
           : t.landing.watchlistFooterGuest}
       </p>
-    </SpotlightCard>
+    </TiltGlassCard>
   );
 }
 
@@ -623,116 +645,102 @@ export function VerticalChartJourney({
   const { tickers, syncMode } = useWatchlist();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const journeyRef = useRef<HTMLDivElement | null>(null);
-  const spineRef = useRef<HTMLDivElement | null>(null);
-  const drawPathRef = useRef<SVGPathElement | null>(null);
-  const beaconRef = useRef<HTMLDivElement | null>(null);
-  const mobileProgressRef = useRef<HTMLDivElement | null>(null);
   const bgLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const desktopNodeRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const mobileDotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hudProgressRef = useRef<HTMLDivElement | null>(null);
+  const hudPercentRef = useRef<HTMLSpanElement | null>(null);
+  const hudCodeRef = useRef<HTMLSpanElement | null>(null);
+  const hudLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const chapterCodes = [
+    t.landing.hud.chapterCodes.market,
+    t.landing.hud.chapterCodes.scoring,
+    t.landing.hud.chapterCodes.news,
+    t.landing.hud.chapterCodes.watchlist,
+  ];
+  const chapterAria = [
+    t.landing.stationAria.s1,
+    t.landing.stationAria.s2,
+    t.landing.stationAria.s3,
+    t.landing.stationAria.s4,
+  ];
 
-  // Single GSAP ScrollTrigger engine for vertical trade chart (zero horizontal pinning, zero setState on scroll).
   useGSAP(
     () => {
-      const journey = journeyRef.current;
-      const drawPath = drawPathRef.current;
-      const beacon = beaconRef.current;
-      const spine = spineRef.current;
-      const mobileProgress = mobileProgressRef.current;
+      const root = rootRef.current;
+      if (!root) return undefined;
       const layers = bgLayerRefs.current;
-      if (!journey) return undefined;
-
       const mm = gsap.matchMedia();
+      let activeIndex = -1;
 
-      const setStationActive = (targetIdx: number) => {
-        desktopNodeRefs.current.forEach((node, idx) => {
-          if (node) node.dataset.nodeActive = idx <= targetIdx ? "true" : "false";
+      const updateActiveChapter = () => {
+        const midpoint = window.innerHeight * 0.5;
+        const nextActiveIndex = STATION_IDS.reduce((active, id, index) => {
+          const section = document.getElementById(id);
+          return section && section.getBoundingClientRect().top <= midpoint
+            ? index
+            : active;
+        }, 0);
+
+        if (nextActiveIndex === activeIndex) return;
+        activeIndex = nextActiveIndex;
+        if (hudCodeRef.current) {
+          hudCodeRef.current.textContent = chapterCodes[activeIndex];
+        }
+        hudLinkRefs.current.forEach((link, index) => {
+          if (!link) return;
+          if (index === activeIndex) {
+            link.dataset.active = "true";
+            link.setAttribute("aria-current", "step");
+          } else {
+            delete link.dataset.active;
+            link.removeAttribute("aria-current");
+          }
         });
-        mobileDotRefs.current.forEach((dot, idx) => {
-          if (dot) dot.dataset.nodeActive = idx <= targetIdx ? "true" : "false";
-        });
-        layers.forEach((layer, idx) => {
+        layers.forEach((layer, index) => {
           if (!layer) return;
           gsap.to(layer, {
-            opacity: idx === targetIdx ? 1 : 0,
-            duration: 0.5,
+            opacity: index === activeIndex ? 1 : 0,
+            duration: 0.55,
             ease: "power2.out",
             overwrite: "auto",
           });
         });
       };
 
-      // Desktop (>= 1024px): scrub vertical SVG trade line strokeDashoffset + GPU beacon
-      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-        layers.forEach((layer, idx) => {
-          if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
-        });
-
-        let totalLen = 1800;
-        if (drawPath) {
-          totalLen = drawPath.getTotalLength();
-          gsap.set(drawPath, {
-            strokeDasharray: totalLen,
-            strokeDashoffset: totalLen,
-          });
+      const updateProgress = (progress: number) => {
+        const percentage = Math.round(progress * 100);
+        if (hudPercentRef.current) {
+          hudPercentRef.current.textContent = `${String(percentage).padStart(2, "0")}%`;
         }
+        if (hudProgressRef.current) {
+          hudProgressRef.current.style.transform = `scaleY(${progress})`;
+          hudProgressRef.current.setAttribute("aria-valuenow", String(percentage));
+        }
+        updateActiveChapter();
+      };
 
-        let spineHeight = spine?.clientHeight || 1600;
+      const activeChangeObserver = ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => updateProgress(self.progress),
+        onRefresh: (self) => updateProgress(self.progress),
+      });
 
-        const updateBeacon = (progress: number) => {
-          if (!beacon) return;
-          const x = sampleVerticalAxisX(progress);
-          const y = progress * spineHeight;
-          beacon.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        };
-
-        updateBeacon(0);
-
-        const proxy = { p: 0 };
-        gsap.to(proxy, {
-          p: 1,
-          ease: "none",
-          onUpdate: () => {
-            if (drawPath) {
-              drawPath.style.strokeDashoffset = `${(totalLen * (1 - proxy.p)).toFixed(2)}`;
-            }
-            updateBeacon(proxy.p);
-          },
-          scrollTrigger: {
-            trigger: journey,
-            start: "top 68%",
-            end: "bottom 58%",
-            scrub: 0.6,
-            invalidateOnRefresh: true,
-            onRefresh: () => {
-              spineHeight = spine?.clientHeight || 1600;
-              updateBeacon(proxy.p);
-            },
-          },
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        layers.forEach((layer, index) => {
+          if (layer) gsap.set(layer, { opacity: index === 0 ? 1 : 0 });
         });
-
-        STATION_IDS.forEach((id, index) => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          ScrollTrigger.create({
-            trigger: el,
-            start: "top 62%",
-            end: "bottom 38%",
-            onEnter: () => setStationActive(index),
-            onEnterBack: () => setStationActive(index),
-          });
-        });
-
         gsap.utils.toArray<HTMLElement>("[data-station-reveal]").forEach((el) => {
           gsap.fromTo(
             el,
-            { opacity: 0, y: 18 },
+            { opacity: 0, y: 40, rotationX: 8, scale: 0.96, transformPerspective: 1200 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.55,
-              ease: "power2.out",
+              rotationX: 0,
+              scale: 1,
+              duration: 0.7,
+              ease: "power3.out",
               clearProps: "transform",
               scrollTrigger: {
                 trigger: el,
@@ -744,86 +752,23 @@ export function VerticalChartJourney({
         });
       });
 
-      // Mobile (< 1024px): slim left-edge vertical progress line (GPU scaleY) + native vertical flow
-      mm.add("(max-width: 1023px) and (prefers-reduced-motion: no-preference)", () => {
-        layers.forEach((layer, idx) => {
-          if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
-        });
-
-        if (mobileProgress) {
-          gsap.fromTo(
-            mobileProgress,
-            { scaleY: 0 },
-            {
-              scaleY: 1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: journey,
-                start: "top 70%",
-                end: "bottom 65%",
-                scrub: 0.5,
-              },
-            }
-          );
-        }
-
-        STATION_IDS.forEach((id, index) => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          ScrollTrigger.create({
-            trigger: el,
-            start: "top 62%",
-            end: "bottom 38%",
-            onEnter: () => setStationActive(index),
-            onEnterBack: () => setStationActive(index),
-          });
-        });
-
-        gsap.utils.toArray<HTMLElement>("[data-station-reveal]").forEach((el) => {
-          gsap.fromTo(
-            el,
-            { opacity: 0, y: 14 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.45,
-              ease: "power2.out",
-              clearProps: "transform",
-              scrollTrigger: {
-                trigger: el,
-                start: "top 90%",
-                once: true,
-              },
-            }
-          );
-        });
-      });
-
-      // Reduced motion: chart fully drawn and all stations immediately visible
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        layers.forEach((layer, idx) => {
-          if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
-        });
-        if (drawPath) {
-          gsap.set(drawPath, { strokeDasharray: "none", strokeDashoffset: 0 });
-        }
-        if (mobileProgress) {
-          gsap.set(mobileProgress, { scaleY: 1 });
-        }
-        desktopNodeRefs.current.forEach((node) => {
-          if (node) node.dataset.nodeActive = "true";
-        });
-        mobileDotRefs.current.forEach((dot) => {
-          if (dot) dot.dataset.nodeActive = "true";
+        layers.forEach((layer, index) => {
+          if (layer) gsap.set(layer, { opacity: index === 0 ? 1 : 0 });
         });
         gsap.utils.toArray<HTMLElement>("[data-station-reveal]").forEach((el) => {
-          gsap.set(el, { opacity: 1, y: 0 });
+          gsap.set(el, { opacity: 1, y: 0, rotationX: 0, scale: 1 });
         });
       });
 
-      return () => mm.revert();
+      updateProgress(0);
+
+      return () => {
+        activeChangeObserver.kill();
+        mm.revert();
+      };
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [locale], revertOnUpdate: true }
   );
 
   // Support direct anchor links to /#methodik
@@ -905,7 +850,7 @@ export function VerticalChartJourney({
   return (
     <div
       ref={rootRef}
-      className="full-bleed relative overflow-x-clip bg-canvas text-ink"
+      className="full-bleed relative overflow-x-clip text-ink"
     >
       {/* Subtle sticky thematic radial-gradient ambient crossfade (pure GPU opacity) */}
       <div
@@ -934,7 +879,7 @@ export function VerticalChartJourney({
           aria-label={t.landing.heroAria}
           className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-24 lg:pt-12"
         >
-          <div className="space-y-6 lg:col-span-7">
+          <div data-station-reveal className="space-y-6 lg:col-span-7">
             <p className="editorial-surface inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
               {t.landing.eyebrow}
@@ -989,49 +934,24 @@ export function VerticalChartJourney({
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <HeroMiniTerminal leadIndex={leadIndex} hasLiveData={hasLiveIndices} />
+          <div data-station-reveal className="lg:col-span-5">
+            <HeroMiniTerminal
+              indices={effectiveIndices}
+              leadIndex={leadIndex}
+              hasLiveData={hasLiveIndices}
+            />
           </div>
         </section>
 
-        {/* ---------- VERTICAL SCROLL-COUPLED TRADE-CHART JOURNEY ---------- */}
-        <div
-          ref={journeyRef}
-          className="relative mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28"
-        >
-          {/* Desktop dedicated center trade-chart spine */}
-          <VerticalTradeAxis
-            spineRef={spineRef}
-            drawPathRef={drawPathRef}
-            beaconRef={beaconRef}
-          />
-
-          {/* Mobile slim left-edge vertical progress line */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-10 left-[1.85rem] top-4 w-[2px] bg-line lg:hidden"
-          >
-            <div
-              ref={mobileProgressRef}
-              style={{ transform: "scaleY(0)" }}
-              className="h-full w-full origin-top bg-brand will-change-transform"
-            />
-          </div>
-
-          <div className="space-y-16 lg:space-y-24">
+        {/* ---------- FOUR-CHAPTER CINEMATIC JOURNEY ---------- */}
+        <div className="relative mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
+          <div className="space-y-20 lg:space-y-32">
             {/* ---------- STATION 01: LIVE-MARKTÜBERBLICK (LEFT copy · RIGHT card) ---------- */}
             <section
               id={STATION_IDS[0]}
               aria-label={t.landing.stationAria.s1}
-              className="relative grid grid-cols-1 items-center gap-6 pl-10 lg:grid-cols-[minmax(0,1fr)_112px_minmax(0,1fr)] lg:gap-0 lg:pl-0"
+              className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12"
             >
-              <MobileAxisDot
-                index={0}
-                dotRef={(el) => {
-                  mobileDotRefs.current[0] = el;
-                }}
-              />
-
               <div data-station-reveal className="space-y-4 lg:pr-6">
                 <StationEyebrow text={t.landing.s1Eyebrow} />
                 <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -1048,15 +968,6 @@ export function VerticalChartJourney({
                 </div>
               </div>
 
-              <AxisStationNode
-                index={0}
-                side="right"
-                label="Markt"
-                nodeRef={(el) => {
-                  desktopNodeRefs.current[0] = el;
-                }}
-              />
-
               <div data-station-reveal className="lg:pl-6">
                 <MarketListCard
                   indices={effectiveIndices}
@@ -1070,21 +981,15 @@ export function VerticalChartJourney({
             <section
               id={STATION_IDS[1]}
               aria-label={t.landing.stationAria.s2}
-              className="relative grid grid-cols-1 items-start gap-6 pl-10 lg:grid-cols-[minmax(0,1fr)_112px_minmax(0,1fr)] lg:gap-0 lg:pl-0"
+              className="relative grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-12"
             >
-              <MobileAxisDot
-                index={1}
-                dotRef={(el) => {
-                  mobileDotRefs.current[1] = el;
-                }}
-              />
-
               {/* LEFT: 3 Open Pillars + Visual Worked Formula + Automatic Redistribution */}
               <div
                 data-station-reveal
-                className="order-2 space-y-4 lg:order-1 lg:pr-6"
+                className="order-2 space-y-5 lg:order-1 lg:pr-6"
               >
-                <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+                <ScoringSimulator />
+                <TiltGlassCard className="rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
                     <h3 className="text-base font-semibold text-ink">
                       {t.landing.s2CardTitle}
@@ -1170,24 +1075,13 @@ export function VerticalChartJourney({
                       </p>
                     </div>
                   </div>
-                </SpotlightCard>
-              </div>
-
-              <div className="order-3 hidden lg:order-2 lg:block">
-                <AxisStationNode
-                  index={1}
-                  side="left"
-                  label="Score"
-                  nodeRef={(el) => {
-                    desktopNodeRefs.current[1] = el;
-                  }}
-                />
+                </TiltGlassCard>
               </div>
 
               {/* RIGHT: Narrative + 4-Tier Decision Matrix + Footnote */}
               <div
                 data-station-reveal
-                className="order-1 space-y-5 lg:order-3 lg:pl-6"
+                className="order-1 space-y-5 lg:order-2 lg:pl-6"
               >
                 <StationEyebrow text={t.landing.s2Eyebrow} />
                 <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -1205,7 +1099,7 @@ export function VerticalChartJourney({
                 </div>
 
                 {/* Decision Matrix */}
-                <SpotlightCard className="mt-2 rounded-2xl p-5 sm:p-6">
+                <TiltGlassCard className="mt-2 rounded-2xl p-5 sm:p-6">
                   <h3 className="border-b border-line/70 pb-3 text-sm font-semibold text-ink">
                     {t.landing.scoring.matrixTitle}
                   </h3>
@@ -1238,7 +1132,7 @@ export function VerticalChartJourney({
                   <p className="mt-4 border-t border-line/70 pt-3 text-[11px] font-medium text-ink-muted">
                     {t.landing.scoring.footnote}
                   </p>
-                </SpotlightCard>
+                </TiltGlassCard>
               </div>
             </section>
 
@@ -1246,15 +1140,8 @@ export function VerticalChartJourney({
             <section
               id={STATION_IDS[2]}
               aria-label={t.landing.stationAria.s3}
-              className="relative grid grid-cols-1 items-center gap-6 pl-10 lg:grid-cols-[minmax(0,1fr)_112px_minmax(0,1fr)] lg:gap-0 lg:pl-0"
+              className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12"
             >
-              <MobileAxisDot
-                index={2}
-                dotRef={(el) => {
-                  mobileDotRefs.current[2] = el;
-                }}
-              />
-
               <div data-station-reveal className="space-y-4 lg:pr-6">
                 <StationEyebrow text={t.landing.s3Eyebrow} />
                 <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -1276,17 +1163,8 @@ export function VerticalChartJourney({
                 </div>
               </div>
 
-              <AxisStationNode
-                index={2}
-                side="right"
-                label="News"
-                nodeRef={(el) => {
-                  desktopNodeRefs.current[2] = el;
-                }}
-              />
-
               <div data-station-reveal className="lg:pl-6">
-                <SpotlightCard className="rounded-2xl p-5 sm:p-6">
+                <TiltGlassCard className="rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
                     <h3 className="text-base font-semibold text-ink">{t.news.title}</h3>
                     <span className="font-mono text-xs font-medium text-ink-muted">
@@ -1337,7 +1215,7 @@ export function VerticalChartJourney({
                       </article>
                     ))}
                   </div>
-                </SpotlightCard>
+                </TiltGlassCard>
               </div>
             </section>
 
@@ -1345,15 +1223,8 @@ export function VerticalChartJourney({
             <section
               id={STATION_IDS[3]}
               aria-label={t.landing.stationAria.s4}
-              className="relative grid grid-cols-1 items-center gap-6 pl-10 lg:grid-cols-[minmax(0,1fr)_112px_minmax(0,1fr)] lg:gap-0 lg:pl-0"
+              className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12"
             >
-              <MobileAxisDot
-                index={3}
-                dotRef={(el) => {
-                  mobileDotRefs.current[3] = el;
-                }}
-              />
-
               <div
                 data-station-reveal
                 className="order-2 lg:order-1 lg:pr-6"
@@ -1365,20 +1236,9 @@ export function VerticalChartJourney({
                 />
               </div>
 
-              <div className="order-3 hidden lg:order-2 lg:block">
-                <AxisStationNode
-                  index={3}
-                  side="left"
-                  label="Start"
-                  nodeRef={(el) => {
-                    desktopNodeRefs.current[3] = el;
-                  }}
-                />
-              </div>
-
               <div
                 data-station-reveal
-                className="order-1 space-y-5 lg:order-3 lg:pl-6"
+                className="order-1 space-y-5 lg:order-2 lg:pl-6"
               >
                 <StationEyebrow text={t.landing.s4Eyebrow} />
                 <h2 className="text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -1407,6 +1267,69 @@ export function VerticalChartJourney({
           </div>
         </div>
       </div>
+
+      <aside className="fixed right-4 top-1/2 z-50 hidden -translate-y-1/2 lg:block xl:right-7">
+        <nav
+          aria-label={t.landing.hud.navAria}
+          className="hud-rail rounded-2xl border border-line bg-surface/90 p-3 shadow-xl backdrop-blur-md"
+        >
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <span
+              ref={hudCodeRef}
+              className="font-mono text-[10px] font-bold tracking-wider text-gold-text"
+            >
+              {chapterCodes[0]}
+            </span>
+            <span
+              ref={hudPercentRef}
+              className="font-mono text-xs font-bold tabular-nums text-ink"
+            >
+              00%
+            </span>
+          </div>
+          <div className="flex items-center justify-center gap-3">
+            <div className="relative h-28 w-1 overflow-hidden rounded-full bg-line">
+              <div
+                ref={hudProgressRef}
+                role="progressbar"
+                aria-label={t.landing.hud.progressLabel}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={0}
+                className="absolute inset-0 origin-top rounded-full bg-brand shadow-[0_0_12px_color-mix(in_srgb,var(--brand)_80%,transparent)]"
+              />
+            </div>
+            <div className="flex flex-col gap-3">
+              {STATION_IDS.map((id, index) => (
+                <a
+                  key={id}
+                  ref={(element) => {
+                    hudLinkRefs.current[index] = element;
+                  }}
+                  href={`#${id}`}
+                  aria-label={chapterAria[index]}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    const target = document.getElementById(id);
+                    if (!target) return;
+                    const top = Math.max(
+                      0,
+                      window.scrollY + target.getBoundingClientRect().top - 100,
+                    );
+                    const reduceMotion = window.matchMedia(
+                      "(prefers-reduced-motion: reduce)",
+                    ).matches;
+                    window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+                  }}
+                  className="hud-rail-point flex h-5 w-5 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-line-strong transition-all duration-200" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </nav>
+      </aside>
     </div>
   );
 }

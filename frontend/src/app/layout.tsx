@@ -35,24 +35,25 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: "Aurevial",
   title: {
-    default: "MarketPulse — Aktien-, Markt- & News-Analyse",
-    template: "%s | MarketPulse",
+    default: "Aurevial — Aktien-, Markt- & News-Analyse",
+    template: "%s | Aurevial",
   },
   description:
-    "Moderne Aktien- und Marktanalyse mit 3D-Landingpage, Tages-Marktreport, Google-News-Hub, transparenten Scores, Watchlist und Analysten-Kurszielen.",
+    "Aurevial verbindet globale Marktdaten, mehrsprachige Finanznews und transparentes 0–100-Scoring in einer klaren, persönlichen Marktübersicht.",
   openGraph: {
     type: "website",
     locale: "de_DE",
     url: SITE_URL,
-    siteName: "MarketPulse",
-    title: "MarketPulse — Aktien-, Markt- & News-Analyse",
+    siteName: "Aurevial",
+    title: "Aurevial — Aktien-, Markt- & News-Analyse",
     description:
       "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores, Watchlist und Analysten-Kursziele.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "MarketPulse — Aktien-, Markt- & News-Analyse",
+    title: "Aurevial — Aktien-, Markt- & News-Analyse",
     description:
       "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores und persönliche Watchlist.",
   },

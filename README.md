@@ -1,5 +1,5 @@
 ---
-title: MarketPulse Stocks & News API
+title: Aurevial Stocks & News API
 emoji: 📈
 colorFrom: blue
 colorTo: gray
@@ -9,7 +9,7 @@ pinned: false
 short_description: FastAPI Backend für Aktien- und Marktanalyse
 ---
 
-# MarketPulse — Full-Stack Aktien- & Marktanalyse
+# Aurevial — Full-Stack Aktien- & Marktanalyse
 
 Eine produktionsreife, voll responsive Full-Stack-Webapp zur Aktien- und Marktanalyse mit strikter Trennung zwischen **Backend (FastAPI + Docker)** und **Frontend (Next.js App Router + TypeScript + Tailwind CSS)**. Beide Teile kommunizieren ausschließlich über REST/JSON.
 
@@ -126,10 +126,10 @@ Alternativ mit Docker:
 
 ```bash
 cd backend
-docker build -t marketpulse-api .
+docker build -t aurevial-api .
 docker run --rm -p 7860:7860 \
   -e ALLOWED_ORIGINS="http://localhost:3000" \
-  marketpulse-api
+  aurevial-api
 ```
 
 Prüfen: `http://localhost:7860/health`

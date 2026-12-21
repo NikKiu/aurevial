@@ -4,7 +4,7 @@ import { LandingView } from "@/components/landing/LandingView";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "MarketPulse — Finanzmärkte klar lesen",
+    absolute: "Aurevial — Finanzmärkte klar lesen",
   },
   description:
     "Redaktionelle Finanzplattform für fünf globale Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist.",
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "de_DE",
     url: "https://full-stack-stocks-and-news.vercel.app",
-    siteName: "MarketPulse",
-    title: "MarketPulse — Finanzmärkte klar lesen",
+    siteName: "Aurevial",
+    title: "Aurevial — Finanzmärkte klar lesen",
     description:
       "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und geräteübergreifende Watchlist.",
   },

@@ -309,7 +309,7 @@ _TRACKING_PARAMS = frozenset({
 })
 
 _DEFAULT_HEADERS = {
-    "User-Agent": "MarketPulseNewsBot/1.0 (+https://full-stack-stocks-and-news.vercel.app)",
+    "User-Agent": "AurevialNewsBot/1.0 (+https://full-stack-stocks-and-news.vercel.app)",
     "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, application/json;q=0.9, */*;q=0.5",
 }
 
@@ -467,7 +467,7 @@ def build_article_record(
     if not clean_title:
         return None
 
-    clean_source = sanitize_text(source, max_length=120) or "MarketPulse"
+    clean_source = sanitize_text(source, max_length=120) or "Aurevial"
     clean_summary = _clean_html_text(summary, max_length=420)
     if not clean_summary:
         fallback_prefix = (

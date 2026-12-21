@@ -108,7 +108,6 @@ export interface TranslationDictionary {
     deSuffixHintAfter: string;
   };
   landing: {
-    trackAria: string;
     heroAria: string;
     eyebrow: string;
     eyebrowMobile: string;
@@ -141,7 +140,16 @@ export interface TranslationDictionary {
       s3: string;
       s4: string;
     };
-    navAria: string;
+    hud: {
+      navAria: string;
+      progressLabel: string;
+      chapterCodes: {
+        market: string;
+        scoring: string;
+        news: string;
+        watchlist: string;
+      };
+    };
     s1Eyebrow: string;
     s1Title: string;
     s1Body: string;
@@ -193,9 +201,21 @@ export interface TranslationDictionary {
     heroTerminal: {
       badge: string;
       benchmarkLabel: string;
+      indexTabsAria: string;
+      chartAria: string;
       scoreLabel: string;
       indicesLabel: string;
       newsLabel: string;
+    };
+    simulator: {
+      eyebrow: string;
+      title: string;
+      hint: string;
+      examplesAria: string;
+      slidersAria: string;
+      scoreLabel: string;
+      formulaLabel: string;
+      disclaimer: string;
     };
     scoring: {
       formulaTitle: string;
