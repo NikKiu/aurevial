@@ -397,7 +397,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n1,
         sentiment: "positive",
         topic: "Tech & KI",
-        anchor: "Z-48",
+        anchor: "Z-51",
       },
       {
         lang: "en",
@@ -406,7 +406,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n2,
         sentiment: "neutral",
         topic: "Macro",
-        anchor: "Z-56",
+        anchor: "Z-57",
       },
       {
         lang: "ru",
@@ -415,7 +415,7 @@ export function LandingView() {
         source: t.landing.s3SampleSources.n3,
         sentiment: "negative",
         topic: "Industrials",
-        anchor: "Z-64",
+        anchor: "Z-63",
       },
     ];
 
@@ -804,7 +804,7 @@ export function LandingView() {
               <span className="inline-flex items-center gap-1.5 text-ink">
                 <span
                   className="h-2 w-4 rounded-full"
-                  style={{ backgroundColor: isDark ? "#FBE08C" : "#A67C1E" }}
+                  style={{ backgroundColor: isDark ? "#EED68A" : "#B8923A" }}
                   aria-hidden="true"
                 />
                 NVDA
@@ -812,7 +812,7 @@ export function LandingView() {
               <span className="inline-flex items-center gap-1.5 text-ink">
                 <span
                   className="h-2 w-4 rounded-full"
-                  style={{ backgroundColor: isDark ? "#7DD3FC" : "#475569" }}
+                  style={{ backgroundColor: isDark ? "#7DD3FC" : "#52637A" }}
                   aria-hidden="true"
                 />
                 SAP.DE

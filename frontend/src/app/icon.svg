@@ -2,7 +2,7 @@
   <defs>
     <linearGradient id="aurevial-gold" x1="15" y1="13" x2="49" y2="50" gradientUnits="userSpaceOnUse">
       <stop stop-color="#E5C76B"/>
-      <stop offset="1" stop-color="#D4AF37"/>
+      <stop offset="1" stop-color="#C9A449"/>
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="18" fill="#0B132B"/>

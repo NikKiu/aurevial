@@ -51,7 +51,7 @@ export function StationNavigation({
             >
               <div
                 ref={progressFillRef}
-                className="h-full w-full origin-top scale-y-0 bg-[#A67C1E] dark:bg-[#E5C76B]"
+                className="h-full w-full origin-top scale-y-0 bg-[#B8923A] dark:bg-[#E5C76B]"
               />
             </div>
           )}
@@ -71,7 +71,7 @@ export function StationNavigation({
                   <span
                     className={`rounded-full transition-all duration-200 ${
                       active
-                        ? "h-2.5 w-2.5 bg-[#A67C1E] ring-2 ring-[#11224D]/35 shadow-[0_0_10px_rgba(166,124,30,0.55)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_10px_rgba(229,199,107,0.65)]"
+                        ? "h-2.5 w-2.5 bg-[#B8923A] ring-2 ring-[#11224D]/35 shadow-[0_0_10px_rgba(184,146,58,0.52)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_10px_rgba(229,199,107,0.65)]"
                         : "h-1.5 w-1.5 bg-[#11224D]/45 group-hover:h-2 group-hover:w-2 group-hover:bg-[#11224D] dark:bg-ink-muted/60 dark:group-hover:bg-ink"
                     }`}
                   />
@@ -110,7 +110,7 @@ export function StationNavigation({
               <span
                 className={`rounded-full transition-all duration-200 ${
                   active
-                    ? "h-2.5 w-2.5 bg-[#A67C1E] ring-2 ring-[#11224D]/35 shadow-[0_0_8px_rgba(166,124,30,0.55)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_8px_rgba(229,199,107,0.65)]"
+                    ? "h-2.5 w-2.5 bg-[#B8923A] ring-2 ring-[#11224D]/35 shadow-[0_0_8px_rgba(184,146,58,0.52)] dark:bg-[#E5C76B] dark:ring-[#E5C76B]/30 dark:shadow-[0_0_8px_rgba(229,199,107,0.65)]"
                     : "h-1.5 w-1.5 bg-[#11224D]/45 dark:bg-ink-muted/65"
                 }`}
               />

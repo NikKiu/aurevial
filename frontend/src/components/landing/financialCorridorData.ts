@@ -315,9 +315,9 @@ export function getFinancialCorridorData(): FinancialCorridorData {
 
   // Three news-to-chart markers anchored directly on the main curve for Station 03 (visible ahead around p=0.65..0.72).
   const markerSpecs: { id: string; language: "DE" | "EN" | "RU"; sentiment: "positive" | "neutral" | "negative"; z: number }[] = [
-    { id: "news-de", language: "DE", sentiment: "positive", z: -48 },
-    { id: "news-en", language: "EN", sentiment: "neutral", z: -56 },
-    { id: "news-ru", language: "RU", sentiment: "negative", z: -64 },
+    { id: "news-de", language: "DE", sentiment: "positive", z: -51 },
+    { id: "news-en", language: "EN", sentiment: "neutral", z: -57 },
+    { id: "news-ru", language: "RU", sentiment: "negative", z: -63 },
   ];
   const newsMarkers: NewsCurveMarker[] = markerSpecs.map((spec) => ({
     ...spec,

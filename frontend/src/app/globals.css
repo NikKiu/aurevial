@@ -15,11 +15,11 @@
   --brand-hover: #1D376F;
   --brand-soft: rgba(17, 34, 77, 0.09);
   --brand-ink: #FFFFFF;
-  --gold: #A67C1E;
-  --gold-text: #805C16;
-  --gold-soft: rgba(166, 124, 30, 0.12);
+  --gold: #B8923A;
+  --gold-text: #85651E;
+  --gold-soft: rgba(184, 146, 58, 0.12);
   --logo-mark: #11224D;
-  --logo-accent: #805C16;
+  --logo-accent: #B8923A;
   --positive: #047857;
   --positive-soft: rgba(4, 120, 87, 0.1);
   --positive-border: rgba(4, 120, 87, 0.28);
@@ -51,7 +51,7 @@ html.dark {
   --gold-text: #E5C76B;
   --gold-soft: rgba(229, 199, 107, 0.14);
   --logo-mark: #E5C76B;
-  --logo-accent: #D4AF37;
+  --logo-accent: #C9A449;
   --positive: #10B981;
   --positive-soft: rgba(16, 185, 129, 0.12);
   --positive-border: rgba(16, 185, 129, 0.28);
@@ -196,32 +196,77 @@ body {
 /* Warm Champagne Porcelain / Midnight Sovereign atmospheric light overlay above WebGL */
 .landing-atmosphere-overlay {
   background:
-    radial-gradient(ellipse 76% 42% at 54% -6%, rgba(166, 124, 30, 0.13), rgba(229, 199, 107, 0.05) 48%, transparent 76%),
-    radial-gradient(ellipse 60% 45% at 88% 92%, rgba(166, 124, 30, 0.06), transparent 72%);
+    /* Soft, wide upper-right champagne-gold ambient glow */
+    radial-gradient(
+      ellipse 68% 58% at 84% 12%,
+      rgba(229, 199, 107, 0.14) 0%,
+      rgba(201, 164, 73, 0.06) 44%,
+      transparent 74%
+    ),
+    /* Subtle cool midnight-slate depth tint toward lower-right horizon */
+    radial-gradient(
+      ellipse 66% 52% at 82% 88%,
+      rgba(17, 34, 77, 0.04) 0%,
+      rgba(17, 34, 77, 0.018) 48%,
+      transparent 74%
+    ),
+    /* Gentle upper-left atmospheric depth so the reading space never feels like an empty beige void */
+    radial-gradient(
+      ellipse 56% 52% at 10% 12%,
+      rgba(17, 34, 77, 0.04) 0%,
+      rgba(184, 146, 58, 0.035) 42%,
+      transparent 74%
+    ),
+    /* Delicate perimeter radial vignette framing the glass HUD cleanly */
+    radial-gradient(
+      ellipse 84% 80% at 54% 48%,
+      transparent 46%,
+      rgba(208, 198, 180, 0.24) 84%,
+      rgba(17, 34, 77, 0.065) 100%
+    );
 }
 
 html.dark .landing-atmosphere-overlay {
+  mix-blend-mode: screen;
   background:
-    radial-gradient(ellipse 72% 40% at 58% -8%, rgba(229, 199, 107, 0.09), rgba(212, 175, 55, 0.03) 48%, transparent 76%),
-    radial-gradient(ellipse 64% 52% at 14% 96%, rgba(17, 34, 77, 0.24), transparent 72%);
+    /* Restrained midnight-navy horizon glow across the 3D vanishing vista */
+    radial-gradient(
+      ellipse 76% 54% at 72% 58%,
+      rgba(17, 34, 77, 0.35) 0%,
+      rgba(17, 34, 77, 0.17) 46%,
+      transparent 76%
+    ),
+    /* Subtle warm champagne-gold zenith aura */
+    radial-gradient(
+      ellipse 66% 46% at 62% 6%,
+      rgba(229, 199, 107, 0.08) 0%,
+      rgba(201, 164, 73, 0.03) 48%,
+      transparent 74%
+    ),
+    /* Subtle deep-navy lower-left anchor */
+    radial-gradient(
+      ellipse 56% 46% at 14% 90%,
+      rgba(17, 34, 77, 0.22) 0%,
+      transparent 72%
+    );
 }
 
 /* Soft radial vignette behind left Hero typography for >= 7:1 contrast */
 .landing-hero-vignette {
   background: radial-gradient(
     ellipse 58% 68% at 20% 46%,
-    rgba(246, 245, 241, 0.84) 0%,
-    rgba(246, 245, 241, 0.56) 44%,
-    transparent 76%
+    rgba(246, 245, 241, 0.68) 0%,
+    rgba(246, 245, 241, 0.38) 44%,
+    transparent 72%
   );
 }
 
 html.dark .landing-hero-vignette {
   background: radial-gradient(
     ellipse 58% 68% at 20% 46%,
-    rgba(6, 9, 19, 0.78) 0%,
-    rgba(6, 9, 19, 0.46) 46%,
-    transparent 76%
+    rgba(6, 9, 19, 0.68) 0%,
+    rgba(6, 9, 19, 0.38) 44%,
+    transparent 72%
   );
 }
 
@@ -263,7 +308,7 @@ html.dark .landing-hud-panel {
     pointer-events: none;
     background: radial-gradient(
       320px circle at var(--hud-spot-x, 50%) var(--hud-spot-y, 0%),
-      rgba(166, 124, 30, 0.12),
+      rgba(201, 164, 73, 0.14),
       transparent 68%
     );
     opacity: 0;
@@ -285,7 +330,11 @@ html.dark .landing-hud-panel {
 
   .landing-hud-interactive:hover {
     transform: translateY(-2px);
-    border-color: rgba(212, 175, 55, 0.5);
+    border-color: rgba(184, 146, 58, 0.52);
+  }
+
+  html.dark .landing-hud-interactive:hover {
+    border-color: rgba(229, 199, 107, 0.52);
   }
 
   .landing-hud-interactive[data-hud-spot="true"]::before {

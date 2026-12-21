@@ -14,7 +14,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 import {
-  CORRIDOR_Z_END,
   CORRIDOR_Z_START,
   FLOOR_Y,
   PRICE_WALL_X,
@@ -46,7 +45,11 @@ interface ThemePalette {
   mainEmissiveIntensity: number;
   mainMetalness: number;
   mainRoughness: number;
+  mainClearcoat: number;
+  mainClearcoatRoughness: number;
   refCurve: string;
+  refEmissive: string;
+  refEmissiveIntensity: number;
   refOpacity: number;
   gridMajor: string;
   gridMinor: string;
@@ -54,6 +57,9 @@ interface ThemePalette {
   bearish: string;
   nvda: string;
   sap: string;
+  compOpacity: number;
+  nvdaLabelColor: string;
+  sapLabelColor: string;
   particlePrimary: string;
   particleSecondary: string;
   particleOpacity: number;
@@ -74,25 +80,32 @@ const DARK_PALETTE: ThemePalette = {
   fogFar: 58,
   mainCurve: "#E5C76B",
   mainEmissive: "#8A6D1F",
-  mainEmissiveIntensity: 0.42,
-  mainMetalness: 0.55,
-  mainRoughness: 0.28,
+  mainEmissiveIntensity: 0.36,
+  mainMetalness: 0.62,
+  mainRoughness: 0.22,
+  mainClearcoat: 0.65,
+  mainClearcoatRoughness: 0.18,
   refCurve: "#64748B",
-  refOpacity: 0.65,
+  refEmissive: "#334155",
+  refEmissiveIntensity: 0.12,
+  refOpacity: 0.52,
   gridMajor: "#334155",
   gridMinor: "#1E293B",
   bullish: "#10B981",
   bearish: "#F43F5E",
-  nvda: "#FBE08C",
+  nvda: "#EED68A",
   sap: "#7DD3FC",
+  compOpacity: 0.82,
+  nvdaLabelColor: "#F2DF9F",
+  sapLabelColor: "#BAE6FD",
   particlePrimary: "#E5C76B",
   particleSecondary: "#60A5FA",
   particleOpacity: 0.55,
   volumeOpacity: 0.18,
   labelText: "#CBD5E1",
   labelAccent: "#E5C76B",
-  labelBg: "rgba(6, 9, 19, 0.82)",
-  labelBorder: "rgba(229, 199, 107, 0.34)",
+  labelBg: "rgba(6, 9, 19, 0.88)",
+  labelBorder: "rgba(229, 199, 107, 0.38)",
   ambientIntensity: 0.88,
   keyIntensity: 1.35,
   rimIntensity: 0.65,
@@ -104,31 +117,40 @@ const LIGHT_PALETTE: ThemePalette = {
   fogNear: 14,
   fogFar: 62,
   mainCurve: "#11224D",
-  mainEmissive: "#1E3A8A",
-  mainEmissiveIntensity: 0.22,
-  mainMetalness: 0.14,
-  mainRoughness: 0.42,
-  refCurve: "#A67C1E",
-  refOpacity: 0.84,
+  mainEmissive: "#1A326B",
+  mainEmissiveIntensity: 0.16,
+  mainMetalness: 0.28,
+  mainRoughness: 0.24,
+  mainClearcoat: 0.72,
+  mainClearcoatRoughness: 0.16,
+  refCurve: "#C9A449",
+  refEmissive: "#B8923A",
+  refEmissiveIntensity: 0.18,
+  refOpacity: 0.72,
   gridMajor: "#B6BCC8",
   gridMinor: "#D6D1C6",
   bullish: "#047857",
   bearish: "#B91C1C",
-  nvda: "#A67C1E",
-  sap: "#475569",
+  nvda: "#B8923A",
+  sap: "#52637A",
+  compOpacity: 0.75,
+  nvdaLabelColor: "#85651E",
+  sapLabelColor: "#334155",
   particlePrimary: "#11224D",
-  particleSecondary: "#A67C1E",
+  particleSecondary: "#B8923A",
   particleOpacity: 0.42,
   volumeOpacity: 0.14,
   labelText: "#475569",
   labelAccent: "#11224D",
-  labelBg: "rgba(255, 255, 255, 0.88)",
-  labelBorder: "rgba(17, 34, 77, 0.22)",
+  labelBg: "rgba(255, 255, 255, 0.92)",
+  labelBorder: "rgba(17, 34, 77, 0.24)",
   ambientIntensity: 1.28,
   keyIntensity: 1.15,
   rimIntensity: 0.62,
-  rimColor: "#D4AF37",
+  rimColor: "#C9A449",
 };
+
+const NEWS_LABEL_Y_OFFSETS = [0.78, 0.9, 1.08] as const;
 
 function createParticleDotTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -157,8 +179,8 @@ function createTextSpriteTexture(
 ): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 80;
+  canvas.width = 200;
+  canvas.height = 68;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
@@ -167,14 +189,14 @@ function createTextSpriteTexture(
   if (opts.bg) {
     ctx.fillStyle = opts.bg;
     ctx.strokeStyle = opts.border || "rgba(255,255,255,0.2)";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 1.75;
     ctx.beginPath();
-    ctx.roundRect(12, 10, canvas.width - 24, canvas.height - 20, 14);
+    ctx.roundRect(14, 12, canvas.width - 28, canvas.height - 24, 12);
     ctx.fill();
     ctx.stroke();
   }
 
-  ctx.font = `600 ${opts.fontSize ?? 32}px "IBM Plex Mono", ui-monospace, monospace`;
+  ctx.font = `700 ${opts.fontSize ?? 30}px "IBM Plex Mono", ui-monospace, monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = opts.color;
@@ -196,6 +218,8 @@ function buildGridGeometries(isMobile: boolean): {
   const minX = -14;
   const maxX = PRICE_WALL_X;
   const wallTopY = 5.4;
+  // Extend grid well beyond CAMERA_Z_END + fogFar so the horizon dissolves cleanly into fog.
+  const gridZEnd = -132;
 
   const pushLine = (
     target: number[],
@@ -220,13 +244,13 @@ function buildGridGeometries(isMobile: boolean): {
       CORRIDOR_Z_START,
       x,
       FLOOR_Y,
-      CORRIDOR_Z_END
+      gridZEnd
     );
   }
 
   // Floor transverse time divisions along X.
   const zStep = isMobile ? 5.0 : 2.5;
-  for (let z = CORRIDOR_Z_START; z >= CORRIDOR_Z_END - 0.001; z -= zStep) {
+  for (let z = CORRIDOR_Z_START; z >= gridZEnd - 0.001; z -= zStep) {
     const isMajor = Math.abs(z % 10) < 0.01;
     pushLine(
       isMajor ? majorVerts : minorVerts,
@@ -239,7 +263,7 @@ function buildGridGeometries(isMobile: boolean): {
     );
   }
 
-  // Vertical price-scale wall at x = +8.0.
+  // Vertical price-scale wall at x = PRICE_WALL_X.
   const priceLevels = isMobile
     ? [100, 120, 140, 160, 180]
     : [100, 110, 120, 130, 140, 150, 160, 170, 180];
@@ -253,13 +277,13 @@ function buildGridGeometries(isMobile: boolean): {
       CORRIDOR_Z_START,
       maxX,
       y,
-      CORRIDOR_Z_END
+      gridZEnd
     );
   }
 
   // Vertical reference stanchions along the price wall.
   const stanchionStep = isMobile ? 20 : 10;
-  for (let z = CORRIDOR_Z_START; z >= CORRIDOR_Z_END - 0.001; z -= stanchionStep) {
+  for (let z = CORRIDOR_Z_START; z >= gridZEnd - 0.001; z -= stanchionStep) {
     const isMajor = Math.abs(z % 20) < 0.01;
     pushLine(
       isMajor ? majorVerts : minorVerts,
@@ -273,7 +297,7 @@ function buildGridGeometries(isMobile: boolean): {
   }
 
   // Subtle top rail on the price wall to define the architectural corridor silhouette.
-  pushLine(majorVerts, maxX, wallTopY, CORRIDOR_Z_START, maxX, wallTopY, CORRIDOR_Z_END);
+  pushLine(majorVerts, maxX, wallTopY, CORRIDOR_Z_START, maxX, wallTopY, gridZEnd);
 
   const major = new THREE.BufferGeometry();
   major.setAttribute("position", new THREE.Float32BufferAttribute(majorVerts, 3));
@@ -530,7 +554,7 @@ function GridAndLabels({
               position={[PRICE_WALL_X + 0.08, item.y, z]}
               scale={[1.15, 0.36, 1]}
             >
-              <spriteMaterial map={item.tex} transparent opacity={0.55} depthWrite={false} />
+              <spriteMaterial map={item.tex} transparent opacity={0.42} depthWrite={false} />
             </sprite>
           ) : null
         )
@@ -613,17 +637,20 @@ function FinancialScene({
   const posScratch = useRef(new THREE.Vector3());
   const targetScratch = useRef(new THREE.Vector3());
   const ringRefs = useRef<(THREE.Group | null)[]>([]);
+  const newsSpriteRefs = useRef<(THREE.Sprite | null)[]>([]);
   const newsSpriteMatRefs = useRef<(THREE.SpriteMaterial | null)[]>([]);
   const nvdaMeshRef = useRef<THREE.Mesh | null>(null);
   const sapMeshRef = useRef<THREE.Mesh | null>(null);
+  const nvdaSpriteRef = useRef<THREE.Sprite | null>(null);
+  const sapSpriteRef = useRef<THREE.Sprite | null>(null);
   const nvdaSpriteMatRef = useRef<THREE.SpriteMaterial | null>(null);
   const sapSpriteMatRef = useRef<THREE.SpriteMaterial | null>(null);
 
   const curveGeos = useMemo(() => {
-    const main = new THREE.TubeGeometry(data.mainCurve, 180, 0.048, 8, false);
-    const ref = new THREE.TubeGeometry(data.refCurve, 140, 0.022, 6, false);
-    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 140, 0.03, 6, false);
-    const sap = new THREE.TubeGeometry(data.sapCurve, 140, 0.03, 6, false);
+    const main = new THREE.TubeGeometry(data.mainCurve, 220, 0.038, 10, false);
+    const ref = new THREE.TubeGeometry(data.refCurve, 180, 0.018, 10, false);
+    const nvda = new THREE.TubeGeometry(data.nvdaCurve, 160, 0.024, 10, false);
+    const sap = new THREE.TubeGeometry(data.sapCurve, 160, 0.024, 10, false);
     const nvdaIndexCount = nvda.index ? nvda.index.count : nvda.attributes.position.count;
     const sapIndexCount = sap.index ? sap.index.count : sap.attributes.position.count;
     return { main, ref, nvda, sap, nvdaIndexCount, sapIndexCount };
@@ -632,12 +659,13 @@ function FinancialScene({
   const markerGeos = useMemo(() => {
     const sphere = new THREE.SphereGeometry(0.075, 14, 14);
     const ring = new THREE.TorusGeometry(0.18, 0.014, 8, 24);
-    const dropLines = data.newsMarkers.map((m) => {
+    const dropLines = data.newsMarkers.map((m, idx) => {
       const geo = new THREE.BufferGeometry();
+      const stemTopY = m.position.y + (NEWS_LABEL_Y_OFFSETS[idx] ?? 0.78) - 0.18;
       geo.setAttribute(
         "position",
         new THREE.Float32BufferAttribute(
-          [m.position.x, FLOOR_Y, m.position.z, m.position.x, m.position.y, m.position.z],
+          [m.position.x, FLOOR_Y, m.position.z, m.position.x, stemTopY, m.position.z],
           3
         )
       );
@@ -661,18 +689,18 @@ function FinancialScene({
           color: accent,
           bg: palette.labelBg,
           border: accent,
-          fontSize: 34,
+          fontSize: 32,
         }),
       };
     });
     const nvdaTex = createTextSpriteTexture("NVDA", {
-      color: palette.nvda,
+      color: palette.nvdaLabelColor,
       bg: palette.labelBg,
       border: palette.nvda,
       fontSize: 30,
     });
     const sapTex = createTextSpriteTexture("SAP.DE", {
-      color: palette.sap,
+      color: palette.sapLabelColor,
       bg: palette.labelBg,
       border: palette.sap,
       fontSize: 28,
@@ -719,24 +747,30 @@ function FinancialScene({
     if (nvdaMeshRef.current) nvdaMeshRef.current.geometry.setDrawRange(0, nvdaCount);
     if (sapMeshRef.current) sapMeshRef.current.geometry.setDrawRange(0, sapCount);
 
-    const tipOpacity = reducedMotion ? 0.9 : smoothstep(0.78, 0.92, progress) * 0.92;
+    const tipOpacity = reducedMotion ? 0.9 : smoothstep(0.8, 0.93, progress) * 0.92;
     if (nvdaSpriteMatRef.current) nvdaSpriteMatRef.current.opacity = tipOpacity;
+    if (nvdaSpriteRef.current) nvdaSpriteRef.current.visible = tipOpacity > 0.04;
     if (sapSpriteMatRef.current) sapSpriteMatRef.current.opacity = tipOpacity;
+    if (sapSpriteRef.current) sapSpriteRef.current.visible = tipOpacity > 0.04;
 
-    // Show Station 03 curve badges strictly inside the News & Sentiment chapter.
+    // Show Station 03 curve badges strictly inside the News & Sentiment chapter; hard-cull faint ghosts.
     const newsVisibility = reducedMotion
       ? 0.85
-      : smoothstep(0.56, 0.63, progress) * (1 - smoothstep(0.77, 0.83, progress));
+      : smoothstep(0.58, 0.65, progress) * (1 - smoothstep(0.75, 0.81, progress));
     const markerScale = 0.8 + newsVisibility * 0.35;
     for (let i = 0; i < ringRefs.current.length; i++) {
       const grp = ringRefs.current[i];
       if (grp) grp.scale.setScalar(markerScale);
 
       const sprMat = newsSpriteMatRefs.current[i];
-      if (sprMat) {
+      const spr = newsSpriteRefs.current[i];
+      if (sprMat && spr) {
         const dist = Math.abs(data.newsMarkers[i].position.z - camera.position.z);
-        const nearFade = reducedMotion ? 1 : smoothstep(5.0, 10.0, dist);
-        sprMat.opacity = newsVisibility * 0.92 * nearFade;
+        const nearFade = reducedMotion ? 1 : smoothstep(5.5, 8.2, dist);
+        const farFade = reducedMotion ? 1 : 1 - smoothstep(21.0, 29.0, dist);
+        const labelOpacity = newsVisibility * nearFade * farFade * 0.94;
+        sprMat.opacity = labelOpacity;
+        spr.visible = labelOpacity > 0.05;
       }
     }
   };
@@ -764,12 +798,12 @@ function FinancialScene({
       <directionalLight
         position={[10, 14, 16]}
         intensity={palette.keyIntensity}
-        color={isDark ? "#FFFFFF" : "#FFF8EB"}
+        color={isDark ? "#FFFFFF" : "#FFFBF2"}
       />
       <directionalLight
         position={[-12, 10, 14]}
         intensity={isDark ? 0.42 : 0.7}
-        color={isDark ? "#E2E8F0" : "#FDF6E7"}
+        color={isDark ? "#E2E8F0" : "#FAF5E8"}
       />
       <directionalLight
         position={[-12, 6, -42]}
@@ -794,61 +828,88 @@ function FinancialScene({
       />
 
       <mesh geometry={curveGeos.main} frustumCulled={false}>
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={palette.mainCurve}
           emissive={palette.mainEmissive}
           emissiveIntensity={palette.mainEmissiveIntensity}
           metalness={palette.mainMetalness}
           roughness={palette.mainRoughness}
+          clearcoat={palette.mainClearcoat}
+          clearcoatRoughness={palette.mainClearcoatRoughness}
         />
       </mesh>
       <mesh geometry={curveGeos.ref} frustumCulled={false}>
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={palette.refCurve}
+          emissive={palette.refEmissive}
+          emissiveIntensity={palette.refEmissiveIntensity}
           transparent
           opacity={palette.refOpacity}
-          roughness={0.44}
-          metalness={0.22}
+          metalness={0.34}
+          roughness={0.26}
+          clearcoat={0.5}
+          clearcoatRoughness={0.2}
+          depthWrite={false}
         />
       </mesh>
 
       <mesh ref={nvdaMeshRef} geometry={curveGeos.nvda} frustumCulled={false}>
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={palette.nvda}
-          emissive={palette.nvda}
-          emissiveIntensity={isDark ? 0.34 : 0.14}
-          roughness={0.3}
-          metalness={0.35}
+          emissive="#C9A449"
+          emissiveIntensity={isDark ? 0.28 : 0.18}
+          transparent
+          opacity={palette.compOpacity}
+          metalness={isDark ? 0.5 : 0.35}
+          roughness={0.24}
+          clearcoat={0.55}
+          clearcoatRoughness={0.2}
         />
       </mesh>
       <mesh ref={sapMeshRef} geometry={curveGeos.sap} frustumCulled={false}>
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={palette.sap}
-          emissive={palette.sap}
-          emissiveIntensity={isDark ? 0.28 : 0.1}
-          roughness={0.36}
-          metalness={0.28}
+          emissive={isDark ? "#38BDF8" : "#475569"}
+          emissiveIntensity={isDark ? 0.22 : 0.08}
+          transparent
+          opacity={palette.compOpacity}
+          metalness={isDark ? 0.38 : 0.26}
+          roughness={0.3}
+          clearcoat={0.45}
+          clearcoatRoughness={0.22}
         />
       </mesh>
 
       {badgeTextures.nvdaTex && (
-        <sprite position={[nvdaEnd.x, nvdaEnd.y + 0.52, nvdaEnd.z + 2.5]} scale={[1.45, 0.44, 1]}>
+        <sprite
+          ref={nvdaSpriteRef}
+          position={[nvdaEnd.x, nvdaEnd.y + (isMobile ? 0.98 : 0.56), nvdaEnd.z + 2.5]}
+          scale={[isMobile ? 1.05 : 1.24, isMobile ? 0.35 : 0.41, 1]}
+          visible={false}
+        >
           <spriteMaterial
             ref={nvdaSpriteMatRef}
             map={badgeTextures.nvdaTex}
             transparent
             opacity={0}
+            fog={false}
             depthWrite={false}
           />
         </sprite>
       )}
       {badgeTextures.sapTex && (
-        <sprite position={[sapEnd.x, sapEnd.y + 0.52, sapEnd.z + 2.5]} scale={[1.55, 0.47, 1]}>
+        <sprite
+          ref={sapSpriteRef}
+          position={[sapEnd.x, sapEnd.y + 0.56, sapEnd.z + 2.5]}
+          scale={[isMobile ? 1.05 : 1.24, isMobile ? 0.35 : 0.41, 1]}
+          visible={false}
+        >
           <spriteMaterial
             ref={sapSpriteMatRef}
             map={badgeTextures.sapTex}
             transparent
             opacity={0}
+            fog={false}
             depthWrite={false}
           />
         </sprite>
@@ -856,6 +917,7 @@ function FinancialScene({
 
       {data.newsMarkers.map((marker, idx) => {
         const badge = badgeTextures.news[idx];
+        const labelOffsetY = NEWS_LABEL_Y_OFFSETS[idx] ?? 0.78;
         return (
           <group key={marker.id}>
             <lineSegments geometry={markerGeos.dropLines[idx]} frustumCulled={false}>
@@ -881,8 +943,12 @@ function FinancialScene({
             </group>
             {badge.tex && (
               <sprite
-                position={[marker.position.x, marker.position.y + 0.52, marker.position.z]}
-                scale={[1.05, 0.33, 1]}
+                ref={(el) => {
+                  newsSpriteRefs.current[idx] = el;
+                }}
+                position={[marker.position.x, marker.position.y + labelOffsetY, marker.position.z]}
+                scale={[0.92, 0.31, 1]}
+                visible={false}
               >
                 <spriteMaterial
                   ref={(el) => {
@@ -891,6 +957,7 @@ function FinancialScene({
                   map={badge.tex}
                   transparent
                   opacity={0}
+                  fog={false}
                   depthWrite={false}
                 />
               </sprite>
