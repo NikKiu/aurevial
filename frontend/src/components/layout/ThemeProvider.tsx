@@ -11,7 +11,7 @@ function ThemeChromeSync() {
     const dark = resolvedTheme === "dark";
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.setAttribute("content", dark ? "#070A0E" : "#F4F6F9");
+      meta.setAttribute("content", dark ? "#060913" : "#F6F5F1");
       meta.removeAttribute("media");
     });
   }, [resolvedTheme]);

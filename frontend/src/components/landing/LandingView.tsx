@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 
 import { fetchMarketReport, getCachedMarketReport } from "@/lib/api";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { VerticalChartJourney } from "./VerticalChartJourney";
+
+const MarketTerrainScene = dynamic(
+  () => import("./MarketTerrainScene").then((module) => module.MarketTerrainScene),
+  { ssr: false },
+);
 
 export function LandingView() {
   const [previewIndices, setPreviewIndices] = useState<IndexQuote[] | null>(() => {
@@ -51,7 +57,8 @@ export function LandingView() {
   }, []);
 
   return (
-    <div className="-mt-6 -mb-14 text-ink sm:-mt-8">
+    <div className="relative isolate -mt-6 -mb-14 text-ink sm:-mt-8">
+      <MarketTerrainScene />
       <VerticalChartJourney
         indices={previewIndices}
         news={previewNews}

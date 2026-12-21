@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { AmbientBackdrop } from "@/components/layout/AmbientBackdrop";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
@@ -60,12 +61,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4F6F9" },
-    { media: "(prefers-color-scheme: dark)", color: "#070A0E" },
+    { media: "(prefers-color-scheme: light)", color: "#F6F5F1" },
+    { media: "(prefers-color-scheme: dark)", color: "#060913" },
   ],
 };
 
-const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemMode=!stored||stored==='system';const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const isDark=stored==='dark'||(systemMode&&systemDark);const root=document.documentElement;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',isDark?'#070A0E':'#F4F6F9');meta.removeAttribute('media')})}catch{}})()`;
+const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemMode=!stored||stored==='system';const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const isDark=stored==='dark'||(systemMode&&systemDark);const root=document.documentElement;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',isDark?'#060913':'#F6F5F1');meta.removeAttribute('media')})}catch{}})()`;
 
 export default function RootLayout({
   children,
@@ -82,6 +83,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
+        <AmbientBackdrop />
         <ThemeProvider>
           <LocaleProvider>
             <AuthProvider>

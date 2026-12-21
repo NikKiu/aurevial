@@ -3,18 +3,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F4F6F9;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #EAF0F6;
-  --border-subtle: #DDE3EC;
-  --border-strong: #C5D0DF;
-  --text-primary: #0B1220;
-  --text-secondary: #435269;
-  --text-muted: #5A6A82;
-  --brand: #0F766E;
-  --brand-hover: #115E59;
-  --brand-soft: rgba(15, 118, 110, 0.1);
+  --bg-canvas: #F6F5F1;
+  --bg-surface: rgba(255, 255, 255, 0.86);
+  --bg-elevated: #FFFFFF;
+  --border-subtle: #E5E0D5;
+  --border-strong: #D4CCBC;
+  --text-primary: #0B132B;
+  --text-secondary: #475569;
+  --text-muted: #56647A;
+  --brand: #11224D;
+  --brand-hover: #1D376F;
+  --brand-soft: rgba(17, 34, 77, 0.09);
   --brand-ink: #FFFFFF;
+  --gold: #A67C1E;
+  --gold-text: #805C16;
+  --gold-soft: rgba(166, 124, 30, 0.12);
   --positive: #047857;
   --positive-soft: rgba(4, 120, 87, 0.1);
   --positive-border: rgba(4, 120, 87, 0.28);
@@ -30,24 +33,27 @@ html.light {
 
 :root.dark,
 html.dark {
-  --bg-canvas: #070A0E;
-  --bg-surface: #10151C;
-  --bg-elevated: #171F2A;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --bg-canvas: #060913;
+  --bg-surface: rgba(14, 21, 38, 0.78);
+  --bg-elevated: #121B31;
+  --border-subtle: rgba(212, 175, 55, 0.14);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #8494A7;
-  --brand: #2DD4BF;
-  --brand-hover: #5EEAD4;
-  --brand-soft: rgba(45, 212, 191, 0.12);
-  --brand-ink: #071917;
-  --positive: #34D399;
-  --positive-soft: rgba(52, 211, 153, 0.12);
-  --positive-border: rgba(52, 211, 153, 0.28);
-  --negative: #FB7185;
-  --negative-soft: rgba(251, 113, 133, 0.12);
-  --negative-border: rgba(251, 113, 133, 0.28);
+  --text-primary: #F4F6FA;
+  --text-secondary: #9BA8C2;
+  --text-muted: #8795AE;
+  --brand: #D4AF37;
+  --brand-hover: #E5C76B;
+  --brand-soft: rgba(212, 175, 55, 0.14);
+  --brand-ink: #10182A;
+  --gold: #E5C76B;
+  --gold-text: #E5C76B;
+  --gold-soft: rgba(229, 199, 107, 0.14);
+  --positive: #10B981;
+  --positive-soft: rgba(16, 185, 129, 0.12);
+  --positive-border: rgba(16, 185, 129, 0.28);
+  --negative: #F43F5E;
+  --negative-soft: rgba(244, 63, 94, 0.12);
+  --negative-border: rgba(244, 63, 94, 0.28);
   color-scheme: dark;
 }
 
@@ -64,6 +70,9 @@ html.dark {
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-brand-ink: var(--brand-ink);
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-gold-soft: var(--gold-soft);
   --color-positive: var(--positive);
   --color-positive-soft: var(--positive-soft);
   --color-positive-border: var(--positive-border);
@@ -114,11 +123,6 @@ input:-webkit-autofill:focus {
 
 body {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--text-primary) 5.5%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 24px 24px;
   color: var(--text-primary);
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -126,6 +130,44 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.25s ease, color 0.25s ease;
+  isolation: isolate;
+}
+
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 66% 46% at 12% 8%, rgba(17, 34, 77, 0.08), transparent 76%),
+    radial-gradient(ellipse 54% 46% at 88% 40%, rgba(166, 124, 30, 0.055), transparent 78%),
+    radial-gradient(ellipse 60% 48% at 42% 100%, rgba(17, 34, 77, 0.045), transparent 76%);
+}
+
+.ambient-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image:
+    linear-gradient(rgba(17, 34, 77, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 34, 77, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 42%, #000 8%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 42%, #000 8%, transparent 100%);
+}
+
+html.dark .ambient-backdrop {
+  background:
+    radial-gradient(ellipse 66% 46% at 12% 8%, rgba(34, 66, 131, 0.18), transparent 76%),
+    radial-gradient(ellipse 54% 46% at 88% 40%, rgba(212, 175, 55, 0.07), transparent 78%),
+    radial-gradient(ellipse 60% 48% at 42% 100%, rgba(25, 49, 98, 0.15), transparent 76%);
+}
+
+html.dark .ambient-backdrop::after {
+  background-image:
+    linear-gradient(rgba(213, 221, 238, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(213, 221, 238, 0.035) 1px, transparent 1px);
 }
 
 .full-bleed {
@@ -165,67 +207,69 @@ body {
 
 .landing-bg-market {
   background:
-    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(15, 118, 110, 0.12) 0%, rgba(4, 120, 87, 0.04) 45%, transparent 74%),
-    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(4, 120, 87, 0.06) 0%, transparent 70%);
+    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(17, 34, 77, 0.1) 0%, rgba(166, 124, 30, 0.035) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(17, 34, 77, 0.05) 0%, transparent 70%);
 }
 
 html.dark .landing-bg-market {
   background:
-    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(45, 212, 191, 0.14) 0%, rgba(15, 118, 110, 0.05) 45%, transparent 74%),
-    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(45, 212, 191, 0.06) 0%, transparent 70%);
+    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(212, 175, 55, 0.11) 0%, rgba(33, 63, 124, 0.12) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(212, 175, 55, 0.045) 0%, transparent 70%);
 }
 
 .landing-bg-scoring {
   background:
-    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(79, 70, 229, 0.1) 0%, rgba(71, 85, 105, 0.04) 45%, transparent 74%),
-    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(71, 85, 105, 0.07) 0%, transparent 70%);
+    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(17, 34, 77, 0.08) 0%, rgba(166, 124, 30, 0.035) 45%, transparent 74%),
+    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(71, 85, 105, 0.045) 0%, transparent 70%);
 }
 
 html.dark .landing-bg-scoring {
   background:
-    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(99, 102, 241, 0.16) 0%, rgba(51, 65, 85, 0.06) 45%, transparent 74%),
-    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
+    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(36, 67, 133, 0.19) 0%, rgba(212, 175, 55, 0.035) 45%, transparent 74%),
+    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(212, 175, 55, 0.045) 0%, transparent 70%);
 }
 
 .landing-bg-news {
   background:
-    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(217, 119, 6, 0.095) 0%, rgba(180, 83, 9, 0.03) 45%, transparent 74%),
-    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(217, 119, 6, 0.055) 0%, transparent 70%);
+    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(166, 124, 30, 0.085) 0%, rgba(17, 34, 77, 0.03) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(166, 124, 30, 0.05) 0%, transparent 70%);
 }
 
 html.dark .landing-bg-news {
   background:
-    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(245, 158, 11, 0.12) 0%, rgba(180, 83, 9, 0.04) 45%, transparent 74%),
-    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(245, 158, 11, 0.05) 0%, transparent 70%);
+    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(229, 199, 107, 0.1) 0%, rgba(212, 175, 55, 0.035) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(229, 199, 107, 0.045) 0%, transparent 70%);
 }
 
 .landing-bg-start {
   background:
-    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(15, 118, 110, 0.14) 0%, rgba(17, 94, 89, 0.045) 46%, transparent 75%),
-    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(15, 118, 110, 0.07) 0%, transparent 70%);
+    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(17, 34, 77, 0.11) 0%, rgba(166, 124, 30, 0.04) 46%, transparent 75%),
+    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(17, 34, 77, 0.055) 0%, transparent 70%);
 }
 
 html.dark .landing-bg-start {
   background:
-    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(45, 212, 191, 0.17) 0%, rgba(15, 118, 110, 0.06) 46%, transparent 75%),
-    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(45, 212, 191, 0.07) 0%, transparent 70%);
+    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(212, 175, 55, 0.12) 0%, rgba(33, 63, 124, 0.11) 46%, transparent 75%),
+    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(212, 175, 55, 0.05) 0%, transparent 70%);
 }
 
 /* Editorial subpage surfaces, rim-lights, lightweight hover spotlight, scrollbar helper & ticker marquee */
 .editorial-surface {
   background-color: var(--bg-surface);
-  border: 1px solid #DDE3EC;
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(11, 18, 32, 0.04),
-    0 12px 28px -16px rgba(11, 18, 32, 0.11);
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 1px 2px rgba(11, 19, 43, 0.035),
+    0 14px 34px -18px rgba(11, 19, 43, 0.16);
 }
 
 html.dark .editorial-surface {
   background-color: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 14px 32px -18px rgba(0, 0, 0, 0.72);
 }
 
@@ -237,7 +281,7 @@ html.dark .editorial-surface {
 
 .editorial-surface-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(15, 118, 110, 0.28);
+  border-color: color-mix(in srgb, var(--gold) 42%, var(--border-subtle));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 2px 4px rgba(11, 18, 32, 0.05),
@@ -245,10 +289,42 @@ html.dark .editorial-surface {
 }
 
 html.dark .editorial-surface-interactive:hover {
-  border-color: rgba(45, 212, 191, 0.28);
+  border-color: rgba(212, 175, 55, 0.34);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 18px 38px -18px rgba(0, 0, 0, 0.8);
+}
+
+.landing-cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.landing-cinematic::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(ellipse at 50% 42%, transparent 20%, color-mix(in srgb, var(--bg-canvas) 48%, transparent) 100%);
+}
+
+.landing-cinematic canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+}
+
+html.dark .landing-cinematic canvas {
+  opacity: 0.62;
+}
+
+@media (max-width: 1023px), (prefers-reduced-motion: reduce) {
+  .landing-cinematic canvas {
+    display: none;
+  }
 }
 
 .spotlight-surface {

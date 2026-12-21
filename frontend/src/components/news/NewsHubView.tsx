@@ -51,9 +51,9 @@ const SENTIMENT_BAR: Record<SentimentLabel, string> = {
 
 const HERO_FALLBACK_GRADIENT: Record<SentimentLabel, string> = {
   positive:
-    "bg-[radial-gradient(ellipse_at_top_left,rgba(15,118,110,0.22),transparent_62%),radial-gradient(ellipse_at_bottom_right,rgba(4,120,87,0.16),transparent_65%),linear-gradient(135deg,#EFF6F5_0%,#E2ECEB_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(45,212,191,0.2),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(52,211,153,0.12),transparent_65%),linear-gradient(135deg,#122022_0%,#0E151B_100%)]",
+    "bg-[radial-gradient(ellipse_at_top_left,rgba(166,124,30,0.18),transparent_62%),radial-gradient(ellipse_at_bottom_right,rgba(17,34,77,0.08),transparent_65%),linear-gradient(135deg,#F6F5F1_0%,#EEE9DC_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.2),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(33,63,124,0.16),transparent_65%),linear-gradient(135deg,#141A2B_0%,#0E1422_100%)]",
   neutral:
-    "bg-[radial-gradient(ellipse_at_top_left,rgba(15,118,110,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(71,85,105,0.14),transparent_68%),linear-gradient(135deg,#F1F5F9_0%,#E2E8F0_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(99,102,241,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(51,65,85,0.22),transparent_65%),linear-gradient(135deg,#161D29_0%,#0F141B_100%)]",
+    "bg-[radial-gradient(ellipse_at_top_left,rgba(17,34,77,0.12),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(166,124,30,0.08),transparent_68%),linear-gradient(135deg,#F6F5F1_0%,#E8E9ED_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(33,63,124,0.2),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(212,175,55,0.08),transparent_65%),linear-gradient(135deg,#161D29_0%,#0F141B_100%)]",
   negative:
     "bg-[radial-gradient(ellipse_at_top_left,rgba(185,28,28,0.16),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(217,119,6,0.12),transparent_65%),linear-gradient(135deg,#FBF2F2_0%,#F3E8E8_100%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(251,113,133,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(245,158,11,0.12),transparent_65%),linear-gradient(135deg,#211519_0%,#12141A_100%)]",
 };
