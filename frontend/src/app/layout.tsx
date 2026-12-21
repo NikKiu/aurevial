@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { WatchlistProvider } from "@/components/watchlist/WatchlistProvider";
+import { NewsPreferencesProvider } from "@/components/news/NewsPreferencesProvider";
 import { DataPreloader } from "@/components/layout/DataPreloader";
 import "./globals.css";
 
@@ -18,8 +20,14 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const interCyrillic = Inter({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+});
+
 const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
   variable: "--font-jetbrains-mono",
   weight: ["400", "500", "600", "700"],
 });
@@ -68,29 +76,33 @@ export default function RootLayout({
     <html
       lang="de"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${interCyrillic.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <ThemeProvider>
-          <AuthProvider>
-            <WatchlistProvider>
-              <DataPreloader />
-              <Suspense
-                fallback={
-                  <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />
-                }
-              >
-                <Navbar />
-              </Suspense>
-              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-                {children}
-              </main>
-              <Footer />
-            </WatchlistProvider>
-          </AuthProvider>
+          <LocaleProvider>
+            <AuthProvider>
+              <WatchlistProvider>
+                <NewsPreferencesProvider>
+                  <DataPreloader />
+                  <Suspense
+                    fallback={
+                      <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />
+                    }
+                  >
+                    <Navbar />
+                  </Suspense>
+                  <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                    {children}
+                  </main>
+                  <Footer />
+                </NewsPreferencesProvider>
+              </WatchlistProvider>
+            </AuthProvider>
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>

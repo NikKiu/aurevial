@@ -1,18 +1,26 @@
+import { getIntlLocale, type AppLocale } from "@/locales";
+
 const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   USD: "$",
   GBP: "£",
   CHF: "CHF",
   JPY: "¥",
+  RUB: "₽",
 };
 
-export function formatPrice(value: number | null | undefined, currency = "USD"): string {
+export function formatPrice(
+  value: number | null | undefined,
+  currency = "USD",
+  locale: AppLocale = "de"
+): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
   const code = (currency || "USD").toUpperCase();
+  const intlLocale = getIntlLocale(locale);
   try {
-    return new Intl.NumberFormat("de-DE", {
+    return new Intl.NumberFormat(intlLocale, {
       style: "currency",
       currency: code,
       minimumFractionDigits: 2,
@@ -20,18 +28,21 @@ export function formatPrice(value: number | null | undefined, currency = "USD"):
     }).format(value);
   } catch {
     const sym = CURRENCY_SYMBOLS[code] || code;
-    return `${value.toLocaleString("de-DE", {
+    return `${value.toLocaleString(intlLocale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })} ${sym}`;
   }
 }
 
-export function formatIndexPoints(value: number | null | undefined): string {
+export function formatIndexPoints(
+  value: number | null | undefined,
+  locale: AppLocale = "de"
+): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
-  return value.toLocaleString("de-DE", {
+  return value.toLocaleString(getIntlLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -40,26 +51,29 @@ export function formatIndexPoints(value: number | null | undefined): string {
 export function formatPercent(
   value: number | null | undefined,
   signed = true,
-  decimals = 2
+  decimals = 2,
+  locale: AppLocale = "de"
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
   const sign = signed && value > 0 ? "+" : "";
-  return `${sign}${value.toLocaleString("de-DE", {
+  const formatted = value.toLocaleString(getIntlLocale(locale), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  })} %`;
+  });
+  return locale === "en" ? `${sign}${formatted}%` : `${sign}${formatted} %`;
 }
 
 export function formatCompactNumber(
   value: number | null | undefined,
-  currency?: string
+  currency?: string,
+  locale: AppLocale = "de"
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
-  const formatted = new Intl.NumberFormat("de-DE", {
+  const formatted = new Intl.NumberFormat(getIntlLocale(locale), {
     notation: "compact",
     maximumFractionDigits: 2,
   }).format(value);
@@ -69,40 +83,47 @@ export function formatCompactNumber(
   return `${formatted} ${currency.toUpperCase()}`;
 }
 
-export function formatDecimal(value: number | null | undefined, decimals = 2): string {
+export function formatDecimal(
+  value: number | null | undefined,
+  decimals = 2,
+  locale: AppLocale = "de"
+): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
-  return value.toLocaleString("de-DE", {
+  return value.toLocaleString(getIntlLocale(locale), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 }
 
-export function formatDateShort(isoDate: string): string {
+export function formatDateShort(isoDate: string, locale: AppLocale = "de"): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
   }
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     day: "2-digit",
     month: "2-digit",
   }).format(parsed);
 }
 
-export function formatDateFull(isoDate: string): string {
+export function formatDateFull(isoDate: string, locale: AppLocale = "de"): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
   }
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(parsed);
 }
 
-export function formatTimestamp(isoString: string | null | undefined): string {
+export function formatTimestamp(
+  isoString: string | null | undefined,
+  locale: AppLocale = "de"
+): string {
   if (!isoString) {
     return "—";
   }
@@ -110,7 +131,7 @@ export function formatTimestamp(isoString: string | null | undefined): string {
   if (Number.isNaN(parsed.getTime())) {
     return "—";
   }
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
@@ -118,7 +139,10 @@ export function formatTimestamp(isoString: string | null | undefined): string {
   }).format(parsed);
 }
 
-export function formatRelativeTime(isoString: string | null | undefined): string {
+export function formatRelativeTime(
+  isoString: string | null | undefined,
+  locale: AppLocale = "de"
+): string {
   if (!isoString) {
     return "";
   }
@@ -128,24 +152,36 @@ export function formatRelativeTime(isoString: string | null | undefined): string
   }
   const diffSeconds = Math.floor((Date.now() - parsed.getTime()) / 1000);
   if (diffSeconds < 60) {
-    return "gerade eben";
+    return locale === "en" ? "just now" : locale === "ru" ? "только что" : "gerade eben";
   }
   const diffMinutes = Math.floor(diffSeconds / 60);
   if (diffMinutes < 60) {
-    return `vor ${diffMinutes} Min.`;
+    return locale === "en"
+      ? `${diffMinutes}m ago`
+      : locale === "ru"
+      ? `${diffMinutes} мин. назад`
+      : `vor ${diffMinutes} Min.`;
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return `vor ${diffHours} Std.`;
+    return locale === "en"
+      ? `${diffHours}h ago`
+      : locale === "ru"
+      ? `${diffHours} ч. назад`
+      : `vor ${diffHours} Std.`;
   }
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays === 1) {
-    return "gestern";
+    return locale === "en" ? "yesterday" : locale === "ru" ? "вчера" : "gestern";
   }
   if (diffDays < 7) {
-    return `vor ${diffDays} Tagen`;
+    return locale === "en"
+      ? `${diffDays}d ago`
+      : locale === "ru"
+      ? `${diffDays} дн. назад`
+      : `vor ${diffDays} Tagen`;
   }
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     day: "2-digit",
     month: "short",
   }).format(parsed);

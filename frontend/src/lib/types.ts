@@ -187,6 +187,16 @@ export interface RecommendationsResponse {
 
 export type NewsCategory = "all" | "markets" | "companies" | "politics";
 export type NewsArticleCategory = "markets" | "companies" | "politics";
+export type NewsLanguage = "de" | "en" | "ru";
+export type NewsTopic =
+  | "macro"
+  | "equities"
+  | "tech_ai"
+  | "crypto"
+  | "energy_commodities"
+  | "dach_eu"
+  | "us_markets"
+  | "geopolitics";
 
 export interface NewsArticleItem {
   id: string;
@@ -198,16 +208,26 @@ export interface NewsArticleItem {
   category_label: string;
   image_url: string | null;
   original_url: string;
+  url?: string;
+  language?: NewsLanguage;
+  topics?: NewsTopic[];
   related_tickers: string[];
   sentiment_score: number;
   sentiment_label: SentimentLabel;
+  sentiment?: SentimentLabel | null;
 }
 
 export interface NewsHubResponse {
   items: NewsArticleItem[];
   total_count: number;
+  filtered_count?: number;
   applied_category: NewsCategory;
+  applied_topics?: NewsTopic[];
+  applied_languages?: NewsLanguage[];
   counts_by_category: Record<string, number>;
+  counts_by_language?: Record<string, number>;
+  counts_by_topic?: Record<string, number>;
+  active_sources?: string[];
   updated_at: string;
 }
 
@@ -226,6 +246,8 @@ export interface NewsDetailResponse {
   category_label: string;
   image_url: string | null;
   original_url: string;
+  language?: NewsLanguage;
+  topics?: NewsTopic[];
   related_tickers: string[];
   sentiment_score: number;
   sentiment_label: SentimentLabel;

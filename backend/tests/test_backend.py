@@ -818,4 +818,227 @@ def test_finnhub_uses_header_and_skips_when_unset(monkeypatch) -> None:
         assert kwargs["headers"]["X-Finnhub-Token"] == "header-only-token"
 
 
+def test_russian_headline_sentiment() -> None:
+    pos_score, pos_label, pos_kw = score_headline_sentiment(
+        "Прибыль Сбербанка достигла рекорда, акции выросли"
+    )
+    assert pos_label == "positive"
+    assert pos_score > 65
+    assert pos_kw
 
+    neg_score, neg_label, neg_kw = score_headline_sentiment(
+        "Обвал рынка на фоне новых санкций и риска рецессии"
+    )
+    assert neg_label == "negative"
+    assert neg_score < 35
+    assert neg_kw
+
+
+def test_rss_and_atom_parsing_multilang_and_safety() -> None:
+    import re
+    from core.security import NEWS_ID_PATTERN
+    from services.news_aggregator import RssFeedSource, parse_rss_or_atom
+
+    id_re = re.compile(NEWS_ID_PATTERN)
+
+    ru_rss = """<?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE rss [<!ENTITY xxe "bad">]>
+    <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+      <channel>
+        <item>
+          <title>ЦБ РФ сохранил ключевую ставку &amp; прогноз инфляции</title>
+          <description><![CDATA[<p>Решение регулятора поддержало рубль и облигации.</p>]]></description>
+          <link>https://www.rbc.ru/economics/test-article?utm_source=rss</link>
+          <pubDate>Sun, 20 Dec 2026 10:00:00 GMT</pubDate>
+          <media:thumbnail url="https://s.rbc.ru/thumb.jpg" />
+        </item>
+        <item>
+          <title>Evil link test</title>
+          <link>javascript:alert(1)</link>
+          <pubDate>Sun, 20 Dec 2026 09:00:00 GMT</pubDate>
+        </item>
+      </channel>
+    </rss>""".encode("utf-8")
+
+    ru_source = RssFeedSource(
+        key="test_ru",
+        name="РБК",
+        url="https://example.com/rss",
+        language="ru",
+        default_topics=("macro",),
+        default_category="politics",
+    )
+    ru_items = parse_rss_or_atom(ru_rss, ru_source)
+    assert len(ru_items) == 2
+    first, _ = ru_items[0]
+    assert first.language == "ru"
+    assert id_re.match(first.id)
+    assert "<p>" not in first.summary
+    assert first.image_url == "https://s.rbc.ru/thumb.jpg"
+    assert "macro" in first.topics
+    assert ru_items[1][0].original_url == ""
+
+    en_atom = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom">
+      <entry>
+        <title>NVIDIA AI chip demand beats Wall Street estimates</title>
+        <summary>Semiconductor growth lifts Nasdaq tech shares higher.</summary>
+        <link rel="alternate" href="https://example.com/nvda-ai" />
+        <published>2026-12-20T11:30:00Z</published>
+      </entry>
+    </feed>""".encode("utf-8")
+    en_source = RssFeedSource(
+        key="test_en",
+        name="Test EN",
+        url="https://example.com/atom",
+        language="en",
+        default_topics=("us_markets",),
+        default_category="markets",
+    )
+    en_items = parse_rss_or_atom(en_atom, en_source)
+    assert len(en_items) == 1
+    assert "tech_ai" in en_items[0][0].topics
+    assert "NVDA" in en_items[0][0].related_tickers
+    assert en_items[0][0].sentiment_label == "positive"
+
+
+def test_news_deduplication_and_error_isolation(monkeypatch) -> None:
+    import asyncio
+    from services import news_aggregator
+    from services.cache import news_article_cache
+
+    a1 = news_aggregator.build_article_record(
+        title="ECB holds interest rates steady in Frankfurt meeting",
+        summary="Inflation stays muted across the eurozone.",
+        source="FAZ",
+        url="https://example.com/ecb?utm_source=rss&utm_medium=feed",
+        published_at="2026-12-20T12:00:00+00:00",
+        language="de",
+        default_topics=("macro", "dach_eu"),
+    )
+    a2 = news_aggregator.build_article_record(
+        title="ECB holds rates steady in Frankfurt",
+        summary="Duplicate coverage from another feed.",
+        source="Handelsblatt",
+        url="https://example.com/ecb?ref=home",
+        published_at="2026-12-20T11:55:00+00:00",
+        language="de",
+        default_topics=("macro",),
+    )
+    a3 = news_aggregator.build_article_record(
+        title="Bitcoin surges past key resistance level amid ETF inflows",
+        summary="Crypto markets rally sharply.",
+        source="CoinDesk",
+        url="https://example.com/btc",
+        published_at="2026-12-20T11:50:00+00:00",
+        language="en",
+        default_topics=("crypto",),
+    )
+    assert a1 is not None and a2 is not None and a3 is not None
+    deduped = news_aggregator.dedupe_articles([a1, a2, a3])
+    assert len(deduped) == 2
+
+    # Ensure error isolation when some feeds raise exceptions and optional API keys are unset.
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+    monkeypatch.delenv("GNEWS_API_KEY", raising=False)
+    monkeypatch.delenv("NEWSDATA_API_KEY", raising=False)
+    news_article_cache.clear()
+
+    async def fake_fetch_rss(_client, source):
+        if source.language == "en":
+            raise RuntimeError("Simulated feed timeout")
+        if source.language == "ru":
+            return [a3]
+        return [a1]
+
+    with (
+        patch.object(news_aggregator, "_fetch_rss_source", side_effect=fake_fetch_rss),
+        patch.object(news_aggregator, "RSS_FEED_SOURCES", news_aggregator.RSS_FEED_SOURCES[:3]),
+    ):
+        results = asyncio.run(news_aggregator.fetch_aggregated_news_async())
+
+    assert len(results) >= 1
+    news_article_cache.clear()
+
+
+def test_news_hub_filters_topics_languages_and_limit() -> None:
+    from services import market_data
+
+    de_item = NewsArticleItem(
+        id="dax-macro-12345678",
+        title="EZB senkt Zinsen und stützt DAX",
+        summary="Makro-Impuls für Europa.",
+        source="Handelsblatt",
+        published_at="2026-12-20T12:00:00+00:00",
+        category="politics",
+        category_label="Politik & Wirtschaft",
+        original_url="https://example.com/de",
+        url="https://example.com/de",
+        language="de",
+        topics=["macro", "dach_eu"],
+        sentiment_score=65.0,
+        sentiment_label="positive",
+        sentiment="positive",
+    )
+    en_item = NewsArticleItem(
+        id="nvda-ai-12345678",
+        title="NVIDIA AI chips drive record revenue",
+        summary="Tech surge continues.",
+        source="CNBC",
+        published_at="2026-12-20T11:30:00+00:00",
+        category="companies",
+        category_label="Unternehmen",
+        original_url="https://example.com/en",
+        url="https://example.com/en",
+        language="en",
+        topics=["tech_ai", "us_markets"],
+        sentiment_score=80.0,
+        sentiment_label="positive",
+        sentiment="positive",
+    )
+    ru_item = NewsArticleItem(
+        id="cb-rf-12345678",
+        title="ЦБ РФ обновил прогноз по инфляции",
+        summary="Макроэкономика России.",
+        source="РБК",
+        published_at="2026-12-20T11:00:00+00:00",
+        category="politics",
+        category_label="Politik & Wirtschaft",
+        original_url="https://example.com/ru",
+        url="https://example.com/ru",
+        language="ru",
+        topics=["macro"],
+        sentiment_score=50.0,
+        sentiment_label="neutral",
+        sentiment="neutral",
+    )
+
+    with patch(
+        "services.market_data._load_news_hub_articles",
+        return_value=([de_item, en_item, ru_item], "2026-12-20T12:00:00+00:00"),
+    ):
+        res_ru = market_data.get_news_hub(languages=["ru"])
+        assert len(res_ru.items) == 1
+        assert res_ru.items[0].language == "ru"
+        assert res_ru.counts_by_language == {"de": 1, "en": 1, "ru": 1}
+
+        res_combo = market_data.get_news_hub(topics=["tech_ai", "macro"], languages=["de", "en", "ru"], limit=2)
+        assert res_combo.total_count == 3
+        assert res_combo.filtered_count == 3
+        assert len(res_combo.items) == 2
+
+    client = TestClient(app)
+    assert client.get("/api/news?languages=fr").status_code == 400
+    assert client.get("/api/news?topics=invalid_topic").status_code == 400
+    assert client.get("/api/news?limit=500").status_code == 422
+
+    with patch(
+        "services.market_data._load_news_hub_articles",
+        return_value=([de_item, en_item, ru_item], "2026-12-20T12:00:00+00:00"),
+    ):
+        r = client.get("/api/news?topics=tech_ai,macro&languages=de,en,ru&limit=2")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["filtered_count"] == 3
+        assert len(body["items"]) == 2
+        assert body["counts_by_language"] == {"de": 1, "en": 1, "ru": 1}

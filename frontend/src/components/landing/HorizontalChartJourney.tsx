@@ -15,12 +15,14 @@ import {
 import { ArrowRight, Cloud, HardDrive, Star } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote, NewsItem } from "@/lib/types";
+import { interpolate } from "@/locales";
 import { CinematicBackdrop } from "./CinematicBackdrop";
 import { BlurText } from "./BlurText";
 import { SpotlightCard } from "./SpotlightCard";
@@ -217,12 +219,13 @@ function IndexSummaryPill({
   indices: IndexQuote[];
   hasLiveData: boolean;
 }) {
+  const { locale, t } = useTranslation();
   const topThree = indices.filter((idx) => idx.price !== null).slice(0, 3);
   if (topThree.length === 0) return null;
 
   return (
     <div
-      aria-label="Aktuelle Index-Kurzübersicht"
+      aria-label={t.landing.indexPillAria}
       className="inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl border border-line-strong/85 bg-surface/94 px-5 py-3.5 shadow-sm backdrop-blur-md"
     >
       {topThree.map((idx) => {
@@ -234,7 +237,7 @@ function IndexSummaryPill({
           >
             <span className="font-semibold text-ink">{idx.name}</span>
             <span className="font-mono font-medium text-ink">
-              {formatIndexPoints(idx.price)}
+              {formatIndexPoints(idx.price, locale)}
             </span>
             <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs font-semibold text-ink-secondary">
               {formatCurrencyCode(idx.currency)}
@@ -246,14 +249,14 @@ function IndexSummaryPill({
                   : "text-rose-800 dark:text-rose-300"
               }`}
             >
-              {formatPercent(idx.change_percent)}
+              {formatPercent(idx.change_percent, true, 2, locale)}
             </span>
           </div>
         );
       })}
       {!hasLiveData && (
         <span className="text-xs font-medium text-ink-secondary">
-          Vorschau
+          {t.common.preview}
         </span>
       )}
     </div>
@@ -269,15 +272,17 @@ function MarketListCard({
   hasLiveData: boolean;
   updatedAt: string | null;
 }) {
+  const { locale, t } = useTranslation();
+
   return (
     <SpotlightCard className="rounded-2xl border border-line-strong/80 bg-surface/94 p-5 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)] backdrop-blur-xl sm:p-6 dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.72)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
         <div>
-          <h3 className="text-base font-semibold text-ink">Globale Leitindizes</h3>
+          <h3 className="text-base font-semibold text-ink">{t.landing.indexCardTitle}</h3>
           <p className="mt-0.5 font-mono text-xs text-ink-secondary">
             {hasLiveData && updatedAt
-              ? `Live · Stand ${formatTimestamp(updatedAt)}`
-              : "Beispiel-Vorschau · 15 Min. TTL"}
+              ? interpolate(t.landing.indexCardLive, { time: formatTimestamp(updatedAt, locale) })
+              : t.landing.indexCardPreview}
           </p>
         </div>
         <span className="rounded-md bg-elevated px-2 py-1 font-mono text-xs font-semibold text-ink-secondary">
@@ -319,7 +324,7 @@ function MarketListCard({
 
               <div className="shrink-0 text-right font-mono tabular-nums">
                 <p className="text-sm font-semibold text-ink">
-                  {hasPrice ? formatIndexPoints(idx.price) : "—"}
+                  {hasPrice ? formatIndexPoints(idx.price, locale) : "—"}
                   {hasPrice && (
                     <span className="ml-1.5 text-xs font-medium text-ink-secondary">
                       {formatCurrencyCode(idx.currency)}
@@ -335,7 +340,7 @@ function MarketListCard({
                       : "text-rose-800 dark:text-rose-300"
                   }`}
                 >
-                  {hasPrice ? formatPercent(idx.change_percent) : "n. v."}
+                  {hasPrice ? formatPercent(idx.change_percent, true, 2, locale) : t.common.notAvailable}
                 </p>
               </div>
             </li>
@@ -355,6 +360,7 @@ function WatchlistCard({
   syncMode: "supabase" | "local";
   isAuthenticated: boolean;
 }) {
+  const { t } = useTranslation();
   const displayTickers =
     tickers.length > 0 ? tickers.slice(0, 4) : ["AAPL", "SAP.DE", "NVDA", "MSFT"];
   const isExample = tickers.length === 0;
@@ -364,12 +370,12 @@ function WatchlistCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
         <div>
           <h3 className="text-base font-semibold text-ink">
-            {isExample ? "Watchlist-Vorschau" : "Deine Watchlist"}
+            {isExample ? t.landing.watchlistPreviewTitle : t.landing.watchlistUserTitle}
           </h3>
           <p className="mt-0.5 text-xs text-ink-secondary">
             {syncMode === "supabase"
-              ? "Synchronisiert via Supabase"
-              : "Gast-Modus · lokal im Browser"}
+              ? t.landing.watchlistSyncCloud
+              : t.landing.watchlistSyncLocal}
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary">
@@ -410,7 +416,7 @@ function WatchlistCard({
                     <MarketStatusBadge symbol={symbol} compact />
                   </div>
                   <p className="truncate text-xs text-ink-secondary">
-                    {meta?.name || "Individueller Watchlist-Titel"}
+                    {meta?.name || t.landing.watchlistCustomName}
                   </p>
                 </div>
               </div>
@@ -428,7 +434,7 @@ function WatchlistCard({
                     href={`/stock/${encodeURIComponent(symbol)}`}
                     className={`rounded font-sans text-xs font-semibold text-brand hover:underline ${FOCUS_RING}`}
                   >
-                    Öffnen
+                    {t.common.open}
                   </Link>
                 )}
               </div>
@@ -439,8 +445,8 @@ function WatchlistCard({
 
       <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-secondary">
         {isAuthenticated
-          ? "Design-Modus und Favoriten sind automatisch geräteübergreifend synchron."
-          : "Beim Login werden lokal gespeicherte Favoriten einmalig in dein Konto übernommen."}
+          ? t.landing.watchlistFooterAuth
+          : t.landing.watchlistFooterGuest}
       </p>
     </div>
   );
@@ -451,6 +457,7 @@ export function HorizontalChartJourney({
   news,
   updatedAt,
 }: HorizontalChartJourneyProps) {
+  const { t } = useTranslation();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mobileRef = useRef<HTMLDivElement | null>(null);
@@ -604,6 +611,11 @@ export function HorizontalChartJourney({
   const effectiveIndices =
     indices && indices.length > 0 ? indices : FALLBACK_INDICES;
   const hasLiveIndices = Boolean(indices && indices.length > 0);
+  const localizedFallbackNews = [
+    { ...FALLBACK_NEWS[0], title: t.landing.s3FallbackNews.n1Title },
+    { ...FALLBACK_NEWS[1], title: t.landing.s3FallbackNews.n2Title },
+    { ...FALLBACK_NEWS[2], title: t.landing.s3FallbackNews.n3Title },
+  ];
   const effectiveNews =
     news && news.length >= 3
       ? news.slice(0, 3).map((item) => ({
@@ -613,8 +625,33 @@ export function HorizontalChartJourney({
           sentiment_label: item.sentiment_label,
           sentiment_score: item.sentiment_score,
         }))
-      : FALLBACK_NEWS;
+      : localizedFallbackNews;
   const hasLiveNews = Boolean(news && news.length >= 3);
+
+  const stationShortLabels = [
+    t.landing.stationLabels.s0,
+    t.landing.stationLabels.s1,
+    t.landing.stationLabels.s2,
+    t.landing.stationLabels.s3,
+    t.landing.stationLabels.s4,
+  ];
+  const stationAriaLabels = [
+    t.landing.stationAria.s0,
+    t.landing.stationAria.s1,
+    t.landing.stationAria.s2,
+    t.landing.stationAria.s3,
+    t.landing.stationAria.s4,
+  ];
+  const localizedPillars = [
+    { ...SCORE_PILLARS[0], label: t.landing.pillars.analystLabel, detail: t.landing.pillars.analystDetail },
+    { ...SCORE_PILLARS[1], label: t.landing.pillars.sentimentLabel, detail: t.landing.pillars.sentimentDetail },
+    { ...SCORE_PILLARS[2], label: t.landing.pillars.momentumLabel, detail: t.landing.pillars.momentumDetail },
+  ];
+  const sentimentLabelMap = {
+    positive: t.sentiment.positive,
+    neutral: t.sentiment.neutral,
+    negative: t.sentiment.risk,
+  };
 
   const revealInitial = shouldReduceMotion
     ? { opacity: 1, y: 0 }
@@ -626,7 +663,7 @@ export function HorizontalChartJourney({
       <div
         ref={trackRef}
         className="hidden"
-        aria-label="Horizontale Markt-Reise entlang der Kurslinie"
+        aria-label={t.landing.trackAria}
       >
         <div className="sticky top-16 flex h-[calc(100svh-4rem)] w-full flex-col overflow-hidden">
           <CinematicBackdrop scrollProgress={journeyProgress} />
@@ -779,7 +816,7 @@ export function HorizontalChartJourney({
 
               {/* ---------- STATION 0: HERO EINSTIEG (0vw..100vw) ---------- */}
               <section
-                aria-label="Station 0: Einstieg"
+                aria-label={stationAriaLabels[0]}
                 onFocusCapture={() => {
                   if (activeStation !== 0) scrollToStation(0);
                 }}
@@ -792,28 +829,26 @@ export function HorizontalChartJourney({
                   className="max-w-4xl space-y-6"
                 >
                   <p className="inline-block rounded-full border border-line-strong/70 bg-surface/90 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-brand backdrop-blur-sm">
-                    MarketPulse · Aktien · Marktdaten · News-Sentiment
+                    {t.landing.eyebrow}
                   </p>
 
                   <h1 className="text-5xl font-semibold tracking-[-0.035em] text-ink xl:text-[4.25rem] xl:leading-[1.04]"><BlurText>
-                    Finanzmärkte klar lesen,
+                    {t.landing.headlineLine1}
                     <br />
-                    bevor der Lärm beginnt.
+                    {t.landing.headlineLine2}
                   </BlurText></h1>
 
                   <p className="mx-auto max-w-2xl text-lg leading-relaxed text-ink-secondary xl:text-xl">
-                    Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes
-                    News-Sentiment und deine geräteübergreifende Watchlist —
-                    entlang einer ruhigen, durchgehenden Kurslinie.
+                    {t.landing.subline}
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
                     <Link id="hero-cta-market" href="/market" className={PRIMARY_BTN}>
-                      Zum Markt-Report
+                      {t.landing.ctaMarket}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link id="hero-cta-news" href="/news" className={SECONDARY_BTN}>
-                      News entdecken
+                      {t.landing.ctaNews}
                     </Link>
                   </div>
 
@@ -825,14 +860,14 @@ export function HorizontalChartJourney({
                   </div>
 
                   <p className="pt-1 font-mono text-xs font-medium text-ink-secondary">
-                    Scrollen, um entlang des Charts zu reisen →
+                    {t.landing.scrollHint}
                   </p>
                 </motion.div>
               </section>
 
               {/* ---------- STATION 1: LIVE-MARKT-ÜBERBLICK (100vw..200vw) ---------- */}
               <section
-                aria-label="Station 1: Live-Markt-Überblick"
+                aria-label={stationAriaLabels[1]}
                 onFocusCapture={() => {
                   if (activeStation !== 1) scrollToStation(1);
                 }}
@@ -841,19 +876,17 @@ export function HorizontalChartJourney({
                 <div className="mx-auto grid w-full max-w-7xl grid-cols-12 items-center gap-10">
                   <div className="col-span-5 space-y-5 rounded-2xl border border-line/70 bg-surface/85 p-7 backdrop-blur-md">
                     <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
-                      Station 01 · Live-Markt-Überblick
+                      {t.landing.s1Eyebrow}
                     </p>
                     <h2 className="text-3xl font-semibold tracking-[-0.025em] text-ink xl:text-4xl xl:leading-[1.12]">
-                      Fünf Leitindizes. Ein ruhiger Horizont.
+                      {t.landing.s1Title}
                     </h2>
                     <p className="text-base leading-relaxed text-ink-secondary">
-                      DAX, S&amp;P 500, NASDAQ, Dow Jones und EURO STOXX 50 —
-                      übersichtlich gebündelt mit Währungsangabe (EUR / USD),
-                      aktueller Handelszeit und automatischem Tagesfazit.
+                      {t.landing.s1Body}
                     </p>
                     <div className="pt-1">
                       <Link href="/market" className={PRIMARY_BTN}>
-                        Zum Markt-Report
+                        {t.landing.ctaMarket}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </div>
@@ -871,7 +904,7 @@ export function HorizontalChartJourney({
 
               {/* ---------- STATION 2: TRANSPARENTES SCORING (200vw..300vw) ---------- */}
               <section
-                aria-label="Station 2: Transparentes Scoring"
+                aria-label={stationAriaLabels[2]}
                 onFocusCapture={() => {
                   if (activeStation !== 2) scrollToStation(2);
                 }}
@@ -880,20 +913,17 @@ export function HorizontalChartJourney({
                 <div className="mx-auto grid w-full max-w-7xl grid-cols-12 items-center gap-10">
                   <div className="col-span-5 space-y-5 self-start rounded-2xl border border-line/70 bg-surface/88 p-7 backdrop-blur-md">
                     <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
-                      Station 02 · Methodik &amp; Transparenz
+                      {t.landing.s2Eyebrow}
                     </p>
                     <h2 className="text-3xl font-semibold tracking-[-0.025em] text-ink xl:text-4xl xl:leading-[1.12]">
-                      Kein Blackbox-Algorithmus. Drei offene Säulen.
+                      {t.landing.s2Title}
                     </h2>
                     <p className="text-base leading-relaxed text-ink-secondary">
-                      Jeder Score zwischen 0 und 100 Punkten entsteht offen aus
-                      Analysten-Zielen, News-Sentiment und Kurs-Momentum. Fehlen
-                      einzelne Datenpunkte, werden die Gewichte automatisch
-                      proportional neu verteilt.
+                      {t.landing.s2Body}
                     </p>
                     <div className="pt-1">
                       <Link href="/recommendations" className={PRIMARY_BTN}>
-                        Alle Kaufempfehlungen
+                        {t.landing.s2Cta}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </div>
@@ -902,7 +932,7 @@ export function HorizontalChartJourney({
                   <div className="col-span-7 rounded-2xl border border-line-strong/80 bg-surface/95 p-7 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.72)]">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
                       <h3 className="text-base font-semibold text-ink">
-                        Score-Aufschlüsselung (0–100 Punkte)
+                        {t.landing.s2CardTitle}
                       </h3>
                       <span className="font-mono text-xs font-semibold text-brand">
                         45 / 30 / 25
@@ -910,7 +940,7 @@ export function HorizontalChartJourney({
                     </div>
 
                     <div className="mt-5 space-y-4">
-                      {SCORE_PILLARS.map((pillar, i) => (
+                      {localizedPillars.map((pillar, i) => (
                         <div key={pillar.key} className="space-y-1.5">
                           <div className="flex items-baseline justify-between gap-2 text-sm">
                             <span className="font-semibold text-ink">
@@ -959,7 +989,7 @@ export function HorizontalChartJourney({
 
               {/* ---------- STATION 3: NEWS-SENTIMENT PLATEAU (300vw..400vw) ---------- */}
               <section
-                aria-label="Station 3: Kuratiertes News-Sentiment"
+                aria-label={stationAriaLabels[3]}
                 onFocusCapture={() => {
                   if (activeStation !== 3) scrollToStation(3);
                 }}
@@ -968,19 +998,17 @@ export function HorizontalChartJourney({
                 <div className="mx-auto flex w-full max-w-7xl items-end justify-between gap-8">
                   <div className="max-w-2xl space-y-3 rounded-2xl border border-line/70 bg-surface/88 p-6 backdrop-blur-md">
                     <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
-                      Station 03 · Redaktioneller News-Hub
+                      {t.landing.s3Eyebrow}
                     </p>
                     <h2 className="text-3xl font-semibold tracking-[-0.025em] text-ink xl:text-4xl">
-                      Schlagzeilen nach Relevanz, nicht nach Lautstärke.
+                      {t.landing.s3Title}
                     </h2>
                     <p className="text-base leading-relaxed text-ink-secondary">
-                      Märkte, Unternehmen und Wirtschaftspolitik — dedupliziert,
-                      nach Sentiment eingeordnet und direkt mit betroffenen
-                      Aktien verknüpft.
+                      {t.landing.s3Body}
                     </p>
                   </div>
                   <Link href="/news" className={`${PRIMARY_BTN} shrink-0`}>
-                    News-Hub entdecken
+                    {t.landing.s3Cta}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -1002,7 +1030,7 @@ export function HorizontalChartJourney({
                           <span
                             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style.cls}`}
                           >
-                            {style.label} · {Math.round(item.sentiment_score)}
+                            {sentimentLabelMap[item.sentiment_label]} · {Math.round(item.sentiment_score)}
                           </span>
                         </div>
                         <h3 className="mt-3 text-sm font-semibold leading-snug text-ink">
@@ -1014,9 +1042,9 @@ export function HorizontalChartJourney({
                               {item.related_ticker}
                             </span>
                           ) : (
-                            <span>Makro-Meldung</span>
+                            <span>{t.landing.s3MacroLabel}</span>
                           )}
-                          <span>{hasLiveNews ? "Live" : "Vorschau"}</span>
+                          <span>{hasLiveNews ? t.common.live : t.common.preview}</span>
                         </div>
                       </motion.article>
                     );
@@ -1026,7 +1054,7 @@ export function HorizontalChartJourney({
 
               {/* ---------- STATION 4: GIPFEL & CTA (400vw..500vw) ---------- */}
               <section
-                aria-label="Station 4: Watchlist-Sync und Start"
+                aria-label={stationAriaLabels[4]}
                 onFocusCapture={() => {
                   if (activeStation !== 4) scrollToStation(4);
                 }}
@@ -1043,29 +1071,27 @@ export function HorizontalChartJourney({
 
                   <div className="col-span-6 space-y-5 rounded-2xl border border-line/70 bg-surface/90 p-8 backdrop-blur-md">
                     <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
-                      Station 04 · Gipfel &amp; Start
+                      {t.landing.s4Eyebrow}
                     </p>
                     <h2 className="text-3xl font-semibold tracking-[-0.03em] text-ink xl:text-4xl xl:leading-[1.12]">
-                      Bereit für den heutigen Handelstag?
+                      {t.landing.s4Title}
                     </h2>
                     <p className="text-base leading-relaxed text-ink-secondary">
-                      Öffne den tagesaktuellen Markt-Report, prüfe transparente
-                      Signale oder synchronisiere deine persönliche Watchlist
-                      sicher über Supabase Auth &amp; Row Level Security.
+                      {t.landing.s4Body}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link href="/market" className={PRIMARY_BTN}>
-                        Markt-Report öffnen
+                        {t.landing.s4CtaMarket}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <Link href="/recommendations" className={SECONDARY_BTN}>
-                        Signale ansehen
+                        {t.landing.s4CtaSignals}
                       </Link>
                       <Link
                         href={user ? "/watchlist" : "/login"}
                         className={`rounded-lg px-3 py-2 text-sm font-semibold text-brand transition hover:underline ${FOCUS_RING}`}
                       >
-                        {user ? "Zur Watchlist →" : "Anmelden →"}
+                        {user ? t.landing.s4ToWatchlist : t.landing.s4ToLogin}
                       </Link>
                     </div>
                   </div>
@@ -1076,7 +1102,7 @@ export function HorizontalChartJourney({
 
           {/* Fixed Bottom Mini-Progress Axis Bar */}
           <nav
-            aria-label="Chart-Stationen"
+            aria-label={t.landing.navAria}
             className="relative z-20 border-t border-line bg-surface/94 px-8 py-3 backdrop-blur-xl"
           >
             <div className="mx-auto max-w-7xl space-y-2.5">
@@ -1097,7 +1123,7 @@ export function HorizontalChartJourney({
                       key={node.index}
                       type="button"
                       onClick={() => scrollToStation(node.index)}
-                      aria-label={node.ariaLabel}
+                      aria-label={stationAriaLabels[node.index] ?? node.ariaLabel}
                       aria-current={isActive ? "step" : undefined}
                       className={`rounded-lg px-3 py-1 font-mono text-xs font-semibold transition ${FOCUS_RING} ${
                         isActive
@@ -1105,7 +1131,7 @@ export function HorizontalChartJourney({
                           : "text-ink-secondary hover:bg-elevated hover:text-ink"
                       }`}
                     >
-                      {node.shortLabel}
+                      {stationShortLabels[node.index] ?? node.shortLabel}
                     </button>
                   );
                 })}
@@ -1118,35 +1144,34 @@ export function HorizontalChartJourney({
       {/* ==================== MOBILE & TABLET: VERTICAL CHART LINE ==================== */}
       <div ref={mobileRef} className="mobile-journey relative overflow-x-clip [perspective:900px]">
         <div className="sticky top-20 z-30 mx-auto w-fit rounded-full border border-line-strong/80 bg-surface/90 px-4 py-2 font-mono text-xs font-semibold text-ink shadow-lg backdrop-blur-xl" aria-live="polite">
-          {STATION_NODES[activeStation]?.shortLabel ?? "00 · Einstieg"}
+          {stationShortLabels[activeStation] ?? t.landing.stationLabels.s0}
         </div>
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible opacity-70" viewBox="0 0 100 1000" preserveAspectRatio="none">
           <path data-mobile-chart-line d="M 8 0 C 88 90 12 170 50 260 S 90 390 38 500 S 18 650 58 740 S 90 880 50 1000" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-emerald-700 dark:text-emerald-400" />
         </svg>
         {/* Station 0 Hero */}
         <section
-          aria-label="MarketPulse Einführung"
+          aria-label={t.landing.heroAria}
           className="relative flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center bg-canvas px-4 py-14 text-center sm:px-6"
         >
           <CinematicBackdrop scrollProgress={scrollYProgress} />
           <div className="relative z-10 max-w-2xl space-y-5">
             <p className="inline-block rounded-full border border-line-strong/70 bg-surface/92 px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand backdrop-blur-sm">
-              MarketPulse · Aktien · News
+              {t.landing.eyebrowMobile}
             </p>
             <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl sm:leading-[1.06]">
-              Finanzmärkte klar lesen, bevor der Lärm beginnt.
+              {t.landing.headlineMobile}
             </h1>
             <p className="text-base leading-relaxed text-ink-secondary sm:text-lg">
-              Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes
-              News-Sentiment und deine geräteübergreifende Watchlist.
+              {t.landing.sublineMobile}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link href="/market" className={PRIMARY_BTN}>
-                Zum Markt-Report
+                {t.landing.ctaMarket}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link href="/news" className={SECONDARY_BTN}>
-                News entdecken
+                {t.landing.ctaNews}
               </Link>
             </div>
             <div className="pt-3">
@@ -1162,20 +1187,19 @@ export function HorizontalChartJourney({
         <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
           <div className="relative space-y-12 border-l-2 border-emerald-700/35 pl-6 sm:pl-8 dark:border-emerald-400/35">
             {/* Station 1 */}
-            <section data-mobile-station aria-label="Station 1: Live-Markt-Überblick" className="relative space-y-4">
+            <section data-mobile-station aria-label={stationAriaLabels[1]} className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
               />
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                Station 01 · Live-Markt-Überblick
+                {t.landing.s1Eyebrow}
               </p>
               <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Fünf Leitindizes. Ein ruhiger Horizont.
+                {t.landing.s1Title}
               </h2>
               <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-                DAX, S&amp;P 500, NASDAQ, Dow Jones und EURO STOXX 50 — mit
-                Währung (EUR / USD) und aktuellem Handelsstatus.
+                {t.landing.s1BodyMobile}
               </p>
               <MarketListCard
                 indices={effectiveIndices}
@@ -1183,7 +1207,7 @@ export function HorizontalChartJourney({
                 updatedAt={updatedAt}
               />
               <Link href="/market" className={PRIMARY_BTN}>
-                Zum Markt-Report
+                {t.landing.ctaMarket}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </section>
@@ -1191,7 +1215,7 @@ export function HorizontalChartJourney({
             {/* Station 2 */}
             <section
               id="methodik-mobile" data-mobile-station
-              aria-label="Station 2: Transparentes Scoring"
+              aria-label={stationAriaLabels[2]}
               className="relative space-y-4"
             >
               <span
@@ -1199,13 +1223,13 @@ export function HorizontalChartJourney({
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
               />
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                Station 02 · Methodik &amp; Transparenz
+                {t.landing.s2Eyebrow}
               </p>
               <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Kein Blackbox-Algorithmus. Drei offene Säulen.
+                {t.landing.s2Title}
               </h2>
               <div className="rounded-2xl border border-line-strong/80 bg-surface p-5 space-y-4">
-                {SCORE_PILLARS.map((pillar) => (
+                {localizedPillars.map((pillar) => (
                   <div key={pillar.key} className="space-y-1.5">
                     <div className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="font-semibold text-ink">{pillar.label}</span>
@@ -1240,27 +1264,26 @@ export function HorizontalChartJourney({
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-ink-secondary">
-                  Fehlende Datenpunkte werden automatisch proportional auf 100 %
-                  umgewichtet.
+                  {t.landing.s2RedistributeNote}
                 </p>
               </div>
               <Link href="/recommendations" className={PRIMARY_BTN}>
-                Alle Kaufempfehlungen
+                {t.landing.s2Cta}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </section>
 
             {/* Station 3 */}
-            <section data-mobile-station aria-label="Station 3: Kuratiertes News-Sentiment" className="relative space-y-4">
+            <section data-mobile-station aria-label={stationAriaLabels[3]} className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
               />
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                Station 03 · Redaktioneller News-Hub
+                {t.landing.s3Eyebrow}
               </p>
               <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Schlagzeilen nach Relevanz, nicht nach Lautstärke.
+                {t.landing.s3Title}
               </h2>
               <div className="space-y-3">
                 {effectiveNews.map((item, i) => {
@@ -1277,7 +1300,7 @@ export function HorizontalChartJourney({
                         <span
                           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style.cls}`}
                         >
-                          {style.label} · {Math.round(item.sentiment_score)}
+                          {sentimentLabelMap[item.sentiment_label]} · {Math.round(item.sentiment_score)}
                         </span>
                       </div>
                       <h3 className="mt-2 text-sm font-semibold leading-snug text-ink">
@@ -1288,22 +1311,22 @@ export function HorizontalChartJourney({
                 })}
               </div>
               <Link href="/news" className={PRIMARY_BTN}>
-                News-Hub entdecken
+                {t.landing.s3Cta}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </section>
 
             {/* Station 4 */}
-            <section data-mobile-station aria-label="Station 4: Watchlist-Sync und Start" className="relative space-y-4">
+            <section data-mobile-station aria-label={stationAriaLabels[4]} className="relative space-y-4">
               <span
                 aria-hidden="true"
                 className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-700 shadow-[0_0_0_4px_rgba(16,185,129,0.2)] sm:-left-[41px] dark:border-[#0B0D11] dark:bg-emerald-400"
               />
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                Station 04 · Gipfel &amp; Start
+                {t.landing.s4Eyebrow}
               </p>
               <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Bereit für den heutigen Handelstag?
+                {t.landing.s4Title}
               </h2>
               <WatchlistCard
                 tickers={tickers}
@@ -1312,14 +1335,14 @@ export function HorizontalChartJourney({
               />
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link href="/market" className={PRIMARY_BTN}>
-                  Markt-Report öffnen
+                  {t.landing.s4CtaMarket}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href={user ? "/watchlist" : "/login"}
                   className={SECONDARY_BTN}
                 >
-                  {user ? "Zur Watchlist" : "Anmelden"}
+                  {user ? t.nav.watchlist : t.nav.signIn}
                 </Link>
               </div>
             </section>

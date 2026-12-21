@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
 import { POPULAR_STOCKS } from "@/lib/stocks";
 
@@ -19,6 +20,7 @@ export function TickerSearchBar({
   showChips?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [input, setInput] = useState(initialValue);
   const [focused, setFocused] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function TickerSearchBar({
   const navigateTo = (symbol: string) => {
     const result = validateTickerInput(symbol);
     if (!result.valid) {
-      setValidationError(result.error || "Ungültiges Ticker-Symbol.");
+      setValidationError(t.stock.invalidTicker);
       return;
     }
     setValidationError(null);
@@ -71,8 +73,8 @@ export function TickerSearchBar({
               }}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
-              placeholder="Symbol oder Name eingeben (z. B. AAPL, NVDA, SAP.DE)"
-              aria-label="Aktiensymbol oder Unternehmensname suchen"
+              placeholder={t.stock.searchPlaceholder}
+              aria-label={t.stock.searchAria}
               aria-invalid={Boolean(validationError)}
               className={`w-full rounded-xl border bg-surface text-ink placeholder:text-ink-muted transition focus:outline-none ${
                 validationError
@@ -97,9 +99,7 @@ export function TickerSearchBar({
                       className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-elevated"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono font-semibold text-ink">
-                          {entry.ticker}
-                        </span>
+                        <span className="font-mono font-semibold text-ink">{entry.ticker}</span>
                         <span className="ml-2 text-xs text-ink-secondary">{entry.name}</span>
                       </div>
                       <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
@@ -119,7 +119,7 @@ export function TickerSearchBar({
               compact ? "py-2.5 text-sm" : "py-3.5 text-sm"
             }`}
           >
-            Analysieren
+            {t.stock.analyzeButton}
           </button>
         </div>
 
@@ -132,7 +132,7 @@ export function TickerSearchBar({
 
       {showChips && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-ink-muted">Schnellwahl:</span>
+          <span className="mr-1 text-xs text-ink-muted">{t.stock.quickPick}</span>
           {CHIP_TICKERS.map((sym) => (
             <button
               key={sym}

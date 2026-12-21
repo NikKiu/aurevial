@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Info, RefreshCw } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
@@ -15,19 +16,12 @@ import { RecommendationsSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
 import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
+import { interpolate } from "@/locales";
 
 type FilterKey = "ALL" | "WATCHLIST" | SignalCategory;
 
-const FILTER_OPTIONS: { key: FilterKey; label: string; id: string }[] = [
-  { key: "ALL", label: "Alle", id: "filter-all" },
-  { key: "WATCHLIST", label: "Meine Watchlist", id: "filter-watchlist" },
-  { key: "Strong Buy", label: "Strong Buy", id: "filter-strong-buy" },
-  { key: "Watch", label: "Watch", id: "filter-watch" },
-  { key: "Hold", label: "Hold", id: "filter-hold" },
-  { key: "Avoid", label: "Avoid", id: "filter-avoid" },
-];
-
 export function RecommendationsView() {
+  const { locale, t } = useTranslation();
   const { tickers: watchedTickers, isWatched } = useWatchlist();
   const [selectedFilter, setSelectedFilter] = useState<FilterKey>("ALL");
   const [data, setData] = useState<RecommendationsResponse | null>(null);
@@ -35,30 +29,42 @@ export function RecommendationsView() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
+  const filterOptions: { key: FilterKey; label: string; id: string }[] = [
+    { key: "ALL", label: t.recommendations.filterAll, id: "filter-all" },
+    { key: "WATCHLIST", label: t.recommendations.filterWatchlist, id: "filter-watchlist" },
+    { key: "Strong Buy", label: "Strong Buy", id: "filter-strong-buy" },
+    { key: "Watch", label: "Watch", id: "filter-watch" },
+    { key: "Hold", label: "Hold", id: "filter-hold" },
+    { key: "Avoid", label: "Avoid", id: "filter-avoid" },
+  ];
+
   const apiSignalFor = (filter: FilterKey): SignalCategory | undefined =>
     filter === "ALL" || filter === "WATCHLIST" ? undefined : filter;
 
-  const loadData = useCallback(async (filter: FilterKey, isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-    setError(null);
-
-    try {
-      const res = await fetchRecommendations(apiSignalFor(filter));
-      setData(res);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return;
+  const loadData = useCallback(
+    async (filter: FilterKey, isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
       }
-      setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+      setError(null);
+
+      try {
+        const res = await fetchRecommendations(apiSignalFor(filter));
+        setData(res);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setError(err instanceof Error ? err : new Error(t.common.unknownError));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [t.common.unknownError]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,7 +82,7 @@ export function RecommendationsView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+        setError(err instanceof Error ? err : new Error(t.common.unknownError));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -86,13 +92,11 @@ export function RecommendationsView() {
       active = false;
       controller.abort();
     };
-  }, [selectedFilter]);
+  }, [selectedFilter, t.common.unknownError]);
 
   const handleSelectFilter = (nextFilter: FilterKey) => {
     if (nextFilter === selectedFilter) return;
-    if (nextFilter !== "WATCHLIST" && selectedFilter !== "WATCHLIST") {
-      setLoading(true);
-    } else if (nextFilter !== "WATCHLIST") {
+    if (nextFilter !== "WATCHLIST") {
       setLoading(true);
     }
     setError(null);
@@ -121,18 +125,15 @@ export function RecommendationsView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Kaufempfehlungen
+            {t.recommendations.title}
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Watchlist sortiert nach Gesamtscore (0–100): 45 % Analysten · 30 % News-Sentiment · 25 %
-            Momentum.
-          </p>
+          <p className="mt-1 text-sm text-ink-secondary">{t.recommendations.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-3">
           {data && (
-            <span className="font-mono text-xs text-ink-muted">
-              Aktualisiert: {formatTimestamp(data.updated_at)}
+            <span className="font-mono text-xs text-ink-muted tabular-nums">
+              {t.common.updatedAt}: {formatTimestamp(data.updated_at, locale)}
             </span>
           )}
           <button
@@ -143,13 +144,17 @@ export function RecommendationsView() {
             className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Aktualisieren
+            {t.common.refresh}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Signal-Filter">
-        {FILTER_OPTIONS.map((option) => {
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t.recommendations.filterAria}
+      >
+        {filterOptions.map((option) => {
           const active = selectedFilter === option.key;
           const count = countFor(option.key);
           return (
@@ -181,12 +186,9 @@ export function RecommendationsView() {
 
       {selectedFilter === "WATCHLIST" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs text-ink-secondary">
-          <span>
-            Zeigt gemerkte Aktien aus der Standard-Watchlist. Eigene Ticker außerhalb dieser Liste
-            findest du komplett in deiner persönlichen Watchlist.
-          </span>
+          <span>{t.recommendations.watchlistBanner}</span>
           <Link href="/watchlist" className="font-semibold text-brand hover:underline">
-            Zur vollständigen Watchlist →
+            {t.recommendations.toFullWatchlist}
           </Link>
         </div>
       )}
@@ -199,17 +201,9 @@ export function RecommendationsView() {
         visibleItems.length === 0 ? (
           <div className="rounded-xl border border-line bg-surface p-8 text-center">
             <p className="text-sm text-ink-secondary">
-              {selectedFilter === "WATCHLIST" ? (
-                <>
-                  Du hast aktuell noch keinen Titel aus dieser Übersicht in deiner Watchlist
-                  gespeichert.
-                </>
-              ) : (
-                <>
-                  Aktuell entspricht kein Titel dem Filter{" "}
-                  <span className="font-semibold text-ink">„{selectedFilter}“</span>.
-                </>
-              )}
+              {selectedFilter === "WATCHLIST"
+                ? t.recommendations.emptyWatchlist
+                : interpolate(t.recommendations.emptySignal, { filter: selectedFilter })}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -217,14 +211,14 @@ export function RecommendationsView() {
                 onClick={() => handleSelectFilter("ALL")}
                 className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink transition hover:border-brand hover:text-brand"
               >
-                Alle Titel anzeigen
+                {t.recommendations.showAll}
               </button>
               {selectedFilter === "WATCHLIST" && (
                 <Link
                   href="/watchlist"
                   className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-hover"
                 >
-                  Watchlist öffnen
+                  {t.recommendations.openWatchlist}
                 </Link>
               )}
             </div>
@@ -236,16 +230,16 @@ export function RecommendationsView() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line bg-elevated/60 text-xs font-medium uppercase tracking-wider text-ink-muted">
                     <tr>
-                      <th className="px-4 py-3.5 text-center" aria-label="Merken">
+                      <th className="px-4 py-3.5 text-center" aria-label={t.recommendations.colWatch}>
                         ★
                       </th>
-                      <th className="px-4 py-3.5">Aktie</th>
-                      <th className="px-4 py-3.5 text-right">Kurs</th>
-                      <th className="px-4 py-3.5 text-center">Score</th>
-                      <th className="px-4 py-3.5">Signal</th>
-                      <th className="px-4 py-3.5 text-right">Upside (Ø)</th>
-                      <th className="px-4 py-3.5 text-right">30T-Momentum</th>
-                      <th className="px-5 py-3.5">Begründung</th>
+                      <th className="px-4 py-3.5">{t.recommendations.colStock}</th>
+                      <th className="px-4 py-3.5 text-right">{t.recommendations.colPrice}</th>
+                      <th className="px-4 py-3.5 text-center">{t.recommendations.colScore}</th>
+                      <th className="px-4 py-3.5">{t.recommendations.colSignal}</th>
+                      <th className="px-4 py-3.5 text-right">{t.recommendations.colUpside}</th>
+                      <th className="px-4 py-3.5 text-right">{t.recommendations.colMomentum}</th>
+                      <th className="px-5 py-3.5">{t.recommendations.colReason}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -284,7 +278,7 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
                             <p className="text-sm text-ink whitespace-nowrap">
-                              {formatPrice(item.price, item.currency)}{" "}
+                              {formatPrice(item.price, item.currency, locale)}{" "}
                               <span className="text-[10px] text-ink-muted">
                                 {formatCurrencyCode(item.currency)}
                               </span>
@@ -298,7 +292,7 @@ export function RecommendationsView() {
                                   : "text-rose-600 dark:text-rose-400"
                               }`}
                             >
-                              {formatPercent(item.change_percent)}
+                              {formatPercent(item.change_percent, true, 2, locale)}
                             </p>
                           </td>
                           <td className="px-4 py-4 align-middle">
@@ -318,7 +312,7 @@ export function RecommendationsView() {
                                     : "text-rose-600 dark:text-rose-400"
                                 }
                               >
-                                {formatPercent(item.analyst_upside_percent)}
+                                {formatPercent(item.analyst_upside_percent, true, 2, locale)}
                               </span>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -333,7 +327,7 @@ export function RecommendationsView() {
                                     : "text-rose-600 dark:text-rose-400"
                                 }
                               >
-                                {formatPercent(item.return_30d_percent)}
+                                {formatPercent(item.return_30d_percent, true, 2, locale)}
                               </span>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -346,7 +340,7 @@ export function RecommendationsView() {
                             {item.redistributed_weights && (
                               <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
                                 <Info className="h-3 w-3" />
-                                Gewichte teilweise umverteilt
+                                {t.recommendations.redistributed}
                               </span>
                             )}
                           </td>
@@ -398,16 +392,20 @@ export function RecommendationsView() {
                     >
                       <div className="grid grid-cols-3 gap-2 border-y border-line py-2.5 font-mono text-xs tabular-nums">
                         <div>
-                          <p className="font-sans text-[11px] text-ink-muted">Kurs</p>
+                          <p className="font-sans text-[11px] text-ink-muted">
+                            {t.recommendations.mobilePrice}
+                          </p>
                           <p className="mt-0.5 text-ink">
-                            {formatPrice(item.price, item.currency)}{" "}
+                            {formatPrice(item.price, item.currency, locale)}{" "}
                             <span className="text-[10px] text-ink-muted">
                               {formatCurrencyCode(item.currency)}
                             </span>
                           </p>
                         </div>
                         <div>
-                          <p className="font-sans text-[11px] text-ink-muted">Upside</p>
+                          <p className="font-sans text-[11px] text-ink-muted">
+                            {t.recommendations.mobileUpside}
+                          </p>
                           <p
                             className={`mt-0.5 ${
                               item.analyst_upside_percent === null
@@ -417,11 +415,13 @@ export function RecommendationsView() {
                                 : "text-rose-600 dark:text-rose-400"
                             }`}
                           >
-                            {formatPercent(item.analyst_upside_percent)}
+                            {formatPercent(item.analyst_upside_percent, true, 2, locale)}
                           </p>
                         </div>
                         <div>
-                          <p className="font-sans text-[11px] text-ink-muted">30T</p>
+                          <p className="font-sans text-[11px] text-ink-muted">
+                            {t.recommendations.mobile30d}
+                          </p>
                           <p
                             className={`mt-0.5 ${
                               item.return_30d_percent === null
@@ -431,7 +431,7 @@ export function RecommendationsView() {
                                 : "text-rose-600 dark:text-rose-400"
                             }`}
                           >
-                            {formatPercent(item.return_30d_percent)}
+                            {formatPercent(item.return_30d_percent, true, 2, locale)}
                           </p>
                         </div>
                       </div>

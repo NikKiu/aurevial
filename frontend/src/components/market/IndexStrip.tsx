@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote } from "@/lib/types";
@@ -13,8 +14,10 @@ export function IndexStrip({
   indices: IndexQuote[];
   updatedAt?: string;
 }) {
+  const { locale, t } = useTranslation();
+
   return (
-    <section aria-label="Wichtigste Leitindizes" className="space-y-2.5">
+    <section aria-label={t.market.indicesAria} className="space-y-2.5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {indices.map((idx) => {
           const isPositive = (idx.change_percent ?? 0) >= 0;
@@ -49,7 +52,7 @@ export function IndexStrip({
 
               <div className="mt-2.5 flex items-baseline justify-between gap-2">
                 <span className="font-mono text-lg font-semibold tracking-tight text-ink tabular-nums">
-                  {hasData ? formatIndexPoints(idx.price) : "—"}
+                  {hasData ? formatIndexPoints(idx.price, locale) : "—"}
                   {hasData && (
                     <span className="ml-1 text-[10px] font-medium text-ink-muted">
                       {formatCurrencyCode(idx.currency)}
@@ -65,7 +68,7 @@ export function IndexStrip({
                       : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
-                  {hasData ? formatPercent(idx.change_percent) : "n. v."}
+                  {hasData ? formatPercent(idx.change_percent, true, 2, locale) : t.common.notAvailable}
                 </span>
               </div>
             </div>
@@ -73,8 +76,8 @@ export function IndexStrip({
         })}
       </div>
       {updatedAt && (
-        <p className="text-right font-mono text-[11px] text-ink-muted">
-          Letzte Kurs-Aktualisierung: {formatTimestamp(updatedAt)}
+        <p className="text-right font-mono text-[11px] text-ink-muted tabular-nums">
+          {t.market.lastPriceUpdate}: {formatTimestamp(updatedAt, locale)}
         </p>
       )}
     </section>

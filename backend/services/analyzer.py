@@ -37,6 +37,14 @@ _STRONG_POSITIVE_KEYWORDS: tuple[str, ...] = (
     "übertrifft",
     "angehoben",
     "kaufempfehlung",
+    "рекорд",
+    "рекордный",
+    "превысил",
+    "превысили",
+    "взлетел",
+    "взлетели",
+    "повысил прогноз",
+    "прорыв",
 )
 
 _MODERATE_POSITIVE_KEYWORDS: tuple[str, ...] = (
@@ -65,6 +73,18 @@ _MODERATE_POSITIVE_KEYWORDS: tuple[str, ...] = (
     "stark",
     "erholt",
     "zulassung",
+    "рост",
+    "растет",
+    "растут",
+    "прибыль",
+    "вырос",
+    "выросли",
+    "укрепляется",
+    "укрепился",
+    "дивиденды",
+    "восстановление",
+    "подорожал",
+    "оптимизм",
 )
 
 _STRONG_NEGATIVE_KEYWORDS: tuple[str, ...] = (
@@ -88,6 +108,15 @@ _STRONG_NEGATIVE_KEYWORDS: tuple[str, ...] = (
     "skandal",
     "herabgestuft",
     "insolvenz",
+    "обвал",
+    "рухнул",
+    "рухнули",
+    "банкротство",
+    "дефолт",
+    "мошенничество",
+    "кризис",
+    "рецессия",
+    "снизил прогноз",
 )
 
 _MODERATE_NEGATIVE_KEYWORDS: tuple[str, ...] = (
@@ -116,6 +145,19 @@ _MODERATE_NEGATIVE_KEYWORDS: tuple[str, ...] = (
     "rückgang",
     "klage",
     "belastet",
+    "падение",
+    "снижение",
+    "снизился",
+    "снизились",
+    "упал",
+    "упали",
+    "убыток",
+    "риск",
+    "санкции",
+    "пошлины",
+    "давление",
+    "инфляция",
+    "замедление",
 )
 
 _WEIGHTED_PATTERNS: list[tuple[str, float, re.Pattern[str]]] = []

@@ -12,13 +12,16 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { useTheme } from "next-themes";
 
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import {
   getSupabaseClient,
   isSupabaseConfigured,
+  type LanguagePreference,
   type ProfileRow,
   type ThemePreference,
 } from "@/lib/supabase";
 import { clearGuestWatchlist } from "@/lib/watchlist";
+import { isAppLocale, type TranslationDictionary } from "@/locales";
 
 interface AuthResult {
   error: string | null;
@@ -35,6 +38,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, displayName?: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   syncThemePreference: (theme: ThemePreference) => Promise<void>;
+  syncLanguagePreference: (language: LanguagePreference) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -43,31 +47,32 @@ function isThemePreference(value: string | null | undefined): value is ThemePref
   return value === "system" || value === "light" || value === "dark";
 }
 
-function translateAuthError(message: string): string {
+function translateAuthError(message: string, errors: TranslationDictionary["auth"]["errors"]): string {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) {
-    return "E-Mail oder Passwort ist nicht korrekt.";
+    return errors.invalidCredentials;
   }
   if (lower.includes("email not confirmed")) {
-    return "Bitte bestätige zuerst deine E-Mail-Adresse über den zugesandten Link.";
+    return errors.emailNotConfirmed;
   }
   if (lower.includes("user already registered")) {
-    return "Für diese E-Mail-Adresse existiert bereits ein Konto.";
+    return errors.alreadyRegistered;
   }
   if (lower.includes("password should be at least")) {
-    return "Das Passwort muss mindestens 6 Zeichen lang sein.";
+    return errors.passwordMin;
   }
   if (lower.includes("rate limit")) {
-    return "Zu viele Anfragen. Bitte warte einen kurzen Moment und versuche es erneut.";
+    return errors.rateLimit;
   }
   if (lower.includes("fetch") || lower.includes("network") || lower.includes("timeout")) {
-    return "Supabase ist momentan nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.";
+    return errors.network;
   }
-  return "Anmeldung oder Registrierung fehlgeschlagen. Bitte prüfe deine Eingaben.";
+  return errors.fallback;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { setTheme } = useTheme();
+  const { locale, t, applyRemoteLocale, registerRemoteSync } = useLocale();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
@@ -79,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data, error } = await supabase
           .from("profiles")
-          .select("id, display_name, theme_preference, default_currency, created_at, updated_at")
+          .select(
+            "id, display_name, theme_preference, language_preference, default_currency, created_at, updated_at"
+          )
           .eq("id", userId)
           .maybeSingle();
 
@@ -91,11 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isThemePreference(row.theme_preference)) {
           setTheme(row.theme_preference);
         }
+        if (isAppLocale(row.language_preference)) {
+          applyRemoteLocale(row.language_preference);
+        }
       } catch {
-        // Keep app functional even if profile row has not been created yet.
+        // Keep app functional even if profile row or column has not been migrated yet.
       }
     },
-    [setTheme]
+    [setTheme, applyRemoteLocale]
   );
 
   useEffect(() => {
@@ -140,24 +150,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      return { error: "Supabase ist aktuell nicht konfiguriert." };
-    }
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      return error ? { error: translateAuthError(error.message) } : { error: null };
-    } catch (error) {
-      return { error: translateAuthError(error instanceof Error ? error.message : "network error") };
-    }
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<AuthResult> => {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        return { error: t.auth.errors.notConfigured };
+      }
+      try {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        return error ? { error: translateAuthError(error.message, t.auth.errors) } : { error: null };
+      } catch (error) {
+        return {
+          error: translateAuthError(
+            error instanceof Error ? error.message : "network error",
+            t.auth.errors
+          ),
+        };
+      }
+    },
+    [t.auth.errors]
+  );
 
   const signUp = useCallback(
     async (email: string, password: string, displayName?: string): Promise<AuthResult> => {
       const supabase = getSupabaseClient();
       if (!supabase) {
-        return { error: "Supabase ist aktuell nicht konfiguriert." };
+        return { error: t.auth.errors.notConfigured };
       }
       const cleanName = (displayName || "").trim().slice(0, 60);
       let data;
@@ -166,14 +184,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined,
+            emailRedirectTo:
+              typeof window !== "undefined" ? `${window.location.origin}/login` : undefined,
             ...(cleanName ? { data: { display_name: cleanName } } : {}),
           },
         });
-        if (result.error) return { error: translateAuthError(result.error.message) };
+        if (result.error) {
+          return { error: translateAuthError(result.error.message, t.auth.errors) };
+        }
         data = result.data;
       } catch (error) {
-        return { error: translateAuthError(error instanceof Error ? error.message : "network error") };
+        return {
+          error: translateAuthError(
+            error instanceof Error ? error.message : "network error",
+            t.auth.errors
+          ),
+        };
       }
       if (data.session?.user) {
         try {
@@ -181,6 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             {
               id: data.session.user.id,
               display_name: cleanName || null,
+              language_preference: locale,
               updated_at: new Date().toISOString(),
             },
             { onConflict: "id" }
@@ -193,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { error: null, requiresEmailConfirmation: true };
     },
-    [loadProfile]
+    [loadProfile, locale, t.auth.errors]
   );
 
   const signOut = useCallback(async () => {
@@ -233,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   id: userId,
                   display_name: null,
                   theme_preference: nextTheme,
+                  language_preference: locale,
                   default_currency: null,
                   updated_at: nowIso,
                 }
@@ -242,8 +270,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Theme continues to work locally even if profile sync fails.
       }
     },
+    [session, locale]
+  );
+
+  const syncLanguagePreference = useCallback(
+    async (nextLanguage: LanguagePreference) => {
+      const supabase = getSupabaseClient();
+      const userId = session?.user?.id;
+      if (!supabase || !userId) return;
+      try {
+        const nowIso = new Date().toISOString();
+        const { error } = await supabase.from("profiles").upsert(
+          {
+            id: userId,
+            language_preference: nextLanguage,
+            updated_at: nowIso,
+          },
+          { onConflict: "id" }
+        );
+        if (!error) {
+          setProfile((prev) =>
+            prev
+              ? { ...prev, language_preference: nextLanguage, updated_at: nowIso }
+              : {
+                  id: userId,
+                  display_name: null,
+                  theme_preference: null,
+                  language_preference: nextLanguage,
+                  default_currency: null,
+                  updated_at: nowIso,
+                }
+          );
+        }
+      } catch {
+        // Language choice continues to work locally even if Supabase sync fails.
+      }
+    },
     [session]
   );
+
+  useEffect(() => {
+    registerRemoteSync(syncLanguagePreference);
+    return () => {
+      registerRemoteSync(null);
+    };
+  }, [registerRemoteSync, syncLanguagePreference]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -256,8 +327,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       syncThemePreference,
+      syncLanguagePreference,
     }),
-    [session, profile, loading, signIn, signUp, signOut, syncThemePreference]
+    [session, profile, loading, signIn, signUp, signOut, syncThemePreference, syncLanguagePreference]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

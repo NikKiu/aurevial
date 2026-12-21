@@ -1,7 +1,9 @@
 "use client";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatPercent, formatPrice, translateRecommendationKey } from "@/lib/format";
 import type { AnalystTargets, RatingDistribution } from "@/lib/types";
+import { interpolate } from "@/locales";
 
 export function AnalystTargetsCard({
   targets,
@@ -14,6 +16,7 @@ export function AnalystTargetsCard({
   currency: string;
   currentPrice: number;
 }) {
+  const { locale, t } = useTranslation();
   const hasRange =
     targets.low !== null && targets.high !== null && targets.high >= targets.low;
   const priceRef = targets.current_price ?? currentPrice;
@@ -39,11 +42,11 @@ export function AnalystTargetsCard({
     <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-3">
         <h2 className="text-base font-semibold tracking-tight text-ink">
-          Analysten-Kursziele & Ratings
+          {t.stock.targetsTitle}
         </h2>
         {targets.analyst_count !== null && (
-          <span className="font-mono text-xs text-ink-muted">
-            {targets.analyst_count} Analysten
+          <span className="font-mono text-xs text-ink-muted tabular-nums">
+            {interpolate(t.stock.analystsCount, { count: targets.analyst_count })}
           </span>
         )}
       </div>
@@ -52,9 +55,9 @@ export function AnalystTargetsCard({
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <p className="text-xs text-ink-muted">Durchschnittliches Kursziel</p>
+              <p className="text-xs text-ink-muted">{t.stock.avgTarget}</p>
               <p className="mt-0.5 font-mono text-2xl font-semibold text-ink tabular-nums">
-                {formatPrice(targets.mean, currency)}
+                {formatPrice(targets.mean, currency, locale)}
               </p>
             </div>
             {targets.upside_percent !== null && (
@@ -65,7 +68,7 @@ export function AnalystTargetsCard({
                     : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400"
                 }`}
               >
-                {formatPercent(targets.upside_percent)}
+                {formatPercent(targets.upside_percent, true, 2, locale)}
               </span>
             )}
           </div>
@@ -87,28 +90,32 @@ export function AnalystTargetsCard({
                   <div
                     className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-ink"
                     style={{ left: `${positionOf(targets.mean)}%` }}
-                    title={`Ø Kursziel: ${formatPrice(targets.mean, currency)}`}
+                    title={`${t.stock.avgTarget}: ${formatPrice(targets.mean, currency, locale)}`}
                   />
                 )}
                 <div
                   className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand shadow"
                   style={{ left: `${positionOf(priceRef)}%` }}
-                  title={`Aktuell: ${formatPrice(priceRef, currency)}`}
+                  title={`${t.stock.targetCurrentAvg}: ${formatPrice(priceRef, currency, locale)}`}
                 />
               </div>
 
               <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                 <div>
-                  <p className="font-sans text-[11px] text-ink-muted">Tief</p>
-                  <p className="mt-0.5 text-ink-secondary">{formatPrice(targets.low, currency)}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetLow}</p>
+                  <p className="mt-0.5 text-ink-secondary">
+                    {formatPrice(targets.low, currency, locale)}
+                  </p>
                 </div>
                 <div className="text-center">
-                  <p className="font-sans text-[11px] text-ink-muted">Aktuell / Ø</p>
-                  <p className="mt-0.5 text-brand">{formatPrice(priceRef, currency)}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetCurrentAvg}</p>
+                  <p className="mt-0.5 text-brand">{formatPrice(priceRef, currency, locale)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-sans text-[11px] text-ink-muted">Hoch</p>
-                  <p className="mt-0.5 text-ink-secondary">{formatPrice(targets.high, currency)}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetHigh}</p>
+                  <p className="mt-0.5 text-ink-secondary">
+                    {formatPrice(targets.high, currency, locale)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -116,16 +123,15 @@ export function AnalystTargetsCard({
         </div>
       ) : (
         <p className="rounded-lg border border-line bg-canvas px-4 py-3 text-xs text-ink-secondary">
-          Für diesen Titel sind aktuell keine Analysten-Kursziele verfügbar. Das Scoring-Modell
-          gewichtet stattdessen die verfügbaren Faktoren höher.
+          {t.stock.noTargets}
         </p>
       )}
 
       <div className="mt-6 border-t border-line pt-4">
         <div className="mb-2.5 flex items-center justify-between text-xs">
-          <span className="font-semibold text-ink-secondary">Rating-Verteilung</span>
+          <span className="font-semibold text-ink-secondary">{t.stock.ratingDistribution}</span>
           <span className="font-mono text-ink-muted">
-            Konsens: {translateRecommendationKey(targets.recommendation_key)}
+            {t.stock.consensusPrefix}: {translateRecommendationKey(targets.recommendation_key)}
           </span>
         </div>
 
@@ -162,9 +168,7 @@ export function AnalystTargetsCard({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-ink-muted">
-            Keine detaillierte Verteilung der Analysten-Ratings vorhanden.
-          </p>
+          <p className="text-xs text-ink-muted">{t.stock.noRatings}</p>
         )}
       </div>
     </section>

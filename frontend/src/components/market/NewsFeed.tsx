@@ -3,30 +3,22 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatRelativeTime } from "@/lib/format";
 import { getSafeExternalUrl } from "@/lib/security";
 import type { NewsItem, SentimentLabel } from "@/lib/types";
+import { interpolate } from "@/locales";
 
-const SENTIMENT_META: Record<SentimentLabel, { label: string; className: string }> = {
-  positive: {
-    label: "Positiv",
-    className:
-      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  },
-  neutral: {
-    label: "Neutral",
-    className: "border-line bg-elevated text-ink-secondary",
-  },
-  negative: {
-    label: "Negativ",
-    className: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
-  },
+const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
+  positive: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  neutral: "border-line bg-elevated text-ink-secondary",
+  negative: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
 };
 
 export function NewsFeed({
-  title = "Markt-Nachrichten",
+  title,
   items,
-  emptyMessage = "Aktuell liegen keine Nachrichten vor.",
+  emptyMessage,
   showHubLink = false,
 }: {
   title?: string;
@@ -34,30 +26,37 @@ export function NewsFeed({
   emptyMessage?: string;
   showHubLink?: boolean;
 }) {
+  const { locale, t } = useTranslation();
+
   return (
     <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-        <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+        <h2 className="text-base font-semibold tracking-tight text-ink">
+          {title ?? t.market.defaultNewsTitle}
+        </h2>
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs text-ink-muted">{items.length} Artikel</span>
+          <span className="font-mono text-xs text-ink-muted tabular-nums">
+            {interpolate(t.market.articlesCount, { count: items.length })}
+          </span>
           {showHubLink && (
             <Link
               href="/news"
               className="text-xs font-medium text-brand transition hover:text-brand-hover"
             >
-              Alle News →
+              {t.market.allNewsLink}
             </Link>
           )}
         </div>
       </div>
 
       {items.length === 0 ? (
-        <p className="py-6 text-sm text-ink-muted">{emptyMessage}</p>
+        <p className="py-6 text-sm text-ink-muted">{emptyMessage ?? t.market.emptyNews}</p>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((item, idx) => {
-            const sentiment = SENTIMENT_META[item.sentiment_label] || SENTIMENT_META.neutral;
-            const relTime = formatRelativeTime(item.published_at);
+            const sentimentClass = SENTIMENT_STYLE[item.sentiment_label] || SENTIMENT_STYLE.neutral;
+            const sentimentLabel = t.sentiment[item.sentiment_label] || t.sentiment.neutral;
+            const relTime = formatRelativeTime(item.published_at, locale);
             const safeLink = getSafeExternalUrl(item.link);
 
             return (
@@ -94,9 +93,9 @@ export function NewsFeed({
 
                   <div className="flex shrink-0 items-center gap-2 self-start">
                     <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${sentiment.className}`}
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${sentimentClass}`}
                     >
-                      {sentiment.label}
+                      {sentimentLabel}
                     </span>
                     <span className="w-8 text-right font-mono text-xs text-ink-muted tabular-nums">
                       {Math.round(item.sentiment_score)}

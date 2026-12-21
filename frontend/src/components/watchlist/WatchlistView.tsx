@@ -12,15 +12,17 @@ import {
   Star,
 } from "lucide-react";
 
-import { fetchStockDetail } from "@/lib/api";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { formatCurrencyCode } from "@/lib/marketHours";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
+import { fetchStockDetail } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
+import { formatCurrencyCode } from "@/lib/marketHours";
 import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
 import type { StockDetailResponse } from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
+import { interpolate } from "@/locales";
 import { WatchlistButton } from "./WatchlistButton";
 import { useWatchlist } from "./WatchlistProvider";
 
@@ -28,6 +30,7 @@ const STARTER_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE"];
 
 export function WatchlistView() {
   const { user, loading: authLoading } = useAuth();
+  const { locale, t } = useTranslation();
   const router = useRouter();
   const {
     tickers,
@@ -92,7 +95,7 @@ export function WatchlistView() {
     event.preventDefault();
     const validation = validateTickerInput(newTicker);
     if (!validation.valid) {
-      setInputError(validation.error || "Ungültiges Ticker-Symbol.");
+      setInputError(t.watchlist.invalidTickerError);
       return;
     }
     setInputError(null);
@@ -109,18 +112,16 @@ export function WatchlistView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Persönliche Watchlist
+            {t.watchlist.title}
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Behalte deine favorisierten Aktien samt Kurs, Marktstatus, Score und Währung im Blick.
-          </p>
+          <p className="mt-1 text-sm text-ink-secondary">{t.watchlist.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {syncMode === "supabase" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <Cloud className="h-3.5 w-3.5" />
-              Synchronisiert via Supabase
+              {t.watchlist.syncedSupabase}
             </span>
           ) : (
             <Link
@@ -128,7 +129,7 @@ export function WatchlistView() {
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:border-brand hover:text-brand"
             >
               <HardDrive className="h-3.5 w-3.5" />
-              Lokal gespeichert · Zum Login
+              {t.watchlist.storedLocally}
             </Link>
           )}
 
@@ -141,7 +142,7 @@ export function WatchlistView() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingSnapshots ? "animate-spin" : ""}`} />
-              Kurse aktualisieren
+              {t.watchlist.refreshPrices}
             </button>
           )}
         </div>
@@ -151,8 +152,9 @@ export function WatchlistView() {
         <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            {migratedCount} lokal gespeicherte{migratedCount === 1 ? "r Titel" : " Titel"} wurde
-            {migratedCount === 1 ? "" : "n"} automatisch in dein Supabase-Konto übernommen.
+            {migratedCount === 1
+              ? t.watchlist.migratedOne
+              : interpolate(t.watchlist.migratedMany, { count: migratedCount })}
           </span>
         </div>
       )}
@@ -165,13 +167,12 @@ export function WatchlistView() {
           <span>{inputError || listError}</span>
           {listError && (
             <button type="button" onClick={clearError} className="font-semibold underline">
-              OK
+              {t.common.ok}
             </button>
           )}
         </div>
       )}
 
-      {/* Quick-add ticker form */}
       <form
         onSubmit={(e) => void handleAdd(e)}
         className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center"
@@ -188,7 +189,7 @@ export function WatchlistView() {
             setNewTicker(e.target.value);
             if (inputError) setInputError(null);
           }}
-          placeholder="Ticker hinzufügen (z. B. AAPL, SAP.DE, NVDA)"
+          placeholder={t.watchlist.addPlaceholder}
           className="flex-1 rounded-lg border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
         />
         <button
@@ -197,7 +198,7 @@ export function WatchlistView() {
           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover"
         >
           <Plus className="h-4 w-4" />
-          Hinzufügen
+          {t.watchlist.addButton}
         </button>
       </form>
 
@@ -212,10 +213,9 @@ export function WatchlistView() {
           <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300">
             <Star className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-ink">Deine Watchlist ist noch leer</h2>
+          <h2 className="mt-4 text-lg font-semibold text-ink">{t.watchlist.emptyTitle}</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-secondary">
-            Markiere Aktien in den Kaufempfehlungen, im Markt-Report oder in der Detailansicht —
-            oder starte direkt mit einem der Beispiele unten.
+            {t.watchlist.emptyBody}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {STARTER_TICKERS.map((symbol) => (
@@ -259,7 +259,7 @@ export function WatchlistView() {
                       />
                     </div>
                     <p className="mt-0.5 truncate text-xs text-ink-muted">
-                      {detail ? detail.name : "Lade Stammdaten …"}
+                      {detail ? detail.name : t.watchlist.loadingMeta}
                     </p>
                   </div>
 
@@ -270,7 +270,7 @@ export function WatchlistView() {
                   <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3.5">
                     <div className="font-mono tabular-nums">
                       <p className="text-lg font-semibold text-ink">
-                        {formatPrice(detail.price, detail.currency)}{" "}
+                        {formatPrice(detail.price, detail.currency, locale)}{" "}
                         <span className="text-[11px] font-medium text-ink-muted">
                           {formatCurrencyCode(detail.currency)}
                         </span>
@@ -284,7 +284,7 @@ export function WatchlistView() {
                             : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
-                        {formatPercent(detail.change_percent)}
+                        {formatPercent(detail.change_percent, true, 2, locale)}
                       </p>
                     </div>
 
@@ -293,23 +293,21 @@ export function WatchlistView() {
                         <SignalBadge signal={detail.score.signal} />
                         <ScoreBadge score={detail.score.total_score} size="sm" />
                       </div>
-                      <p className="font-mono text-[10px] text-ink-muted">
-                        Stand: {formatTimestamp(detail.updated_at)}
+                      <p className="font-mono text-[10px] text-ink-muted tabular-nums">
+                        {t.common.asOf}: {formatTimestamp(detail.updated_at, locale)}
                       </p>
                     </div>
                   </div>
                 ) : (
                   <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5 text-xs text-ink-muted">
                     <span>
-                      {detail === null
-                        ? "Live-Daten vorübergehend nicht verfügbar."
-                        : "Lade aktuellen Kurs & Score …"}
+                      {detail === null ? t.watchlist.unavailable : t.watchlist.loadingQuote}
                     </span>
                     <Link
                       href={`/stock/${encodeURIComponent(symbol)}`}
                       className="font-medium text-brand hover:underline"
                     >
-                      Details öffnen
+                      {t.watchlist.openDetails}
                     </Link>
                   </div>
                 )}

@@ -38,6 +38,8 @@ from models.schemas import (
     NewsDetailResponse,
     NewsHubResponse,
     NewsItem,
+    NewsLanguage,
+    NewsTopic,
     PricePoint,
     RatingDistribution,
     RecommendationItem,
@@ -52,7 +54,13 @@ from services.analyzer import (
     enrich_news_with_sentiment,
     score_headline_sentiment,
 )
-from services.cache import market_cache
+from services.cache import market_cache, news_article_cache
+from services.news_aggregator import (
+    ALLOWED_LANGUAGES,
+    ALLOWED_TOPICS,
+    classify_topics,
+    load_aggregated_news,
+)
 from services.news_editorial import CATEGORY_LABELS_DE, build_news_detail
 from services.report_generator import generate_daily_report
 
@@ -1521,6 +1529,7 @@ def _fetch_hub_proxy(symbol: str, default_bucket: NewsArticleCategory) -> list[t
         category = _classify_news_category(title, summary, default_bucket, related_tickers)
         sentiment_score, sentiment_label, keywords = score_headline_sentiment(f"{title} {summary}")
         article_id = _make_article_id(title, original_url)
+        topics = classify_topics(title, summary)
 
         article = NewsArticleItem(
             id=article_id,
@@ -1532,12 +1541,36 @@ def _fetch_hub_proxy(symbol: str, default_bucket: NewsArticleCategory) -> list[t
             category_label=CATEGORY_LABELS_DE.get(category, "Märkte"),
             image_url=image_url,
             original_url=original_url,
+            url=original_url,
+            language="en",
+            topics=topics,
             related_tickers=related_tickers,
             sentiment_score=sentiment_score,
             sentiment_label=sentiment_label,
+            sentiment=sentiment_label,
         )
         items.append((article, keywords))
     return items
+
+
+def _fetch_yfinance_hub_supplement() -> list[tuple[NewsArticleItem, list[str]]]:
+    tasks: list[tuple[str, NewsArticleCategory]] = []
+    for bucket, symbols in _NEWS_HUB_PROXIES.items():
+        for sym in symbols:
+            tasks.append((sym, bucket))
+
+    collected: list[tuple[NewsArticleItem, list[str]]] = []
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [
+            executor.submit(_fetch_hub_proxy, sym, bucket)
+            for sym, bucket in tasks
+        ]
+        for future in as_completed(futures):
+            try:
+                collected.extend(future.result())
+            except Exception as exc:
+                logger.debug("News-Hub-Future fehlgeschlagen: %s", exc)
+    return collected
 
 
 def _load_news_hub_articles() -> tuple[list[NewsArticleItem], str]:
@@ -1546,109 +1579,103 @@ def _load_news_hub_articles() -> tuple[list[NewsArticleItem], str]:
     if cached is not None:
         return cached
 
-    tasks: list[tuple[str, NewsArticleCategory]] = []
-    for bucket, symbols in _NEWS_HUB_PROXIES.items():
-        for sym in symbols:
-            tasks.append((sym, bucket))
+    curated, updated_at = load_aggregated_news()
+    if len(curated) >= 12:
+        return curated, updated_at
 
-    collected: list[tuple[NewsArticleItem, list[str]]] = []
+    # Fallback supplement from yfinance proxy tickers if RSS feeds returned very few items.
     try:
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            futures = [
-                executor.submit(_fetch_hub_proxy, sym, bucket)
-                for sym, bucket in tasks
-            ]
-            for future in as_completed(futures):
-                try:
-                    collected.extend(future.result())
-                except Exception as exc:
-                    logger.debug("News-Hub-Future fehlgeschlagen: %s", exc)
+        supplement = _fetch_yfinance_hub_supplement()
+        if supplement:
+            market_cache.set(cache_key, ([], updated_at), ttl=0)
+            curated, updated_at = load_aggregated_news(extra_items=supplement)
     except Exception as exc:
+        logger.debug("yfinance News-Supplement übersprungen: %s", exc)
+
+    if not curated:
         stale = market_cache.get_stale(cache_key)
         if stale is not None:
             return stale
-        logger.exception("Fehler beim Laden des News-Hubs")
-        raise UpstreamDataError("Nachrichten konnten vorübergehend nicht geladen werden.") from exc
-
-    if not collected:
-        stale = market_cache.get_stale(cache_key)
-        if stale is not None:
-            return stale
-        return [], datetime.now(timezone.utc).isoformat()
-
-    collected.sort(key=lambda pair: pair[0].published_at or "", reverse=True)
-
-    seen_ids: set[str] = set()
-    seen_titles: set[str] = set()
-    seen_urls: set[str] = set()
-    curated: list[NewsArticleItem] = []
-
-    for article, keywords in collected:
-        norm_title = re.sub(r"\s+", " ", article.title.lower()).strip()
-        norm_url = article.original_url.strip().lower()
-        if article.id in seen_ids or norm_title in seen_titles:
-            continue
-        if norm_url and norm_url in seen_urls:
-            continue
-        seen_ids.add(article.id)
-        seen_titles.add(norm_title)
-        if norm_url:
-            seen_urls.add(norm_url)
-        curated.append(article)
-        # Keep individual articles cached longer so /news/[id] stays responsive.
-        market_cache.set(f"news_article:{article.id}", (article, keywords), ttl=1200)
-        if len(curated) >= 36:
-            break
-
-    updated_at = datetime.now(timezone.utc).isoformat()
-    payload = (curated, updated_at)
-    market_cache.set(cache_key, payload, ttl=REPORT_CACHE_TTL_SECONDS)
-    return payload
+    return curated, updated_at
 
 
-def get_news_hub(category: NewsCategory = "all") -> NewsHubResponse:
+def get_news_hub(
+    category: NewsCategory = "all",
+    topics: list[NewsTopic] | None = None,
+    languages: list[NewsLanguage] | None = None,
+    limit: int = 60,
+) -> NewsHubResponse:
     all_articles, updated_at = _load_news_hub_articles()
-    counts: dict[str, int] = {
+
+    counts_by_category: dict[str, int] = {
         "all": len(all_articles),
         "markets": 0,
         "companies": 0,
         "politics": 0,
     }
-    for article in all_articles:
-        counts[article.category] = counts.get(article.category, 0) + 1
+    counts_by_language: dict[str, int] = {lang: 0 for lang in ALLOWED_LANGUAGES}
+    counts_by_topic: dict[str, int] = {topic: 0 for topic in ALLOWED_TOPICS}
+    sources_set: set[str] = set()
 
-    filtered = (
-        all_articles
-        if category == "all"
-        else [article for article in all_articles if article.category == category]
-    )
+    for article in all_articles:
+        counts_by_category[article.category] = counts_by_category.get(article.category, 0) + 1
+        counts_by_language[article.language] = counts_by_language.get(article.language, 0) + 1
+        for topic in article.topics:
+            counts_by_topic[topic] = counts_by_topic.get(topic, 0) + 1
+        if article.source:
+            sources_set.add(article.source)
+
+    filtered = all_articles
+    if category != "all":
+        filtered = [article for article in filtered if article.category == category]
+    if languages:
+        lang_set = set(languages)
+        filtered = [article for article in filtered if article.language in lang_set]
+    if topics:
+        topic_set = set(topics)
+        filtered = [
+            article
+            for article in filtered
+            if any(topic in topic_set for topic in article.topics)
+        ]
+
+    filtered_count = len(filtered)
+    safe_limit = max(1, min(120, limit))
+    applied_languages: list[NewsLanguage] = list(languages) if languages else list(ALLOWED_LANGUAGES)
+    applied_topics: list[NewsTopic] = list(topics) if topics else []
 
     return NewsHubResponse(
-        items=filtered,
+        items=filtered[:safe_limit],
         total_count=len(all_articles),
+        filtered_count=filtered_count,
         applied_category=category,
-        counts_by_category=counts,
+        applied_topics=applied_topics,
+        applied_languages=applied_languages,
+        counts_by_category=counts_by_category,
+        counts_by_language=counts_by_language,
+        counts_by_topic=counts_by_topic,
+        active_sources=sorted(sources_set),
         updated_at=updated_at,
     )
 
 
 def get_news_detail(article_id: str) -> NewsDetailResponse:
     detail_key = f"news_detail:{article_id}"
-    cached_detail = market_cache.get(detail_key)
+    cached_detail = news_article_cache.get(detail_key)
     if cached_detail is not None:
         return cached_detail
 
-    article_entry = market_cache.get(f"news_article:{article_id}")
+    article_entry = news_article_cache.get(f"news_article:{article_id}")
     if article_entry is None:
         # Warm cache once in case the backend started cold and user opened a deep link.
         _load_news_hub_articles()
-        article_entry = market_cache.get(f"news_article:{article_id}")
+        article_entry = news_article_cache.get(f"news_article:{article_id}")
 
     if article_entry is None:
         raise NewsNotFoundError(f"Nachrichtenartikel '{article_id}' nicht gefunden.")
 
     article, keywords = article_entry
     detail = build_news_detail(article, keywords)
-    market_cache.set(detail_key, detail, ttl=1200)
+    news_article_cache.set(detail_key, detail, ttl=1800)
     return detail
 

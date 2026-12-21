@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchMarketReport } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import type { MarketReportResponse } from "@/lib/types";
@@ -14,6 +15,7 @@ import { MoversPanel } from "./MoversPanel";
 import { NewsFeed } from "./NewsFeed";
 
 export function MarketReportView() {
+  const { locale, t } = useTranslation();
   const [data, setData] = useState<MarketReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,12 +36,12 @@ export function MarketReportView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+      setError(err instanceof Error ? err : new Error(t.common.unknownError));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t.common.unknownError]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,7 +57,7 @@ export function MarketReportView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+        setError(err instanceof Error ? err : new Error(t.common.unknownError));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -65,24 +67,22 @@ export function MarketReportView() {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [t.common.unknownError]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Markt-Report
+            {t.market.title}
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Globale Leitindizes, täglicher Überblick, Top Mover und News-Sentiment auf einen Blick.
-          </p>
+          <p className="mt-1 text-sm text-ink-secondary">{t.market.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-3">
           {data && (
-            <span className="font-mono text-xs text-ink-muted">
-              Aktualisiert: {formatTimestamp(data.updated_at)}
+            <span className="font-mono text-xs text-ink-muted tabular-nums">
+              {t.common.updatedAt}: {formatTimestamp(data.updated_at, locale)}
             </span>
           )}
           <button
@@ -93,7 +93,7 @@ export function MarketReportView() {
             className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-elevated disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Aktualisieren
+            {t.common.refresh}
           </button>
         </div>
       </div>
@@ -105,7 +105,7 @@ export function MarketReportView() {
           error={error}
           onRetry={() => void loadReport(false)}
           backHref="/"
-          backLabel="Zur Startseite"
+          backLabel={t.common.backToHome}
         />
       ) : data ? (
         <>
@@ -120,7 +120,7 @@ export function MarketReportView() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
             <div className="space-y-6 lg:col-span-2">
               <DailyReportPanel report={data.report} />
-              <NewsFeed title="Aktuelle Markt-News & Sentiment" items={data.news} showHubLink />
+              <NewsFeed title={t.market.newsTitle} items={data.news} showHubLink />
             </div>
             <div className="lg:col-span-1">
               <MoversPanel gainers={data.top_gainers} losers={data.top_losers} />

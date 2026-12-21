@@ -1,3 +1,4 @@
+import { DICTIONARIES, type AppLocale } from "@/locales";
 import type { MarketStatus } from "./types";
 
 const EU_SUFFIXES = [".DE", ".F", ".PA", ".AS", ".MI", ".MC", ".SW"];
@@ -6,7 +7,7 @@ const EU_EXCHANGES = new Set(["GER", "XETRA", "FRA", "PAR", "AMS", "EBS"]);
 
 export interface MarketStatusInfo {
   status: MarketStatus;
-  label: "Markt offen" | "Geschlossen";
+  label: string;
   venue: string;
   hoursHint: string;
 }
@@ -16,12 +17,15 @@ export function getMarketStatusInfo({
   region,
   exchange,
   serverStatus,
+  locale = "de",
 }: {
   symbol: string;
   region?: string | null;
   exchange?: string | null;
   serverStatus?: MarketStatus | null;
+  locale?: AppLocale;
 }): MarketStatusInfo {
+  const dict = DICTIONARIES[locale].marketStatus;
   const sym = (symbol || "").trim().toUpperCase();
   const reg = (region || "").trim().toUpperCase();
   const ex = (exchange || "").trim().toUpperCase();
@@ -33,10 +37,8 @@ export function getMarketStatusInfo({
     EU_SUFFIXES.some((suffix) => sym.endsWith(suffix)) ||
     EU_EXCHANGES.has(ex);
 
-  const venue = isEu ? "Xetra / EU" : "US-Börse";
-  const hoursHint = isEu
-    ? "Xetra · Mo–Fr 09:00–17:30 MEZ/MESZ"
-    : "NYSE / NASDAQ · Mo–Fr 09:30–16:00 ET";
+  const venue = isEu ? dict.venueEu : dict.venueUs;
+  const hoursHint = isEu ? dict.hoursHintEu : dict.hoursHintUs;
   const timeZone = isEu ? "Europe/Berlin" : "America/New_York";
 
   try {
@@ -54,7 +56,7 @@ export function getMarketStatusInfo({
     const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
 
     if (weekday === "Sat" || weekday === "Sun") {
-      return { status: "closed", label: "Geschlossen", venue, hoursHint };
+      return { status: "closed", label: dict.closed, venue, hoursHint };
     }
 
     const totalMinutes = hour * 60 + minute;
@@ -64,7 +66,7 @@ export function getMarketStatusInfo({
 
     return {
       status: isOpen ? "open" : "closed",
-      label: isOpen ? "Markt offen" : "Geschlossen",
+      label: isOpen ? dict.open : dict.closed,
       venue,
       hoursHint,
     };
@@ -72,7 +74,7 @@ export function getMarketStatusInfo({
     const fallback: MarketStatus = serverStatus === "open" ? "open" : "closed";
     return {
       status: fallback,
-      label: fallback === "open" ? "Markt offen" : "Geschlossen",
+      label: fallback === "open" ? dict.open : dict.closed,
       venue,
       hoursHint,
     };

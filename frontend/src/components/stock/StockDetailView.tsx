@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { fetchStockDetail } from "@/lib/api";
 import {
   formatCompactNumber,
@@ -19,12 +20,14 @@ import { SignalBadge } from "@/components/ui/SignalBadge";
 import { StockDetailSkeleton } from "@/components/ui/Skeletons";
 import { StateFeedback } from "@/components/ui/StateFeedback";
 import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
+import { interpolate } from "@/locales";
 import { AnalystTargetsCard } from "./AnalystTargetsCard";
 import { ScoreBreakdownCard } from "./ScoreBreakdownCard";
 import { StockPriceChart } from "./StockPriceChart";
 import { TickerSearchBar } from "./TickerSearchBar";
 
 export function StockDetailView({ ticker }: { ticker: string }) {
+  const { locale, t } = useTranslation();
   const normalizedTicker = ticker.trim().toUpperCase();
   const [range, setRange] = useState<ChartRange>("6M");
   const [data, setData] = useState<StockDetailResponse | null>(null);
@@ -48,13 +51,13 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
-        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+        setError(err instanceof Error ? err : new Error(t.common.unknownError));
       } finally {
         setLoading(false);
         setLoadingRange(false);
       }
     },
-    [normalizedTicker]
+    [normalizedTicker, t.common.unknownError]
   );
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error("Unbekannter Fehler."));
+        setError(err instanceof Error ? err : new Error(t.common.unknownError));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -82,7 +85,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
       active = false;
       controller.abort();
     };
-  }, [normalizedTicker]);
+  }, [normalizedTicker, t.common.unknownError]);
 
   const handleRangeChange = (nextRange: ChartRange) => {
     if (nextRange === range) return;
@@ -123,18 +126,20 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                 </div>
                 <p className="text-xs text-ink-secondary sm:text-sm">
                   {[data.exchange, data.sector, data.industry].filter(Boolean).join(" · ") ||
-                    "Börsennotiertes Wertpapier"}
+                    t.stock.listedSecurity}
                 </p>
-                <p className="font-mono text-[11px] text-ink-muted">
-                  Letzte Aktualisierung: {formatTimestamp(data.updated_at)} · Währung:{" "}
-                  {formatCurrencyCode(data.currency)}
+                <p className="font-mono text-[11px] text-ink-muted tabular-nums">
+                  {interpolate(t.stock.lastUpdateCurrency, {
+                    time: formatTimestamp(data.updated_at, locale),
+                    currency: formatCurrencyCode(data.currency),
+                  })}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-5 sm:flex-col sm:items-end sm:gap-2">
                 <div className="text-left sm:text-right">
                   <p className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
-                    {formatPrice(data.price, data.currency)}{" "}
+                    {formatPrice(data.price, data.currency, locale)}{" "}
                     <span className="text-xs font-medium text-ink-muted">
                       {formatCurrencyCode(data.currency)}
                     </span>
@@ -149,9 +154,9 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                     }`}
                   >
                     {data.change !== null
-                      ? `${data.change >= 0 ? "+" : ""}${formatPrice(data.change, data.currency)} `
+                      ? `${data.change >= 0 ? "+" : ""}${formatPrice(data.change, data.currency, locale)} `
                       : ""}
-                    ({formatPercent(data.change_percent)})
+                    ({formatPercent(data.change_percent, true, 2, locale)})
                   </p>
                 </div>
 
@@ -164,32 +169,33 @@ export function StockDetailView({ ticker }: { ticker: string }) {
 
             <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div>
-                <p className="text-[11px] text-ink-muted">Marktkapitalisierung</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.marketCap}</p>
                 <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
-                  {formatCompactNumber(data.metrics.market_cap, data.currency)}
+                  {formatCompactNumber(data.metrics.market_cap, data.currency, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-ink-muted">KGV / Forward</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.peForward}</p>
                 <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
-                  {formatDecimal(data.metrics.pe_ratio, 1)} /{" "}
-                  {formatDecimal(data.metrics.forward_pe, 1)}
+                  {formatDecimal(data.metrics.pe_ratio, 1, locale)} /{" "}
+                  {formatDecimal(data.metrics.forward_pe, 1, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-ink-muted">52W-Spanne</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.week52Range}</p>
                 <p className="mt-0.5 font-mono text-xs text-ink tabular-nums sm:text-sm">
                   {data.metrics.fifty_two_week_low !== null &&
                   data.metrics.fifty_two_week_high !== null
-                    ? `${formatDecimal(data.metrics.fifty_two_week_low, 1)} – ${formatDecimal(
+                    ? `${formatDecimal(data.metrics.fifty_two_week_low, 1, locale)} – ${formatDecimal(
                         data.metrics.fifty_two_week_high,
-                        1
+                        1,
+                        locale
                       )}`
                     : "—"}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-ink-muted">30T-Performance</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.return30d}</p>
                 <p
                   className={`mt-0.5 font-mono text-sm tabular-nums ${
                     data.metrics.return_30d_percent === null
@@ -199,11 +205,11 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                       : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
-                  {formatPercent(data.metrics.return_30d_percent)}
+                  {formatPercent(data.metrics.return_30d_percent, true, 2, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-ink-muted">Abstand SMA-50</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.distanceSma50}</p>
                 <p
                   className={`mt-0.5 font-mono text-sm tabular-nums ${
                     data.metrics.distance_to_sma50_percent === null
@@ -213,13 +219,13 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                       : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
-                  {formatPercent(data.metrics.distance_to_sma50_percent)}
+                  {formatPercent(data.metrics.distance_to_sma50_percent, true, 2, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-ink-muted">Volumen</p>
+                <p className="text-[11px] text-ink-muted">{t.stock.volume}</p>
                 <p className="mt-0.5 font-mono text-sm text-ink tabular-nums">
-                  {formatCompactNumber(data.metrics.volume)}
+                  {formatCompactNumber(data.metrics.volume, undefined, locale)}
                 </p>
               </div>
             </div>
@@ -244,9 +250,9 @@ export function StockDetailView({ ticker }: { ticker: string }) {
           </div>
 
           <NewsFeed
-            title={`Nachrichten zu ${data.ticker}`}
+            title={interpolate(t.stock.newsTitle, { ticker: data.ticker })}
             items={data.news}
-            emptyMessage={`Für ${data.ticker} wurden aktuell keine Schlagzeilen gefunden.`}
+            emptyMessage={interpolate(t.stock.newsEmpty, { ticker: data.ticker })}
             showHubLink
           />
         </>

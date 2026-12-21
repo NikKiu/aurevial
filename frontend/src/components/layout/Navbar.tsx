@@ -6,26 +6,29 @@ import { FormEvent, useState } from "react";
 import { LogIn, LogOut, Menu, Search, User, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
-
-const NAV_ITEMS = [
-  { href: "/market", label: "Markt-Report" },
-  { href: "/news", label: "News" },
-  { href: "/recommendations", label: "Kaufempfehlungen" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/stock", label: "Ticker-Suche" },
-];
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile, signOut, loading: authLoading } = useAuth();
   const { tickers } = useWatchlist();
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searchError, setSearchError] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navItems = [
+    { href: "/market", label: t.nav.market },
+    { href: "/news", label: t.nav.news },
+    { href: "/recommendations", label: t.nav.recommendations },
+    { href: "/watchlist", label: t.nav.watchlist },
+    { href: "/stock", label: t.nav.stockSearch },
+  ];
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -36,13 +39,13 @@ export function Navbar() {
       ? user.user_metadata.display_name
       : null) ||
     (user?.email ? user.email.split("@")[0] : null) ||
-    "Konto";
+    t.nav.account;
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const result = validateTickerInput(query);
     if (!result.valid) {
-      setSearchError("Ungültiges Symbol (1–15 Zeichen).");
+      setSearchError(t.nav.searchError);
       return;
     }
     setSearchError(null);
@@ -53,12 +56,12 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 lg:gap-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 lg:gap-4 xl:gap-6">
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2.5 text-ink transition hover:opacity-85"
-            aria-label="MarketPulse Startseite"
+            aria-label={t.nav.homeAria}
           >
             <svg
               width="28"
@@ -90,39 +93,41 @@ export function Navbar() {
             <span className="text-base font-semibold tracking-tight">MarketPulse</span>
           </Link>
 
-          <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 lg:flex">
-            {NAV_ITEMS.filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user))).map((item) => {
-              const active = isActive(item.href);
-              const showCount = item.href === "/watchlist" && tickers.length > 0;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition xl:px-3 ${
-                    active
-                      ? "bg-brand-soft text-brand"
-                      : "text-ink-secondary hover:bg-elevated hover:text-ink"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {showCount && (
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
-                        active ? "bg-brand/15 text-brand" : "bg-elevated text-ink-muted"
-                      }`}
-                    >
-                      {tickers.length}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+          <nav aria-label={t.nav.mainAria} className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+            {navItems
+              .filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user)))
+              .map((item) => {
+                const active = isActive(item.href);
+                const showCount = item.href === "/watchlist" && tickers.length > 0;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition xl:px-3 xl:text-sm ${
+                      active
+                        ? "bg-brand-soft text-brand"
+                        : "text-ink-secondary hover:bg-elevated hover:text-ink"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {showCount && (
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                          active ? "bg-brand/15 text-brand" : "bg-elevated text-ink-muted"
+                        }`}
+                      >
+                        {tickers.length}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
           </nav>
         </div>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <form onSubmit={handleSearch} className="w-40 xl:w-52" role="search" noValidate>
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <form onSubmit={handleSearch} className="w-32 xl:w-44" role="search" noValidate>
             <div className="relative w-full">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
               <input
@@ -136,10 +141,10 @@ export function Navbar() {
                   setQuery(e.target.value);
                   if (searchError) setSearchError(null);
                 }}
-                placeholder="AAPL, SAP.DE"
-                aria-label="Ticker suchen"
+                placeholder={t.nav.searchPlaceholder}
+                aria-label={t.nav.searchAria}
                 aria-invalid={Boolean(searchError)}
-                className={`w-full rounded-lg border bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-muted transition focus:outline-none xl:text-sm ${
+                className={`w-full rounded-lg border bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-muted transition focus:outline-none ${
                   searchError
                     ? "border-rose-500/70 focus:border-rose-500"
                     : "border-line focus:border-brand"
@@ -156,6 +161,7 @@ export function Navbar() {
             </div>
           </form>
 
+          <LanguageSwitcher />
           <ThemeToggle />
 
           {user ? (
@@ -166,14 +172,14 @@ export function Navbar() {
                 title={user.email || accountLabel}
               >
                 <User className="h-3.5 w-3.5 text-brand" />
-                <span className="max-w-[96px] truncate">{accountLabel}</span>
+                <span className="max-w-[84px] truncate">{accountLabel}</span>
               </Link>
               <button
                 id="nav-sign-out"
                 type="button"
                 onClick={() => void signOut()}
-                aria-label="Abmelden"
-                title="Abmelden"
+                aria-label={t.nav.signOut}
+                title={t.nav.signOut}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -190,7 +196,7 @@ export function Navbar() {
               }`}
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span>Anmelden</span>
+              <span>{t.nav.signIn}</span>
             </Link>
           )}
         </div>
@@ -202,7 +208,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
-            aria-label="Navigation öffnen"
+            aria-label={t.nav.openMenuAria}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-ink-secondary transition hover:text-ink"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -226,8 +232,8 @@ export function Navbar() {
                   setQuery(e.target.value);
                   if (searchError) setSearchError(null);
                 }}
-                placeholder="AAPL, NVDA, SAP.DE …"
-                aria-label="Ticker suchen"
+                placeholder={t.nav.searchPlaceholderMobile}
+                aria-label={t.nav.searchAria}
                 aria-invalid={Boolean(searchError)}
                 className={`w-full rounded-lg border bg-canvas py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
                   searchError
@@ -242,32 +248,40 @@ export function Navbar() {
               </p>
             )}
           </form>
-          <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user))).map((item) => {
-              const active = isActive(item.href);
-              const showCount = item.href === "/watchlist" && tickers.length > 0;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
-                    active
-                      ? "bg-brand-soft text-brand"
-                      : "text-ink-secondary hover:bg-elevated hover:text-ink"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {showCount && (
-                    <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
-                      {tickers.length}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+
+          <nav aria-label={t.nav.mobileAria} className="flex flex-col gap-1">
+            {navItems
+              .filter((item) => item.href !== "/watchlist" || (!authLoading && Boolean(user)))
+              .map((item) => {
+                const active = isActive(item.href);
+                const showCount = item.href === "/watchlist" && tickers.length > 0;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
+                      active
+                        ? "bg-brand-soft text-brand"
+                        : "text-ink-secondary hover:bg-elevated hover:text-ink"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {showCount && (
+                      <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                        {tickers.length}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
           </nav>
+
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+            <span className="text-xs font-medium text-ink-secondary">{t.nav.languageLabel}</span>
+            <LanguageSwitcher compact />
+          </div>
 
           <div className="mt-3 border-t border-line pt-3">
             {user ? (
@@ -289,7 +303,7 @@ export function Navbar() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink-secondary"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  Abmelden
+                  {t.nav.signOut}
                 </button>
               </div>
             ) : (
@@ -299,7 +313,7 @@ export function Navbar() {
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3.5 py-2 text-sm font-medium text-ink transition hover:border-brand hover:text-brand"
               >
                 <LogIn className="h-4 w-4" />
-                Anmelden / Registrieren
+                {t.nav.signInOrRegister}
               </Link>
             )}
           </div>

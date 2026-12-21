@@ -89,3 +89,9 @@ market_cache = TTLCache(
     default_ttl=_read_bounded_int("CACHE_TTL_SECONDS", 300, 10, 3600),
     max_entries=_read_bounded_int("CACHE_MAX_ENTRIES", 256, 16, 1024),
 )
+
+news_article_cache = TTLCache(
+    default_ttl=1800,
+    max_entries=512,
+    max_stale_age=7200,
+)

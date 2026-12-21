@@ -98,8 +98,22 @@ def build_news_detail(
         NewsDetailSection(heading="Sentiment-Einschätzung", content=sentiment_content),
     ]
 
+    lang_labels = {"de": "Deutsch", "en": "Englisch", "ru": "Russisch"}
+    topic_labels = {
+        "macro": "Makroökonomie",
+        "equities": "Aktien & Earnings",
+        "tech_ai": "Tech & KI",
+        "crypto": "Krypto",
+        "energy_commodities": "Energie & Rohstoffe",
+        "dach_eu": "DACH & Europa",
+        "us_markets": "US-Märkte",
+        "geopolitics": "Geopolitik",
+    }
+    lang_label = lang_labels.get(article.language, article.language.upper())
+    topics_text = ", ".join(topic_labels.get(t, t) for t in article.topics) if article.topics else article.category_label
+
     takeaways = [
-        f"Kategorie: {article.category_label} · Quelle: {article.source}.",
+        f"Sprache: {lang_label} · Themen: {topics_text} · Quelle: {article.source}.",
         f"Automatisiertes Sentiment: {article.sentiment_score:.0f}/100 ({sentiment_desc}).",
         (
             f"Direkt verknüpfte Symbole: {', '.join(article.related_tickers[:4])}."
@@ -121,6 +135,8 @@ def build_news_detail(
         category_label=article.category_label,
         image_url=article.image_url,
         original_url=article.original_url,
+        language=article.language,
+        topics=article.topics,
         related_tickers=article.related_tickers,
         sentiment_score=article.sentiment_score,
         sentiment_label=article.sentiment_label,

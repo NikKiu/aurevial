@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
   addRemoteWatchlistItem,
@@ -22,7 +24,7 @@ import {
   writeGuestWatchlist,
   type WatchlistEntry,
 } from "@/lib/watchlist";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { interpolate } from "@/locales";
 
 interface WatchlistContextValue {
   entries: WatchlistEntry[];
@@ -42,6 +44,7 @@ const WatchlistContext = createContext<WatchlistContextValue | null>(null);
 
 export function WatchlistProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading, configured } = useAuth();
+  const { t } = useTranslation();
   const [entries, setEntries] = useState<WatchlistEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [migratedCount, setMigratedCount] = useState(0);
@@ -68,9 +71,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
             migrated = await migrateGuestWatchlistToSupabase(supabase, userId);
           } catch {
             if (active) {
-              setError(
-                "Lokale Favoriten konnten nicht vollständig synchronisiert werden. Sie bleiben im Browser erhalten."
-              );
+              setError(t.watchlist.migrateError);
             }
           }
         }
@@ -89,7 +90,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
         })
         .catch(() => {
           if (!active) return;
-          setError("Die Watchlist konnte aktuell nicht von Supabase geladen werden.");
+          setError(t.watchlist.loadError);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -115,7 +116,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, configured, user]);
+  }, [authLoading, configured, user, t.watchlist.migrateError, t.watchlist.loadError]);
 
   const tickers = useMemo(() => entries.map((e) => e.ticker), [entries]);
   const tickerSet = useMemo(() => new Set(tickers), [tickers]);
@@ -132,7 +133,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     async (rawTicker: string): Promise<boolean> => {
       const normalized = normalizeWatchlistTicker(rawTicker);
       if (!normalized) {
-        setError("Ungültiges Ticker-Symbol (z. B. AAPL oder SAP.DE).");
+        setError(t.watchlist.invalidTickerError);
         return false;
       }
       if (tickerSet.has(normalized)) {
@@ -154,7 +155,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           return true;
         } catch {
           setEntries(previous);
-          setError(`${normalized} konnte nicht in der Watchlist gespeichert werden.`);
+          setError(interpolate(t.watchlist.saveError, { ticker: normalized }));
           return false;
         }
       } else {
@@ -162,7 +163,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
         return true;
       }
     },
-    [configured, entries, tickerSet, user]
+    [configured, entries, tickerSet, user, t.watchlist.invalidTickerError, t.watchlist.saveError]
   );
 
   const removeTicker = useCallback(
@@ -181,13 +182,13 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           await removeRemoteWatchlistItem(supabase, user.id, normalized);
         } catch {
           setEntries(previous);
-          setError(`${normalized} konnte nicht entfernt werden.`);
+          setError(interpolate(t.watchlist.removeError, { ticker: normalized }));
         }
       } else {
         writeGuestWatchlist(updated.map((item) => item.ticker));
       }
     },
-    [configured, entries, tickerSet, user]
+    [configured, entries, tickerSet, user, t.watchlist.removeError]
   );
 
   const toggleTicker = useCallback(

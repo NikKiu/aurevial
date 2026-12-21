@@ -2,16 +2,28 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Info, LogOut, ShieldCheck, Star } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Info,
+  LogOut,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
+import { interpolate } from "@/locales";
 
 type AuthMode = "login" | "signup";
 
 export function LoginView() {
   const { user, profile, loading, configured, signIn, signUp, signOut } = useAuth();
   const { tickers, syncMode } = useWatchlist();
+  const { t } = useTranslation();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [displayName, setDisplayName] = useState("");
@@ -23,14 +35,22 @@ export function LoginView() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const passwordChecks = [
-    { label: "Mindestens 8 Zeichen", valid: password.length >= 8 },
-    { label: "Groß- und Kleinbuchstabe", valid: /[A-Z]/.test(password) && /[a-z]/.test(password) },
-    { label: "Mindestens eine Zahl", valid: /\d/.test(password) },
+    { label: t.auth.checkMinLength, valid: password.length >= 8 },
+    { label: t.auth.checkUpperLower, valid: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: t.auth.checkNumber, valid: /\d/.test(password) },
   ];
   const passwordValid = passwordChecks.every((item) => item.valid);
-  const passwordStrength = password.length === 0 ? "" : passwordValid && /[^A-Za-z0-9]/.test(password) ? "Stark" : passwordValid ? "Mittel" : "Schwach";
+  const passwordStrength =
+    password.length === 0
+      ? ""
+      : passwordValid && /[^A-Za-z0-9]/.test(password)
+      ? t.auth.strengthStrong
+      : passwordValid
+      ? t.auth.strengthMedium
+      : t.auth.strengthWeak;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,19 +58,19 @@ export function LoginView() {
     setSuccessMessage(null);
 
     if (!email.trim() || !password) {
-      setError("Bitte gib E-Mail-Adresse und Passwort ein.");
+      setError(t.auth.errorMissingFields);
       return;
     }
     if (mode === "signup" && !emailValid) {
-      setError("Bitte gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.");
+      setError(t.auth.errorInvalidEmailSubmit);
       return;
     }
     if (mode === "signup" && !passwordValid) {
-      setError("Bitte erfülle zuerst alle Passwortkriterien.");
+      setError(t.auth.errorPasswordCriteria);
       return;
     }
     if (mode === "signup" && password !== confirmPassword) {
-      setError("Die Passwörter stimmen nicht überein.");
+      setError(t.auth.errorPasswordMismatch);
       return;
     }
 
@@ -62,7 +82,7 @@ export function LoginView() {
           setError(res.error);
         } else {
           setPassword("");
-          setSuccessMessage("Erfolgreich angemeldet.");
+          setSuccessMessage(t.auth.successLogin);
         }
       } else {
         const res = await signUp(email, password, displayName);
@@ -70,17 +90,15 @@ export function LoginView() {
           setError(res.error);
         } else if (res.requiresEmailConfirmation) {
           setPassword("");
-          setSuccessMessage(
-            "Konto erstellt! Bitte bestätige deine E-Mail-Adresse über den zugesandten Link und melde dich danach an."
-          );
+          setSuccessMessage(t.auth.successSignupConfirm);
           setMode("login");
         } else {
           setPassword("");
-          setSuccessMessage("Konto erfolgreich erstellt und angemeldet.");
+          setSuccessMessage(t.auth.successSignupDone);
         }
       }
     } catch {
-      setError("Verbindung zu Supabase fehlgeschlagen. Bitte prüfe deine Verbindung und versuche es erneut.");
+      setError(t.auth.errorSupabaseUnreachable);
     } finally {
       setSubmitting(false);
     }
@@ -101,7 +119,7 @@ export function LoginView() {
         ? user.user_metadata.display_name
         : null) ||
       user.email ||
-      "MarketPulse-Konto";
+      t.auth.defaultAccountName;
 
     return (
       <div className="mx-auto max-w-lg space-y-6 py-6">
@@ -109,25 +127,23 @@ export function LoginView() {
           <div className="flex items-center gap-2 text-brand">
             <ShieldCheck className="h-5 w-5" />
             <span className="font-mono text-xs font-medium uppercase tracking-wider">
-              Angemeldet via Supabase Auth
+              {t.auth.signedInBadge}
             </span>
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">{accountLabel}</h1>
-          {user.email && (
-            <p className="mt-1 font-mono text-xs text-ink-muted">{user.email}</p>
-          )}
+          {user.email && <p className="mt-1 font-mono text-xs text-ink-muted">{user.email}</p>}
 
           <div className="mt-6 grid grid-cols-2 gap-3 border-y border-line py-4 text-xs">
             <div>
-              <p className="text-ink-muted">Watchlist</p>
+              <p className="text-ink-muted">{t.auth.watchlistLabel}</p>
               <p className="mt-1 font-mono text-base font-semibold text-ink tabular-nums">
-                {tickers.length} Ticker
+                {interpolate(t.auth.tickerCount, { count: tickers.length })}
               </p>
             </div>
             <div>
-              <p className="text-ink-muted">Synchronisation</p>
+              <p className="text-ink-muted">{t.auth.syncLabel}</p>
               <p className="mt-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                {syncMode === "supabase" ? "Cloud aktiv" : "Lokal"}
+                {syncMode === "supabase" ? t.auth.syncCloudActive : t.auth.syncLocal}
               </p>
             </div>
           </div>
@@ -138,7 +154,7 @@ export function LoginView() {
               className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
               <Star className="h-4 w-4" />
-              Zur Watchlist
+              {t.auth.goToWatchlist}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <button
@@ -148,7 +164,7 @@ export function LoginView() {
               className="inline-flex items-center gap-2 rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm font-semibold text-ink-secondary transition hover:border-line-strong hover:text-ink"
             >
               <LogOut className="h-4 w-4" />
-              Abmelden
+              {t.nav.signOut}
             </button>
           </div>
         </div>
@@ -160,27 +176,25 @@ export function LoginView() {
     <div className="mx-auto max-w-md space-y-5 py-6">
       <div className="text-center">
         <p className="font-mono text-xs font-medium uppercase tracking-widest text-brand">
-          Konto &amp; Watchlist
+          {t.auth.eyebrow}
         </p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {mode === "login" ? "Anmelden" : "Konto erstellen"}
+          {mode === "login" ? t.auth.loginTitle : t.auth.signupTitle}
         </h1>
-        <p className="mt-1.5 text-sm text-ink-secondary">
-          Synchronisiere deine Favoriten und Design-Einstellungen sicher über alle Geräte.
-        </p>
+        <p className="mt-1.5 text-sm text-ink-secondary">{t.auth.subtitle}</p>
       </div>
 
       {!configured && (
         <div className="flex gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            Supabase ist in dieser Umgebung noch nicht konfiguriert (
+            {t.auth.notConfiguredBefore}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> /{" "}
-            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>). Du kannst die{" "}
+            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>).{" "}
             <Link href="/watchlist" className="font-semibold underline">
-              Watchlist als Gast
+              {t.auth.notConfiguredLink}
             </Link>{" "}
-            weiterhin lokal im Browser nutzen.
+            {t.auth.notConfiguredAfter}
           </p>
         </div>
       )}
@@ -189,7 +203,7 @@ export function LoginView() {
         <div
           className="mb-5 grid grid-cols-2 rounded-lg border border-line bg-elevated/60 p-1 text-xs font-semibold"
           role="tablist"
-          aria-label="Anmeldung oder Registrierung"
+          aria-label={t.auth.tablistAria}
         >
           <button
             type="button"
@@ -203,7 +217,7 @@ export function LoginView() {
               mode === "login" ? "bg-surface text-ink shadow-xs" : "text-ink-muted hover:text-ink"
             }`}
           >
-            Anmelden
+            {t.auth.tabLogin}
           </button>
           <button
             type="button"
@@ -217,7 +231,7 @@ export function LoginView() {
               mode === "signup" ? "bg-surface text-ink shadow-xs" : "text-ink-muted hover:text-ink"
             }`}
           >
-            Registrieren
+            {t.auth.tabSignup}
           </button>
         </div>
 
@@ -225,7 +239,8 @@ export function LoginView() {
           {mode === "signup" && (
             <div className="space-y-1.5">
               <label htmlFor="auth-display-name" className="block text-xs font-medium text-ink">
-                Anzeigename <span className="text-ink-muted">(optional)</span>
+                {t.auth.displayNameLabel}{" "}
+                <span className="text-ink-muted">{t.auth.optional}</span>
               </label>
               <input
                 id="auth-display-name"
@@ -234,7 +249,7 @@ export function LoginView() {
                 maxLength={60}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="z. B. Max"
+                placeholder={t.auth.displayNamePlaceholder}
                 className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
               />
             </div>
@@ -242,7 +257,7 @@ export function LoginView() {
 
           <div className="space-y-1.5">
             <label htmlFor="auth-email" className="block text-xs font-medium text-ink">
-              E-Mail-Adresse
+              {t.auth.emailLabel}
             </label>
             <input
               id="auth-email"
@@ -251,39 +266,125 @@ export function LoginView() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              onBlur={() => { if (mode === "signup" && email && !emailValid) setError("Bitte prüfe das Format deiner E-Mail-Adresse."); }}
+              onBlur={() => {
+                if (mode === "signup" && email && !emailValid) {
+                  setError(t.auth.emailInvalidBlur);
+                }
+              }}
               aria-invalid={mode === "signup" && Boolean(email) && !emailValid}
               aria-describedby={mode === "signup" ? "auth-email-feedback" : undefined}
-              placeholder="name@beispiel.de"
+              placeholder={t.auth.emailPlaceholder}
               className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
-            {mode === "signup" && email && <p id="auth-email-feedback" role="status" className={`text-xs ${emailValid ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{emailValid ? "E-Mail-Format ist gültig." : "Bitte gib eine gültige E-Mail-Adresse ein."}</p>}
+            {mode === "signup" && email && (
+              <p
+                id="auth-email-feedback"
+                role="status"
+                className={`text-xs ${
+                  emailValid
+                    ? "text-emerald-700 dark:text-emerald-300"
+                    : "text-rose-700 dark:text-rose-300"
+                }`}
+              >
+                {emailValid ? t.auth.emailValid : t.auth.emailInvalid}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="auth-password" className="block text-xs font-medium text-ink">
-              Passwort
+              {t.auth.passwordLabel}
             </label>
             <div className="relative">
-            <input
-              id="auth-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              required
-              minLength={mode === "signup" ? 8 : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={mode === "signup" && Boolean(password) && !passwordValid}
-              aria-describedby={mode === "signup" ? "auth-password-feedback" : undefined}
-              placeholder={mode === "signup" ? "Mindestens 8 Zeichen" : "••••••••"}
-              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
-            />
-            <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Passwort verbergen" : "Passwort anzeigen"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+                minLength={mode === "signup" ? 8 : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={mode === "signup" && Boolean(password) && !passwordValid}
+                aria-describedby={mode === "signup" ? "auth-password-feedback" : undefined}
+                placeholder={mode === "signup" ? t.auth.passwordPlaceholderSignup : "••••••••"}
+                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? t.auth.hidePasswordAria : t.auth.showPasswordAria}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-            {mode === "signup" && <div id="auth-password-feedback" role="status" className="space-y-1 pt-1 text-xs"><p className="font-medium text-ink-secondary">Passwortstärke: {passwordStrength || "noch nicht eingegeben"}</p>{passwordChecks.map((check) => <p key={check.label} className={check.valid ? "text-emerald-700 dark:text-emerald-300" : "text-ink-secondary"}>{check.valid ? "✓" : "○"} {check.label}</p>)}</div>}
+            {mode === "signup" && (
+              <div id="auth-password-feedback" role="status" className="space-y-1 pt-1 text-xs">
+                <p className="font-medium text-ink-secondary">
+                  {t.auth.passwordStrengthLabel}: {passwordStrength || t.auth.strengthEmpty}
+                </p>
+                {passwordChecks.map((check) => (
+                  <p
+                    key={check.label}
+                    className={
+                      check.valid
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-ink-secondary"
+                    }
+                  >
+                    {check.valid ? "✓" : "○"} {check.label}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
-          {mode === "signup" && <div className="space-y-1.5"><label htmlFor="auth-confirm-password" className="block text-xs font-medium text-ink">Passwort bestätigen</label><div className="relative"><input id="auth-confirm-password" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} aria-invalid={Boolean(confirmPassword) && confirmPassword !== password} aria-describedby="auth-confirm-feedback" className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink focus:border-brand focus:outline-none" /><button type="button" onClick={() => setShowConfirmPassword((value) => !value)} aria-label={showConfirmPassword ? "Bestätigung verbergen" : "Bestätigung anzeigen"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink">{showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>{confirmPassword && <p id="auth-confirm-feedback" role="status" className={`text-xs ${confirmPassword === password ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{confirmPassword === password ? "Passwörter stimmen überein." : "Passwörter stimmen noch nicht überein."}</p>}</div>}
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <label htmlFor="auth-confirm-password" className="block text-xs font-medium text-ink">
+                {t.auth.confirmPasswordLabel}
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  aria-invalid={Boolean(confirmPassword) && confirmPassword !== password}
+                  aria-describedby="auth-confirm-feedback"
+                  className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 pr-11 text-sm text-ink focus:border-brand focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((value) => !value)}
+                  aria-label={
+                    showConfirmPassword ? t.auth.hideConfirmAria : t.auth.showConfirmAria
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-ink-secondary hover:text-ink"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {confirmPassword && (
+                <p
+                  id="auth-confirm-feedback"
+                  role="status"
+                  className={`text-xs ${
+                    confirmPassword === password
+                      ? "text-emerald-700 dark:text-emerald-300"
+                      : "text-rose-700 dark:text-rose-300"
+                  }`}
+                >
+                  {confirmPassword === password ? t.auth.confirmMatch : t.auth.confirmMismatch}
+                </p>
+              )}
+            </div>
+          )}
 
           {error && (
             <p
@@ -304,21 +405,25 @@ export function LoginView() {
           <button
             id="auth-submit"
             type="submit"
-            disabled={!configured || submitting || (mode === "signup" && (!emailValid || !passwordValid || password !== confirmPassword))}
+            disabled={
+              !configured ||
+              submitting ||
+              (mode === "signup" && (!emailValid || !passwordValid || password !== confirmPassword))
+            }
             className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
-              ? "Bitte warten …"
+              ? t.auth.submitLoading
               : mode === "login"
-              ? "Anmelden"
-              : "Konto erstellen"}
+              ? t.auth.submitLogin
+              : t.auth.submitSignup}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-[11px] leading-relaxed text-ink-muted">
-          Authentifizierung erfolgt ausschließlich verschlüsselt über{" "}
-          <span className="font-medium text-ink-secondary">Supabase Auth</span>. Es werden keine
-          Passwörter in MarketPulse-Tabellen gespeichert.
+        <p className="mt-5 text-center text-xs leading-relaxed text-ink-muted">
+          {t.auth.securityNoteBefore}{" "}
+          <span className="font-medium text-ink-secondary">Supabase Auth</span>
+          {t.auth.securityNoteAfter}
         </p>
       </div>
     </div>

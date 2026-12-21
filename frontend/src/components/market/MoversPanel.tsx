@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { MoverItem } from "@/lib/types";
@@ -18,6 +19,8 @@ function MoverList({
   items: MoverItem[];
   positive: boolean;
 }) {
+  const { locale, t } = useTranslation();
+
   return (
     <div className="rounded-xl border border-line bg-surface p-5">
       <div className="mb-3 flex items-center gap-2 border-b border-line pb-3">
@@ -30,7 +33,7 @@ function MoverList({
       </div>
 
       {items.length === 0 ? (
-        <p className="py-4 text-xs text-ink-muted">Aktuell keine Daten verfügbar.</p>
+        <p className="py-4 text-xs text-ink-muted">{t.market.noMoversData}</p>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((item) => {
@@ -54,7 +57,7 @@ function MoverList({
                   </div>
                   <div className="shrink-0 text-right font-mono tabular-nums">
                     <p className="text-sm text-ink">
-                      {formatPrice(item.price, item.currency)}{" "}
+                      {formatPrice(item.price, item.currency, locale)}{" "}
                       <span className="text-[10px] text-ink-muted">
                         {formatCurrencyCode(item.currency)}
                       </span>
@@ -66,7 +69,7 @@ function MoverList({
                           : "text-rose-600 dark:text-rose-400"
                       }`}
                     >
-                      {formatPercent(item.change_percent)}
+                      {formatPercent(item.change_percent, true, 2, locale)}
                     </p>
                   </div>
                 </Link>
@@ -87,10 +90,12 @@ export function MoversPanel({
   gainers: MoverItem[];
   losers: MoverItem[];
 }) {
+  const { t } = useTranslation();
+
   return (
-    <section aria-label="Top Mover" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
-      <MoverList title="Top Gewinner" items={gainers} positive />
-      <MoverList title="Top Verlierer" items={losers} positive={false} />
+    <section aria-label={t.market.moversAria} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
+      <MoverList title={t.market.topGainers} items={gainers} positive />
+      <MoverList title={t.market.topLosers} items={losers} positive={false} />
     </section>
   );
 }

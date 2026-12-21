@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
+import { interpolate } from "@/locales";
+
 function getScoreColor(score: number): { stroke: string; text: string; bg: string } {
   if (score >= 75) {
     return {
@@ -36,6 +39,7 @@ export function ScoreBadge({
   score: number;
   size?: "sm" | "md" | "lg";
 }) {
+  const { t } = useTranslation();
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const color = getScoreColor(clamped);
 
@@ -59,7 +63,7 @@ export function ScoreBadge({
     <div
       className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: dimension, height: dimension }}
-      aria-label={`Score ${clamped} von 100`}
+      aria-label={interpolate(t.stock.scoreAria, { score: clamped })}
     >
       <svg
         className="-rotate-90"

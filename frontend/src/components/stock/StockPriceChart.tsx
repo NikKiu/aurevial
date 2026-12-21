@@ -12,8 +12,10 @@ import {
   YAxis,
 } from "recharts";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatDateFull, formatDateShort, formatPrice } from "@/lib/format";
 import type { ChartRange, PricePoint } from "@/lib/types";
+import { getIntlLocale, type AppLocale } from "@/locales";
 
 const RANGES: { value: ChartRange; label: string }[] = [
   { value: "1M", label: "1M" },
@@ -31,10 +33,16 @@ function CustomChartTooltip({
   active,
   payload,
   currency,
+  locale,
+  closeLabel,
+  dayRangeLabel,
 }: {
   active?: boolean;
   payload?: TooltipPayloadEntry[];
   currency: string;
+  locale: AppLocale;
+  closeLabel: string;
+  dayRangeLabel: string;
 }) {
   if (!active || !payload || payload.length === 0) {
     return null;
@@ -44,18 +52,19 @@ function CustomChartTooltip({
 
   return (
     <div className="rounded-lg border border-line bg-surface/95 px-3.5 py-2.5 shadow-lg">
-      <p className="font-mono text-[11px] text-ink-muted">{formatDateFull(point.date)}</p>
+      <p className="font-mono text-[11px] text-ink-muted">{formatDateFull(point.date, locale)}</p>
       <p className="mt-1 font-mono text-sm font-semibold text-ink tabular-nums">
-        Schluss: {formatPrice(point.close, currency)}
+        {closeLabel}: {formatPrice(point.close, currency, locale)}
       </p>
       {point.sma_30 !== null && (
         <p className="mt-0.5 font-mono text-xs text-amber-600 tabular-nums dark:text-amber-300">
-          SMA-30: {formatPrice(point.sma_30, currency)}
+          SMA-30: {formatPrice(point.sma_30, currency, locale)}
         </p>
       )}
       {point.high !== null && point.low !== null && (
         <p className="mt-1 font-mono text-[11px] text-ink-muted tabular-nums">
-          Tagesspanne: {formatPrice(point.low, currency)} – {formatPrice(point.high, currency)}
+          {dayRangeLabel}: {formatPrice(point.low, currency, locale)} –{" "}
+          {formatPrice(point.high, currency, locale)}
         </p>
       )}
     </div>
@@ -76,6 +85,7 @@ export function StockPriceChart({
   loadingRange: boolean;
 }) {
   const { resolvedTheme } = useTheme();
+  const { locale, t } = useTranslation();
   const isDark = resolvedTheme === "dark";
 
   const firstClose = history.length > 0 ? history[0].close : 0;
@@ -92,7 +102,7 @@ export function StockPriceChart({
     <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-ink">Kursverlauf</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">{t.stock.chartTitle}</h2>
           <div className="mt-1 flex items-center gap-4 text-xs text-ink-secondary">
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -100,7 +110,7 @@ export function StockPriceChart({
                 style={{ backgroundColor: strokeColor }}
                 aria-hidden="true"
               />
-              Schlusskurs
+              {t.stock.chartClose}
             </span>
             {hasSma && (
               <span className="inline-flex items-center gap-1.5">
@@ -114,7 +124,7 @@ export function StockPriceChart({
         <div
           className="inline-flex rounded-lg border border-line bg-canvas p-1"
           role="group"
-          aria-label="Chart-Zeitraum"
+          aria-label={t.stock.chartRangeAria}
         >
           {RANGES.map((opt) => {
             const active = opt.value === range;
@@ -126,9 +136,7 @@ export function StockPriceChart({
                 disabled={loadingRange}
                 onClick={() => onRangeChange(opt.value)}
                 className={`rounded-md px-3 py-1 font-mono text-xs font-medium transition ${
-                  active
-                    ? "bg-brand-soft text-brand"
-                    : "text-ink-muted hover:text-ink"
+                  active ? "bg-brand-soft text-brand" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {opt.label}
@@ -140,7 +148,7 @@ export function StockPriceChart({
 
       {history.length < 2 ? (
         <div className="flex h-[280px] items-center justify-center text-sm text-ink-muted">
-          Nicht genügend historische Kursdaten für diesen Zeitraum vorhanden.
+          {t.stock.chartNotEnoughData}
         </div>
       ) : (
         <div
@@ -159,7 +167,7 @@ export function StockPriceChart({
               <CartesianGrid stroke={gridColor} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="date"
-                tickFormatter={formatDateShort}
+                tickFormatter={(d: string) => formatDateShort(d, locale)}
                 minTickGap={32}
                 tick={{ fill: tickColor, fontSize: 11 }}
                 axisLine={{ stroke: axisColor }}
@@ -170,13 +178,22 @@ export function StockPriceChart({
                 orientation="right"
                 width={66}
                 tickFormatter={(val: number) =>
-                  val.toLocaleString("de-DE", { maximumFractionDigits: 0 })
+                  val.toLocaleString(getIntlLocale(locale), { maximumFractionDigits: 0 })
                 }
                 tick={{ fill: tickColor, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip content={<CustomChartTooltip currency={currency} />} />
+              <Tooltip
+                content={
+                  <CustomChartTooltip
+                    currency={currency}
+                    locale={locale}
+                    closeLabel={t.stock.tooltipClose}
+                    dayRangeLabel={t.stock.tooltipDayRange}
+                  />
+                }
+              />
               <Area
                 type="monotone"
                 dataKey="close"

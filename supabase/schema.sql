@@ -1,8 +1,9 @@
-﻿-- MarketPulse Supabase schema. Safe to re-run; all user-owned rows are protected by RLS.
+-- MarketPulse Supabase schema. Safe to re-run; all user-owned rows are protected by RLS.
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text,
   theme_preference text check (theme_preference in ('system', 'light', 'dark')),
+  language_preference text not null default 'de' check (language_preference in ('de', 'en', 'ru')),
   default_currency text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -65,3 +66,66 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_auth_user();
+
+-- Modular personalized News-Hub subscriptions (DE / EN / RU + topics). Safe to re-run.
+create table if not exists public.user_news_preferences (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  subscribed_topics text[] not null default array['macro', 'equities', 'tech_ai', 'dach_eu', 'us_markets']::text[],
+  subscribed_languages text[] not null default array['de', 'en']::text[],
+  updated_at timestamptz not null default now(),
+  constraint user_news_preferences_languages_nonempty check (cardinality(subscribed_languages) >= 1),
+  constraint user_news_preferences_languages_allowed check (
+    subscribed_languages <@ array['de', 'en', 'ru']::text[]
+  ),
+  constraint user_news_preferences_topics_allowed check (
+    subscribed_topics <@ array[
+      'macro',
+      'equities',
+      'tech_ai',
+      'crypto',
+      'energy_commodities',
+      'dach_eu',
+      'us_markets',
+      'geopolitics'
+    ]::text[]
+  )
+);
+
+grant select, insert, update, delete on table public.user_news_preferences to authenticated;
+
+alter table public.user_news_preferences enable row level security;
+
+drop policy if exists "news_preferences_select_own" on public.user_news_preferences;
+create policy "news_preferences_select_own" on public.user_news_preferences
+  for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "news_preferences_insert_own" on public.user_news_preferences;
+create policy "news_preferences_insert_own" on public.user_news_preferences
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "news_preferences_update_own" on public.user_news_preferences;
+create policy "news_preferences_update_own" on public.user_news_preferences
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "news_preferences_delete_own" on public.user_news_preferences;
+create policy "news_preferences_delete_own" on public.user_news_preferences
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- UI language preference migration for existing profiles tables. Safe to re-run.
+alter table public.profiles
+  add column if not exists language_preference text not null default 'de';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'profiles_language_preference_check'
+      and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles
+      add constraint profiles_language_preference_check
+      check (language_preference in ('de', 'en', 'ru'));
+  end if;
+end
+$$;
+
+grant select, insert, update on table public.profiles to authenticated;
+

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { getMarketStatusInfo } from "@/lib/marketHours";
 import type { MarketStatus } from "@/lib/types";
 
@@ -22,6 +23,7 @@ export function MarketStatusBadge({
   serverStatus,
   compact = false,
 }: MarketStatusBadgeProps) {
+  const { locale, t } = useTranslation();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -30,11 +32,11 @@ export function MarketStatusBadge({
 
   // Avoid calling new Date() during Next.js 16 prerendering; compute live time only on client.
   const info = mounted
-    ? getMarketStatusInfo({ symbol, region, exchange, serverStatus })
+    ? getMarketStatusInfo({ symbol, region, exchange, serverStatus, locale })
     : {
         status: serverStatus ?? ("closed" as MarketStatus),
-        label: serverStatus === "open" ? "Markt offen" : "Geschlossen",
-        hoursHint: "Reguläre Börsenhandelszeiten",
+        label: serverStatus === "open" ? t.marketStatus.open : t.marketStatus.closed,
+        hoursHint: t.marketStatus.defaultHoursHint,
       };
 
   const isOpen = info.status === "open";
@@ -49,7 +51,7 @@ export function MarketStatusBadge({
         }`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-ink-muted/60" />
-        <span>Handelszeit</span>
+        <span>{t.marketStatus.tradingHoursPlaceholder}</span>
       </span>
     );
   }

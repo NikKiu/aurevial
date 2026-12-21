@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { AlertTriangle, RefreshCw, SearchX, ServerCrash } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { ApiError } from "@/lib/api";
+import { interpolate } from "@/locales";
 
 const QUICK_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE", "SIE.DE", "RHM.DE"];
 
@@ -12,7 +14,7 @@ export function StateFeedback({
   ticker,
   onRetry,
   backHref = "/market",
-  backLabel = "Zum Markt-Report",
+  backLabel,
 }: {
   error: Error | ApiError | string;
   ticker?: string;
@@ -20,16 +22,29 @@ export function StateFeedback({
   backHref?: string;
   backLabel?: string;
 }) {
+  const { t } = useTranslation();
   const apiError = error instanceof ApiError ? error : null;
   const message =
     typeof error === "string"
       ? error
-      : error.message || "Ein unerwarteter Fehler ist aufgetreten.";
+      : error.message || t.common.unknownError;
 
   const isNotFound = apiError?.kind === "not_found";
   const isRateLimited = apiError?.kind === "rate_limited";
   const isBadRequest = apiError?.kind === "bad_request";
   const isSleeping = apiError?.kind === "sleeping" || apiError?.kind === "network";
+
+  const heading = isNotFound
+    ? ticker
+      ? interpolate(t.feedback.notFoundWithTicker, { ticker })
+      : t.feedback.notFoundGeneric
+    : isRateLimited
+    ? t.feedback.rateLimited
+    : isBadRequest
+    ? t.feedback.badRequest
+    : isSleeping
+    ? t.feedback.sleeping
+    : t.feedback.genericError;
 
   return (
     <div
@@ -56,35 +71,23 @@ export function StateFeedback({
         </div>
 
         <div className="min-w-0 flex-1 space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-ink">
-            {isNotFound
-              ? ticker
-                ? `Ticker „${ticker}“ nicht gefunden`
-                : "Eintrag nicht gefunden"
-              : isRateLimited
-              ? "Anfragelimit erreicht"
-              : isBadRequest
-              ? "Ungültiges Symbol oder Anfrageformat"
-              : isSleeping
-              ? "Analyse-Backend startet oder ist nicht erreichbar"
-              : "Daten konnten nicht geladen werden"}
-          </h2>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">{heading}</h2>
 
           <p className="text-sm leading-relaxed text-ink-secondary">{message}</p>
 
           {isSleeping && (
             <p className="text-xs leading-relaxed text-ink-muted">
-              Hinweis: Auf kostenlosen Cloud-Instanzen (z. B. Render) schläft das Backend nach
-              Inaktivität kurz ein. Ein Kaltstart dauert typischerweise 20–50 Sekunden.
+              {t.feedback.coldStartHint}
             </p>
           )}
 
           {isNotFound && ticker && (
             <div className="space-y-2 pt-1">
               <p className="text-xs text-ink-muted">
-                Für deutsche Aktien nutze bitte das Yahoo-Finance-Kürzel mit Börsen-Suffix{" "}
-                <span className="font-mono text-ink">.DE</span> (z. B.{" "}
-                <span className="font-mono text-ink">SAP.DE</span>).
+                {t.feedback.deSuffixHintBefore}{" "}
+                <span className="font-mono text-ink">.DE</span> {t.feedback.deSuffixHintMiddle}{" "}
+                <span className="font-mono text-ink">SAP.DE</span>
+                {t.feedback.deSuffixHintAfter}
               </p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_TICKERS.map((sym) => (
@@ -109,14 +112,14 @@ export function StateFeedback({
                 className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
               >
                 <RefreshCw className="h-4 w-4" />
-                Erneut versuchen
+                {t.common.retry}
               </button>
             )}
             <Link
               href={backHref}
               className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-secondary transition hover:border-line-strong hover:text-ink"
             >
-              {backLabel}
+              {backLabel ?? t.common.backToMarket}
             </Link>
           </div>
         </div>

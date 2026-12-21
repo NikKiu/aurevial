@@ -1,11 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type ThemePreference = "system" | "light" | "dark";
+export type LanguagePreference = "de" | "en" | "ru";
 
 export interface ProfileRow {
   id: string;
   display_name: string | null;
   theme_preference: ThemePreference | null;
+  language_preference?: LanguagePreference | null;
   default_currency: string | null;
   created_at?: string;
   updated_at?: string;
@@ -17,6 +19,13 @@ export interface WatchlistItemRow {
   ticker: string;
   note: string | null;
   created_at: string;
+}
+
+export interface UserNewsPreferencesRow {
+  user_id: string;
+  subscribed_topics: string[];
+  subscribed_languages: string[];
+  updated_at: string;
 }
 
 function isValidSupabaseUrl(raw: string): boolean {

@@ -2,6 +2,7 @@
 
 import { Newspaper, TrendingDown, TrendingUp } from "lucide-react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { formatTimestamp } from "@/lib/format";
 import type { DailyMarketReport } from "@/lib/types";
 
@@ -24,6 +25,7 @@ const MOOD_STYLES = {
 };
 
 export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
+  const { locale, t } = useTranslation();
   const mood = MOOD_STYLES[report.market_mood] || MOOD_STYLES.neutral;
   const MoodIcon = mood.Icon;
 
@@ -34,10 +36,10 @@ export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
           className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${mood.badge}`}
         >
           <MoodIcon className="h-3.5 w-3.5" />
-          Stimmung: {report.mood_label}
+          {t.market.moodPrefix}: {report.mood_label}
         </span>
-        <time className="font-mono text-xs text-ink-muted">
-          Stand: {formatTimestamp(report.generated_at)}
+        <time className="font-mono text-xs text-ink-muted tabular-nums">
+          {t.common.asOf}: {formatTimestamp(report.generated_at, locale)}
         </time>
       </div>
 
@@ -54,7 +56,7 @@ export function DailyReportPanel({ report }: { report: DailyMarketReport }) {
         {report.highlights.length > 0 && (
           <div className="border-t border-line pt-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Wichtigste Punkte
+              {t.market.keyHighlights}
             </h3>
             <ul className="mt-2.5 space-y-2">
               {report.highlights.map((point, index) => (

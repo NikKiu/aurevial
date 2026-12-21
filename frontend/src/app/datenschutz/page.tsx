@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LegalLanguageNotice } from "@/components/legal/LegalLanguageNotice";
+
 export const metadata: Metadata = {
   title: "Datenschutz",
   description:
@@ -10,6 +12,7 @@ export const metadata: Metadata = {
 export default function DatenschutzPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-6 py-4">
+      <LegalLanguageNotice />
       <header className="space-y-2 border-b border-line pb-5">
         <p className="font-mono text-xs font-medium uppercase tracking-widest text-brand">
           Rechtliches

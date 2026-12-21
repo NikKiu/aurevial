@@ -10,6 +10,17 @@ MarketMood = Literal["bullish", "neutral", "bearish"]
 MarketStatus = Literal["open", "closed"]
 NewsCategory = Literal["all", "markets", "companies", "politics"]
 NewsArticleCategory = Literal["markets", "companies", "politics"]
+NewsLanguage = Literal["de", "en", "ru"]
+NewsTopic = Literal[
+    "macro",
+    "equities",
+    "tech_ai",
+    "crypto",
+    "energy_commodities",
+    "dach_eu",
+    "us_markets",
+    "geopolitics",
+]
 
 
 class SignalFilterEnum(str, Enum):
@@ -217,16 +228,26 @@ class NewsArticleItem(BaseModel):
     category_label: str
     image_url: str | None = None
     original_url: str
+    url: str = ""
+    language: NewsLanguage = "en"
+    topics: list[NewsTopic] = Field(default_factory=list)
     related_tickers: list[str] = Field(default_factory=list)
     sentiment_score: float
     sentiment_label: SentimentLabel
+    sentiment: SentimentLabel | None = None
 
 
 class NewsHubResponse(BaseModel):
     items: list[NewsArticleItem]
     total_count: int
+    filtered_count: int = 0
     applied_category: NewsCategory
+    applied_topics: list[NewsTopic] = Field(default_factory=list)
+    applied_languages: list[NewsLanguage] = Field(default_factory=list)
     counts_by_category: dict[str, int]
+    counts_by_language: dict[str, int] = Field(default_factory=dict)
+    counts_by_topic: dict[str, int] = Field(default_factory=dict)
+    active_sources: list[str] = Field(default_factory=list)
     updated_at: str
 
 
@@ -245,6 +266,8 @@ class NewsDetailResponse(BaseModel):
     category_label: str
     image_url: str | None = None
     original_url: str
+    language: NewsLanguage = "en"
+    topics: list[NewsTopic] = Field(default_factory=list)
     related_tickers: list[str] = Field(default_factory=list)
     sentiment_score: float
     sentiment_label: SentimentLabel

@@ -224,8 +224,51 @@ def create_app(
             default=NewsCategoryFilterEnum.ALL,
             description="Kategorie-Filter: all, markets, companies oder politics",
         ),
+        topics: str | None = Query(
+            default=None,
+            max_length=200,
+            description="Kommagetrennte Themen-Slugs (z. B. macro,tech_ai,crypto)",
+        ),
+        languages: str | None = Query(
+            default=None,
+            max_length=40,
+            description="Kommagetrennte Sprachen: de, en, ru",
+        ),
+        limit: int = Query(
+            default=60,
+            ge=1,
+            le=120,
+            description="Maximale Anzahl zurückgegebener Artikel (1–120)",
+        ),
     ) -> NewsHubResponse:
-        return await _run_with_timeout(get_news_hub, category.value)
+        from services.news_aggregator import ALLOWED_LANGUAGES, ALLOWED_TOPICS
+
+        parsed_topics: list[str] | None = None
+        if topics is not None and topics.strip():
+            raw_topics = [part.strip().lower() for part in topics.split(",") if part.strip()]
+            invalid_topics = [t for t in raw_topics if t not in ALLOWED_TOPICS]
+            if invalid_topics:
+                raise ValueError(f"Ungültige Themen: {', '.join(invalid_topics)}")
+            # Preserve order while deduplicating.
+            parsed_topics = list(dict.fromkeys(raw_topics))
+
+        parsed_languages: list[str] | None = None
+        if languages is not None and languages.strip():
+            raw_langs = [part.strip().lower() for part in languages.split(",") if part.strip()]
+            invalid_langs = [lang for lang in raw_langs if lang not in ALLOWED_LANGUAGES]
+            if invalid_langs:
+                raise ValueError(f"Ungültige Sprachen: {', '.join(invalid_langs)}")
+            parsed_languages = list(dict.fromkeys(raw_langs))
+
+        if parsed_topics is None and parsed_languages is None and limit == 60:
+            return await _run_with_timeout(get_news_hub, category.value)
+        return await _run_with_timeout(
+            get_news_hub,
+            category.value,
+            parsed_topics,
+            parsed_languages,
+            limit,
+        )
 
     @api_app.get("/api/news/{article_id}", response_model=NewsDetailResponse, tags=["News"])
     async def news_detail_endpoint(

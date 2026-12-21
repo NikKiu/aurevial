@@ -37,15 +37,25 @@ export class ApiError extends Error {
   }
 }
 
-async function requestJson<T>(path: string, externalSignal?: AbortSignal): Promise<T> {
+async function requestJson<T>(
+  path: string,
+  externalSignal?: AbortSignal,
+  bypassCache = false
+): Promise<T> {
   const normalizedPath = `/${path.replace(/^\/+/, "")}`;
-  const cached = responseCache.get(normalizedPath);
-  if (cached && cached.expires > Date.now()) return cached.value as T;
-  const pending = inFlight.get(normalizedPath);
-  if (pending) return pending as Promise<T>;
+  if (!bypassCache) {
+    const cached = responseCache.get(normalizedPath);
+    if (cached && cached.expires > Date.now()) return cached.value as T;
+    const pending = inFlight.get(normalizedPath);
+    if (pending) return pending as Promise<T>;
+  }
   const task = requestJsonUncached<T>(normalizedPath, externalSignal);
   inFlight.set(normalizedPath, task);
-  try { return await task; } finally { if (inFlight.get(normalizedPath) === task) inFlight.delete(normalizedPath); }
+  try {
+    return await task;
+  } finally {
+    if (inFlight.get(normalizedPath) === task) inFlight.delete(normalizedPath);
+  }
 }
 
 async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: AbortSignal): Promise<T> {
@@ -180,12 +190,54 @@ export function fetchRecommendations(
   return requestJson<RecommendationsResponse>(`/api/recommendations${query}`, abortSignal);
 }
 
+export interface NewsHubQuery {
+  category?: NewsCategory;
+  topics?: string[];
+  languages?: string[];
+  limit?: number;
+  bypassCache?: boolean;
+}
+
+function buildNewsHubPath(options?: NewsCategory | NewsHubQuery): string {
+  const opts: NewsHubQuery =
+    typeof options === "string" ? { category: options } : options ?? {};
+  const params = new URLSearchParams();
+  if (opts.category && opts.category !== "all") {
+    params.set("category", opts.category);
+  } else {
+    params.set("category", "all");
+  }
+  if (opts.topics && opts.topics.length > 0) {
+    const sortedTopics = Array.from(new Set(opts.topics)).sort();
+    params.set("topics", sortedTopics.join(","));
+  }
+  if (opts.languages && opts.languages.length > 0) {
+    const sortedLangs = Array.from(new Set(opts.languages)).sort();
+    params.set("languages", sortedLangs.join(","));
+  }
+  if (opts.limit && opts.limit > 0) {
+    params.set("limit", String(Math.min(120, Math.max(1, Math.round(opts.limit)))));
+  }
+  return `/api/news?${params.toString()}`;
+}
+
+export function getCachedNewsHub(
+  options?: NewsCategory | NewsHubQuery
+): NewsHubResponse | null {
+  const path = buildNewsHubPath(options);
+  const cached = responseCache.get(path);
+  if (cached && cached.expires > Date.now()) {
+    return cached.value as NewsHubResponse;
+  }
+  return null;
+}
+
 export function fetchNewsHub(
-  category: NewsCategory = "all",
+  options?: NewsCategory | NewsHubQuery,
   abortSignal?: AbortSignal
 ): Promise<NewsHubResponse> {
-  const params = new URLSearchParams({ category });
-  return requestJson<NewsHubResponse>(`/api/news?${params.toString()}`, abortSignal);
+  const bypassCache = typeof options === "object" && Boolean(options?.bypassCache);
+  return requestJson<NewsHubResponse>(buildNewsHubPath(options), abortSignal, bypassCache);
 }
 
 export function fetchNewsDetail(

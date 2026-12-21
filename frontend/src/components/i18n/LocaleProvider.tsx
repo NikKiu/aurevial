@@ -1,0 +1,139 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  DICTIONARIES,
+  detectBrowserLocale,
+  getIntlLocale,
+  isAppLocale,
+  type AppLocale,
+  type TranslationDictionary,
+} from "@/locales";
+
+const LOCALE_STORAGE_KEY = "marketpulse_locale";
+
+type RemoteSyncFn = (nextLocale: AppLocale) => Promise<void> | void;
+
+interface LocaleContextValue {
+  locale: AppLocale;
+  intlLocale: string;
+  t: TranslationDictionary;
+  hydrated: boolean;
+  setLocale: (next: AppLocale) => void;
+  applyRemoteLocale: (remote: string | null | undefined) => void;
+  registerRemoteSync: (fn: RemoteSyncFn | null) => void;
+}
+
+const LocaleContext = createContext<LocaleContextValue | null>(null);
+
+function readStoredLocale(): AppLocale | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return isAppLocale(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredLocale(locale: AppLocale): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
+
+export function LocaleProvider({ children }: { children: ReactNode }) {
+  // Start with "de" for SSR and first paint to avoid hydration mismatches.
+  const [locale, setLocaleState] = useState<AppLocale>("de");
+  const [hydrated, setHydrated] = useState(false);
+  const remoteSyncRef = useRef<RemoteSyncFn | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const resolved = readStoredLocale() ?? detectBrowserLocale();
+      setLocaleState(resolved);
+      document.documentElement.lang = resolved;
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
+  const registerRemoteSync = useCallback((fn: RemoteSyncFn | null) => {
+    remoteSyncRef.current = fn;
+  }, []);
+
+  const applyRemoteLocale = useCallback((remote: string | null | undefined) => {
+    if (!isAppLocale(remote)) return;
+    setLocaleState(remote);
+    writeStoredLocale(remote);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = remote;
+    }
+  }, []);
+
+  const setLocale = useCallback((next: AppLocale) => {
+    if (!isAppLocale(next)) return;
+    setLocaleState(next);
+    writeStoredLocale(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
+    const syncFn = remoteSyncRef.current;
+    if (syncFn) {
+      Promise.resolve(syncFn(next)).catch(() => {
+        // Keep local choice intact even if Supabase sync temporarily fails.
+      });
+    }
+  }, []);
+
+  const value = useMemo<LocaleContextValue>(
+    () => ({
+      locale,
+      intlLocale: getIntlLocale(locale),
+      t: DICTIONARIES[locale],
+      hydrated,
+      setLocale,
+      applyRemoteLocale,
+      registerRemoteSync,
+    }),
+    [locale, hydrated, setLocale, applyRemoteLocale, registerRemoteSync]
+  );
+
+  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+}
+
+export function useLocale(): LocaleContextValue {
+  const ctx = useContext(LocaleContext);
+  if (!ctx) {
+    throw new Error("useLocale must be used inside LocaleProvider");
+  }
+  return ctx;
+}
+
+export function useTranslation() {
+  const { locale, intlLocale, t, setLocale } = useLocale();
+  return { locale, intlLocale, t, setLocale };
+}

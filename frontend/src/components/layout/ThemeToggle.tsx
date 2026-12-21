@@ -5,11 +5,12 @@ import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useTranslation } from "@/components/i18n/LocaleProvider";
 
 const OPTIONS = [
-  { key: "system", label: "System", Icon: Monitor },
-  { key: "light", label: "Hell", Icon: Sun },
-  { key: "dark", label: "Dunkel", Icon: Moon },
+  { key: "system", Icon: Monitor },
+  { key: "light", Icon: Sun },
+  { key: "dark", Icon: Moon },
 ] as const;
 
 const emptySubscribe = () => () => {};
@@ -17,6 +18,7 @@ const emptySubscribe = () => () => {};
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const { syncThemePreference } = useAuth();
+  const { t } = useTranslation();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -36,10 +38,11 @@ export function ThemeToggle() {
     <div
       className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5"
       role="group"
-      aria-label="Farbschema wählen"
+      aria-label={t.theme.groupAria}
     >
-      {OPTIONS.map(({ key, label, Icon }) => {
+      {OPTIONS.map(({ key, Icon }) => {
         const active = theme === key;
+        const label = t.theme[key];
         return (
           <button
             key={key}
@@ -50,9 +53,9 @@ export function ThemeToggle() {
               void syncThemePreference(key);
             }}
             title={label}
-            aria-label={`Design: ${label}`}
+            aria-label={`${t.theme.designPrefix}: ${label}`}
             aria-pressed={active}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface ${
               active
                 ? "bg-elevated text-brand shadow-xs"
                 : "text-ink-muted hover:text-ink"
