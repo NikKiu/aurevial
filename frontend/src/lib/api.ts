@@ -163,6 +163,14 @@ async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: A
   }
 }
 
+export function getCachedMarketReport(): MarketReportResponse | null {
+  const cached = responseCache.get("/api/market-report");
+  if (cached && cached.expires > Date.now()) {
+    return cached.value as MarketReportResponse;
+  }
+  return null;
+}
+
 export function fetchMarketReport(signal?: AbortSignal): Promise<MarketReportResponse> {
   return requestJson<MarketReportResponse>("/api/market-report", signal);
 }

@@ -2,16 +2,26 @@
 
 import { useEffect, useState } from "react";
 
-import { fetchMarketReport } from "@/lib/api";
+import { fetchMarketReport, getCachedMarketReport } from "@/lib/api";
 import type { IndexQuote, NewsItem } from "@/lib/types";
-import { HorizontalChartJourney } from "./HorizontalChartJourney";
+import { VerticalChartJourney } from "./VerticalChartJourney";
 
 export function LandingView() {
-  const [previewIndices, setPreviewIndices] = useState<IndexQuote[] | null>(null);
-  const [previewNews, setPreviewNews] = useState<NewsItem[] | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [previewIndices, setPreviewIndices] = useState<IndexQuote[] | null>(() => {
+    const cached = getCachedMarketReport();
+    if (!cached) return null;
+    return cached.indices.some((idx) => idx.price !== null) ? cached.indices : null;
+  });
+  const [previewNews, setPreviewNews] = useState<NewsItem[] | null>(() => {
+    const cached = getCachedMarketReport();
+    return cached && cached.news.length > 0 ? cached.news.slice(0, 4) : null;
+  });
+  const [updatedAt, setUpdatedAt] = useState<string | null>(() => {
+    const cached = getCachedMarketReport();
+    return cached?.updated_at ?? null;
+  });
 
-  // Silent, non-blocking fetch so stations enrich with live market data when the backend is awake.
+  // Silent, non-blocking refresh so hero terminal and stations enrich with live market data.
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -41,8 +51,8 @@ export function LandingView() {
   }, []);
 
   return (
-    <div className="-mt-6 -mb-14 bg-canvas text-ink sm:-mt-8">
-      <HorizontalChartJourney
+    <div className="-mt-6 -mb-14 text-ink sm:-mt-8">
+      <VerticalChartJourney
         indices={previewIndices}
         news={previewNews}
         updatedAt={updatedAt}

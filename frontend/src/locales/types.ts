@@ -190,6 +190,31 @@ export interface TranslationDictionary {
     watchlistCustomName: string;
     watchlistFooterAuth: string;
     watchlistFooterGuest: string;
+    heroTerminal: {
+      badge: string;
+      benchmarkLabel: string;
+      scoreLabel: string;
+      indicesLabel: string;
+      newsLabel: string;
+    };
+    scoring: {
+      formulaTitle: string;
+      formulaSubtitle: string;
+      exampleAnalyst: string;
+      exampleSentiment: string;
+      exampleMomentum: string;
+      exampleResultLabel: string;
+      redistributionTitle: string;
+      redistributionBody: string;
+      matrixTitle: string;
+      matrixDescriptions: {
+        strongBuy: string;
+        watch: string;
+        hold: string;
+        avoid: string;
+      };
+      footnote: string;
+    };
   };
   market: {
     title: string;

@@ -195,6 +195,32 @@ export const en: TranslationDictionary = {
     watchlistCustomName: "Custom watchlist ticker",
     watchlistFooterAuth: "Theme preference and favorites sync automatically across devices.",
     watchlistFooterGuest: "When you sign in, locally saved favorites migrate once to your account.",
+    heroTerminal: {
+      badge: "LIVE TERMINAL · PREVIEW",
+      benchmarkLabel: "Benchmark trajectory",
+      scoreLabel: "Signal Score",
+      indicesLabel: "Benchmarks",
+      newsLabel: "News Languages",
+    },
+    scoring: {
+      formulaTitle: "Worked Example · Open Formula",
+      formulaSubtitle: "Weighted composite score from three independent sources",
+      exampleAnalyst: "Analysts",
+      exampleSentiment: "Sentiment",
+      exampleMomentum: "Momentum",
+      exampleResultLabel: "Total Score",
+      redistributionTitle: "Automatic Redistribution for Missing Data",
+      redistributionBody:
+        "If a data source is unavailable for a ticker (e.g., missing analyst price targets), the remaining pillars are automatically scaled proportionally to 100% so no stock is artificially penalized.",
+      matrixTitle: "Decision Matrix · How Signals Are Derived",
+      matrixDescriptions: {
+        strongBuy: "Strong upside potential, constructive sentiment, and intact momentum.",
+        watch: "Constructive setup, attractive entry or watchlist candidates.",
+        hold: "Balanced risk-reward profile, wait-and-see stance.",
+        avoid: "Weak momentum, negative sentiment, or lack of analyst conviction.",
+      },
+      footnote: "Data-driven classification — not individualized investment advice.",
+    },
   },
   market: {
     title: "Market Report",

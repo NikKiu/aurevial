@@ -195,6 +195,32 @@ export const de: TranslationDictionary = {
     watchlistCustomName: "Individueller Watchlist-Titel",
     watchlistFooterAuth: "Design-Modus und Favoriten sind automatisch geräteübergreifend synchron.",
     watchlistFooterGuest: "Beim Login werden lokal gespeicherte Favoriten einmalig in dein Konto übernommen.",
+    heroTerminal: {
+      badge: "LIVE-TERMINAL · VORSCHAU",
+      benchmarkLabel: "Leitindex-Verlauf",
+      scoreLabel: "Signal-Score",
+      indicesLabel: "Leitindizes",
+      newsLabel: "News-Sprachen",
+    },
+    scoring: {
+      formulaTitle: "Rechenbeispiel · Offene Formel",
+      formulaSubtitle: "Gewichteter Gesamtscore aus drei unabhängigen Quellen",
+      exampleAnalyst: "Analysten",
+      exampleSentiment: "Sentiment",
+      exampleMomentum: "Momentum",
+      exampleResultLabel: "Gesamtscore",
+      redistributionTitle: "Automatische Umgewichtung bei fehlenden Daten",
+      redistributionBody:
+        "Fehlen für eine Aktie einzelne Datenpunkte (z. B. aktuelle Analysten-Kursziele), werden die verbleibenden Säulen automatisch proportional auf 100 % skaliert — kein Wert wird künstlich benachteiligt.",
+      matrixTitle: "Entscheidungs-Matrix · So entsteht die Kaufempfehlung",
+      matrixDescriptions: {
+        strongBuy: "Starkes Aufwärtspotenzial, positives Sentiment und intaktes Momentum.",
+        watch: "Konstruktives Setup, interessante Einstiegs- oder Beobachtungskandidaten.",
+        hold: "Ausgeglichenes Chance-Risiko-Verhältnis, abwartende Haltung.",
+        avoid: "Schwaches Momentum, negatives Sentiment oder fehlender Analysten-Rückhalt.",
+      },
+      footnote: "Datengetriebene Einordnung — keine individuelle Anlageberatung.",
+    },
   },
   market: {
     title: "Markt-Report",
