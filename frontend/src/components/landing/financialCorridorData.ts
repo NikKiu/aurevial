@@ -247,6 +247,16 @@ function buildParticles(
   for (let i = 0; i < count; i++) {
     const z = THREE.MathUtils.lerp(CORRIDOR_Z_START - 1, CORRIDOR_Z_END + 2, rng());
     sampleCurveAtZ(lut, z, scratch);
+
+    // ~18% of bokeh seeds occupy the upper-left depth volume for soft parallax above the hero.
+    if (i % 6 === 0) {
+      positions[i * 3] = THREE.MathUtils.lerp(-10.5, -1.2, rng());
+      positions[i * 3 + 1] = THREE.MathUtils.lerp(2.15, 6.8, rng());
+      positions[i * 3 + 2] = THREE.MathUtils.lerp(-12, CORRIDOR_Z_END + 8, rng());
+      kinds[i] = rng() > 0.45 ? 0 : 1;
+      continue;
+    }
+
     const corridorTight = i % 3 !== 0;
     const xSpread = corridorTight ? (rng() - 0.5) * 10.5 : (rng() - 0.5) * 18.0;
     const ySpread = corridorTight ? (rng() - 0.5) * 5.8 : (rng() - 0.5) * 9.5;

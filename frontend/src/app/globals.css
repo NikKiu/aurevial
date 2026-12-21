@@ -196,25 +196,32 @@ body {
 /* Warm Champagne Porcelain / Midnight Sovereign atmospheric light overlay above WebGL */
 .landing-atmosphere-overlay {
   background:
+    /* Soft studio light — upper-left quadrant (Champagne + faint Slate), edge-free */
+    radial-gradient(
+      ellipse 62% 58% at 12% 8%,
+      rgba(229, 199, 107, 0.10) 0%,
+      rgba(17, 34, 77, 0.03) 38%,
+      transparent 72%
+    ),
     /* Soft, wide upper-right champagne-gold ambient glow */
     radial-gradient(
       ellipse 68% 58% at 84% 12%,
-      rgba(229, 199, 107, 0.14) 0%,
-      rgba(201, 164, 73, 0.06) 44%,
+      rgba(229, 199, 107, 0.12) 0%,
+      rgba(201, 164, 73, 0.05) 44%,
       transparent 74%
+    ),
+    /* Edge-free far-right horizon haze (CSS backup — never a hard rectangle) */
+    radial-gradient(
+      ellipse 58% 48% at 88% 62%,
+      rgba(201, 164, 73, 0.09) 0%,
+      rgba(201, 164, 73, 0.03) 42%,
+      transparent 72%
     ),
     /* Subtle cool midnight-slate depth tint toward lower-right horizon */
     radial-gradient(
       ellipse 66% 52% at 82% 88%,
       rgba(17, 34, 77, 0.04) 0%,
       rgba(17, 34, 77, 0.018) 48%,
-      transparent 74%
-    ),
-    /* Gentle upper-left atmospheric depth so the reading space never feels like an empty beige void */
-    radial-gradient(
-      ellipse 56% 52% at 10% 12%,
-      rgba(17, 34, 77, 0.04) 0%,
-      rgba(184, 146, 58, 0.035) 42%,
       transparent 74%
     ),
     /* Delicate perimeter radial vignette framing the glass HUD cleanly */
@@ -229,11 +236,25 @@ body {
 html.dark .landing-atmosphere-overlay {
   mix-blend-mode: screen;
   background:
+    /* Soft studio light — upper-left Midnight Indigo depth */
+    radial-gradient(
+      ellipse 60% 55% at 10% 6%,
+      rgba(30, 58, 138, 0.16) 0%,
+      rgba(30, 58, 138, 0.06) 40%,
+      transparent 72%
+    ),
+    /* Soft champagne-gold far-right horizon haze (edge-free, not a wall) */
+    radial-gradient(
+      ellipse 54% 46% at 86% 58%,
+      rgba(229, 199, 107, 0.11) 0%,
+      rgba(201, 164, 73, 0.04) 44%,
+      transparent 74%
+    ),
     /* Restrained midnight-navy horizon glow across the 3D vanishing vista */
     radial-gradient(
       ellipse 76% 54% at 72% 58%,
-      rgba(17, 34, 77, 0.35) 0%,
-      rgba(17, 34, 77, 0.17) 46%,
+      rgba(17, 34, 77, 0.32) 0%,
+      rgba(17, 34, 77, 0.14) 46%,
       transparent 76%
     ),
     /* Subtle warm champagne-gold zenith aura */

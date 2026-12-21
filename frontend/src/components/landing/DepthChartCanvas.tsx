@@ -106,7 +106,7 @@ const DARK_PALETTE: ThemePalette = {
   horizonTop: "#060913",
   horizonMid: "#1A2744",
   horizonBottom: "#3D3420",
-  horizonOpacity: 0.85,
+  horizonOpacity: 0.72,
   bullish: "#10B981",
   bearish: "#F43F5E",
   candleOpacity: 0.52,
@@ -155,7 +155,8 @@ const LIGHT_PALETTE: ThemePalette = {
   horizonTop: "#F6F5F1",
   horizonMid: "#EDE6D6",
   horizonBottom: "#D9C9A0",
-  horizonOpacity: 0.7,
+  // ~25% softer than cinematic dark — reads as natural counter-light, not a gold panel
+  horizonOpacity: 0.48,
   bullish: "#047857",
   bearish: "#B91C1C",
   candleOpacity: 0.55,
@@ -548,11 +549,13 @@ function HorizonAtmosphere({ palette }: { palette: ThemePalette }) {
     return new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      depthTest: true,
       side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
       uniforms: {
-        uTop: { value: new THREE.Color(palette.horizonTop) },
+        uCore: { value: new THREE.Color(palette.horizonBottom) },
         uMid: { value: new THREE.Color(palette.horizonMid) },
-        uBottom: { value: new THREE.Color(palette.horizonBottom) },
+        uOuter: { value: new THREE.Color(palette.horizonTop) },
         uOpacity: { value: palette.horizonOpacity },
       },
       vertexShader: /* glsl */ `
@@ -563,18 +566,21 @@ function HorizonAtmosphere({ palette }: { palette: ThemePalette }) {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uTop;
+        uniform vec3 uCore;
         uniform vec3 uMid;
-        uniform vec3 uBottom;
+        uniform vec3 uOuter;
         uniform float uOpacity;
         varying vec2 vUv;
         void main() {
-          float y = vUv.y;
-          vec3 col = mix(uBottom, uMid, smoothstep(0.0, 0.42, y));
-          col = mix(col, uTop, smoothstep(0.38, 1.0, y));
-          float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-          float fadeY = smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55, y);
-          float alpha = uOpacity * edge * fadeY * 0.92;
+          // Elliptical radial falloff — alpha must hit 0.0 before any plane edge.
+          vec2 c = vUv - vec2(0.55, 0.42);
+          float d = length(c * vec2(1.05, 1.35));
+          float glow = smoothstep(0.48, 0.0, d);
+          if (glow < 0.004) discard;
+
+          vec3 col = mix(uOuter, uMid, smoothstep(0.0, 0.35, glow));
+          col = mix(col, uCore, smoothstep(0.35, 0.95, glow));
+          float alpha = uOpacity * glow * glow;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -583,9 +589,9 @@ function HorizonAtmosphere({ palette }: { palette: ThemePalette }) {
 
   /* eslint-disable react-hooks/immutability */
   useEffect(() => {
-    material.uniforms.uTop.value.set(palette.horizonTop);
+    material.uniforms.uCore.value.set(palette.horizonBottom);
     material.uniforms.uMid.value.set(palette.horizonMid);
-    material.uniforms.uBottom.value.set(palette.horizonBottom);
+    material.uniforms.uOuter.value.set(palette.horizonTop);
     material.uniforms.uOpacity.value = palette.horizonOpacity;
   }, [material, palette.horizonTop, palette.horizonMid, palette.horizonBottom, palette.horizonOpacity]);
   /* eslint-enable react-hooks/immutability */
@@ -598,14 +604,57 @@ function HorizonAtmosphere({ palette }: { palette: ThemePalette }) {
 
   return (
     <mesh
-      position={[1.5, 1.2, -98]}
+      position={[2.2, 0.8, -98]}
       rotation={[0, 0, 0]}
       renderOrder={-2}
       frustumCulled={false}
     >
-      <planeGeometry args={[56, 22]} />
+      {/* Oversized plane so the radial glow dies inside the geometry, never at a hard edge */}
+      <planeGeometry args={[72, 36]} />
       <primitive object={material} attach="material" />
     </mesh>
+  );
+}
+
+/** Far, hairline luminous trail — upper depth only, never competes with hero typography. */
+function DistantHorizonRibbon({ isDark }: { isDark: boolean }) {
+  const { geometry, material } = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(-9.5, 4.6, -78),
+        new THREE.Vector3(-5.2, 5.1, -92),
+        new THREE.Vector3(-0.8, 4.4, -108),
+        new THREE.Vector3(3.5, 4.9, -118),
+      ],
+      false,
+      "catmullrom",
+      0.5
+    );
+    const geo = new THREE.TubeGeometry(curve, 48, 0.012, 5, false);
+    const mat = new THREE.MeshBasicMaterial({
+      color: isDark ? "#C5A044" : "#11224D",
+      transparent: true,
+      opacity: isDark ? 0.12 : 0.1,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    return { geometry: geo, material: mat };
+  }, [isDark]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      renderOrder={-1}
+    />
   );
 }
 
@@ -960,6 +1009,7 @@ function FinancialScene({
       />
 
       <HorizonAtmosphere palette={palette} />
+      <DistantHorizonRibbon isDark={isDark} />
       <DotFloor isMobile={isMobile} palette={palette} />
       <AreaRibbon curve={data.mainCurve} palette={palette} />
       <CandlestickInstancedSystem candles={candles} palette={palette} />
