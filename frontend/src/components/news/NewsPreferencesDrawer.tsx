@@ -233,7 +233,7 @@ function DrawerInner({
                     <span
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                         selected
-                          ? "border-brand bg-brand text-white dark:text-slate-950"
+                          ? "border-brand bg-brand text-brand-ink"
                           : "border-line-strong bg-surface"
                       }`}
                       aria-hidden="true"
@@ -249,7 +249,7 @@ function DrawerInner({
           {displayError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-300"
+              className="rounded-xl border border-negative-border bg-negative-soft px-3.5 py-2.5 text-xs font-medium text-negative"
             >
               {displayError}
             </div>
@@ -269,7 +269,7 @@ function DrawerInner({
             type="button"
             disabled={saving}
             onClick={() => void handleSubmit()}
-            className={`inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 ${FOCUS_RING}`}
+            className={`inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover disabled:opacity-60 ${FOCUS_RING}`}
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t.news.drawer.saveButton}

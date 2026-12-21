@@ -14,10 +14,10 @@ import { interpolate } from "@/locales";
 
 function barColor(score: number | null): string {
   if (score === null) return "bg-line-strong";
-  if (score >= 75) return "bg-emerald-500";
-  if (score >= 60) return "bg-teal-500";
+  if (score >= 75) return "bg-positive";
+  if (score >= 60) return "bg-brand";
   if (score >= 40) return "bg-amber-400";
-  return "bg-rose-500";
+  return "bg-negative";
 }
 
 export function ScoreBreakdownCard({

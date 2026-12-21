@@ -31,11 +31,11 @@ export function AnalystTargetsCard({
   const upsidePos = (targets.upside_percent ?? 0) >= 0;
 
   const ratingRows = [
-    { label: "Strong Buy", count: ratings.strong_buy, color: "bg-emerald-500" },
-    { label: "Buy", count: ratings.buy, color: "bg-teal-500" },
+    { label: "Strong Buy", count: ratings.strong_buy, color: "bg-positive" },
+    { label: "Buy", count: ratings.buy, color: "bg-brand" },
     { label: "Hold", count: ratings.hold, color: "bg-amber-400" },
     { label: "Sell", count: ratings.sell, color: "bg-orange-400" },
-    { label: "Strong Sell", count: ratings.strong_sell, color: "bg-rose-500" },
+    { label: "Strong Sell", count: ratings.strong_sell, color: "bg-negative" },
   ];
 
   return (
@@ -64,8 +64,8 @@ export function AnalystTargetsCard({
               <span
                 className={`rounded-md border px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${
                   upsidePos
-                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                    : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400"
+                    ? "border-positive-border bg-positive-soft text-positive"
+                    : "border-negative-border bg-negative-soft text-negative"
                 }`}
               >
                 {formatPercent(targets.upside_percent, true, 2, locale)}
@@ -77,7 +77,7 @@ export function AnalystTargetsCard({
             <div className="pt-2">
               <div className="relative h-2.5 rounded-full bg-elevated">
                 <div
-                  className="absolute top-0 h-2.5 rounded-full bg-gradient-to-r from-rose-500/50 via-amber-400/60 to-emerald-500/70"
+                  className="absolute top-0 h-2.5 rounded-full bg-gradient-to-r from-[var(--negative)]/60 via-amber-400/60 to-[var(--positive)]/75"
                   style={{
                     left: `${positionOf(targets.low as number)}%`,
                     width: `${Math.max(

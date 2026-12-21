@@ -27,7 +27,7 @@ export function Sparkline({
   });
 
   const linePath = `M ${points.join(" L ")}`;
-  const strokeColor = positive ? "#10b981" : "#f43f5e";
+  const strokeColor = positive ? "var(--positive)" : "var(--negative)";
 
   return (
     <svg

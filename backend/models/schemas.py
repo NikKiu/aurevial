@@ -175,6 +175,13 @@ class StockMetrics(BaseModel):
     distance_to_sma200_percent: float | None = None
 
 
+class SymbolSearchResult(BaseModel):
+    symbol: str
+    name: str
+    exchange: str
+    type: str
+
+
 class StockDetailResponse(BaseModel):
     ticker: str
     name: str

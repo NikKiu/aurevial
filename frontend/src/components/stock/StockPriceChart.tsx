@@ -91,10 +91,16 @@ export function StockPriceChart({
   const firstClose = history.length > 0 ? history[0].close : 0;
   const lastClose = history.length > 0 ? history[history.length - 1].close : 0;
   const isPositive = lastClose >= firstClose;
-  const strokeColor = isPositive ? "#10b981" : "#f43f5e";
-  const gridColor = isDark ? "rgba(148,163,184,0.1)" : "rgba(15,23,42,0.08)";
-  const tickColor = isDark ? "#94a3b8" : "#64748b";
-  const axisColor = isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.14)";
+  const strokeColor = isPositive
+    ? isDark
+      ? "#34D399"
+      : "#047857"
+    : isDark
+    ? "#FB7185"
+    : "#B91C1C";
+  const gridColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.07)";
+  const tickColor = isDark ? "#8494A7" : "#5B6B80";
+  const axisColor = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.12)";
   const gradientId = isPositive ? "priceAreaPositive" : "priceAreaNegative";
   const hasSma = history.some((pt) => pt.sma_30 !== null);
 

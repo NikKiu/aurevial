@@ -142,6 +142,13 @@ export interface StockMetrics {
   distance_to_sma200_percent: number | null;
 }
 
+export interface SymbolSearchResult {
+  symbol: string;
+  name: string;
+  exchange: string;
+  type: string;
+}
+
 export interface StockDetailResponse {
   ticker: string;
   name: string;

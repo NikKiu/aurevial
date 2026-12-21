@@ -25,9 +25,9 @@ function MoverList({
     <div className="rounded-xl border border-line bg-surface p-5">
       <div className="mb-3 flex items-center gap-2 border-b border-line pb-3">
         {positive ? (
-          <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <ArrowUpRight className="h-4 w-4 text-positive" />
         ) : (
-          <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+          <ArrowDownRight className="h-4 w-4 text-negative" />
         )}
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
       </div>
@@ -65,8 +65,8 @@ function MoverList({
                     <p
                       className={`text-xs font-medium ${
                         isGain
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
+                          ? "text-positive"
+                          : "text-negative"
                       }`}
                     >
                       {formatPercent(item.change_percent, true, 2, locale)}

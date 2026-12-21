@@ -64,8 +64,8 @@ export function IndexStrip({
                     !hasData
                       ? "text-ink-muted"
                       : isPositive
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
+                      ? "text-positive"
+                      : "text-negative"
                   }`}
                 >
                   {hasData ? formatPercent(idx.change_percent, true, 2, locale) : t.common.notAvailable}

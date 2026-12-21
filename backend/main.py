@@ -29,6 +29,7 @@ from models.schemas import (
     RecommendationsResponse,
     SignalFilterEnum,
     StockDetailResponse,
+    SymbolSearchResult,
 )
 from services.cache import market_cache
 from services.market_data import (
@@ -42,6 +43,7 @@ from services.market_data import (
     get_recommendations,
     get_stock_detail,
 )
+from services.symbol_search import search_symbols
 
 load_dotenv()
 
@@ -281,6 +283,12 @@ def create_app(
         ),
     ) -> NewsDetailResponse:
         return await _run_with_timeout(get_news_detail, article_id)
+
+    @api_app.get("/api/search", response_model=list[SymbolSearchResult], tags=["Stocks"])
+    async def symbol_search_endpoint(
+        q: str = Query(default="", max_length=60, description="Firmenname oder Ticker-Symbol"),
+    ) -> list[SymbolSearchResult]:
+        return await search_symbols(q)
 
     return api_app
 

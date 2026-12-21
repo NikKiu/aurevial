@@ -11,17 +11,17 @@ import type { DailyMarketReport, IndexQuote, MoverItem, NewsItem } from "@/lib/t
 const MOOD_STYLES = {
   bullish: {
     badge:
-      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 dark:border-emerald-400/25",
+      "border-positive-border bg-positive-soft text-positive",
     Icon: TrendingUp,
   },
   neutral: {
     badge:
-      "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:border-amber-400/25",
+      "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300 dark:border-amber-400/25",
     Icon: Newspaper,
   },
   bearish: {
     badge:
-      "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400 dark:border-rose-400/25",
+      "border-negative-border bg-negative-soft text-negative",
     Icon: TrendingDown,
   },
 };

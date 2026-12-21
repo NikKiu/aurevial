@@ -8,6 +8,7 @@ import type {
   RecommendationsResponse,
   SignalCategory,
   StockDetailResponse,
+  SymbolSearchResult,
 } from "./types";
 
 export const API_BASE_URL = getSafeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
@@ -257,3 +258,16 @@ export function fetchNewsDetail(
   }
   return requestJson<NewsDetailResponse>(`/api/news/${encodeURIComponent(cleaned)}`, abortSignal);
 }
+
+export function searchSymbols(
+  query: string,
+  abortSignal?: AbortSignal
+): Promise<SymbolSearchResult[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) {
+    return Promise.resolve([]);
+  }
+  const params = new URLSearchParams({ q: trimmed.slice(0, 60) });
+  return requestJson<SymbolSearchResult[]>(`/api/search?${params.toString()}`, abortSignal);
+}
+

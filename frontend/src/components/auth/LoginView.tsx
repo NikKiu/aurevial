@@ -142,7 +142,7 @@ export function LoginView() {
             </div>
             <div>
               <p className="text-ink-muted">{t.auth.syncLabel}</p>
-              <p className="mt-1 font-semibold text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 font-semibold text-positive">
                 {syncMode === "supabase" ? t.auth.syncCloudActive : t.auth.syncLocal}
               </p>
             </div>
@@ -151,7 +151,7 @@ export function LoginView() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href="/watchlist"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
             >
               <Star className="h-4 w-4" />
               {t.auth.goToWatchlist}
@@ -282,8 +282,8 @@ export function LoginView() {
                 role="status"
                 className={`text-xs ${
                   emailValid
-                    ? "text-emerald-700 dark:text-emerald-300"
-                    : "text-rose-700 dark:text-rose-300"
+                    ? "text-positive"
+                    : "text-negative"
                 }`}
               >
                 {emailValid ? t.auth.emailValid : t.auth.emailInvalid}
@@ -328,7 +328,7 @@ export function LoginView() {
                     key={check.label}
                     className={
                       check.valid
-                        ? "text-emerald-700 dark:text-emerald-300"
+                        ? "text-positive"
                         : "text-ink-secondary"
                     }
                   >
@@ -376,8 +376,8 @@ export function LoginView() {
                   role="status"
                   className={`text-xs ${
                     confirmPassword === password
-                      ? "text-emerald-700 dark:text-emerald-300"
-                      : "text-rose-700 dark:text-rose-300"
+                      ? "text-positive"
+                      : "text-negative"
                   }`}
                 >
                   {confirmPassword === password ? t.auth.confirmMatch : t.auth.confirmMismatch}
@@ -389,14 +389,14 @@ export function LoginView() {
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300"
+              className="rounded-lg border border-negative-border bg-negative-soft px-3.5 py-2 text-xs text-negative"
             >
               {error}
             </p>
           )}
 
           {successMessage && (
-            <p className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-800 dark:text-emerald-200">
+            <p className="flex items-start gap-2 rounded-lg border border-positive-border bg-positive-soft px-3.5 py-2 text-xs text-positive">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{successMessage}</span>
             </p>
@@ -410,7 +410,7 @@ export function LoginView() {
               submitting ||
               (mode === "signup" && (!emailValid || !passwordValid || password !== confirmPassword))
             }
-            className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
               ? t.auth.submitLoading

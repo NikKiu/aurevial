@@ -15,15 +15,13 @@ import { StateFeedback } from "@/components/ui/StateFeedback";
 import { interpolate } from "@/locales";
 
 const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
-  positive:
-    "border-emerald-600/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+  positive: "border-positive-border bg-positive-soft text-positive",
   neutral: "border-line-strong/80 bg-elevated text-ink-secondary",
-  negative:
-    "border-rose-600/30 bg-rose-500/12 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300",
+  negative: "border-negative-border bg-negative-soft text-negative",
 };
 
 const LANGUAGE_BADGE_STYLE: Record<NewsLanguage, string> = {
-  de: "border-emerald-600/30 bg-emerald-500/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200",
+  de: "border-brand/30 bg-brand-soft text-brand",
   en: "border-sky-600/30 bg-sky-500/10 text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200",
   ru: "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200",
 };
@@ -246,7 +244,7 @@ export function NewsDetailView({ id }: { id: string }) {
               href={safeOriginalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
             >
               {t.news.detail.openOriginal}
               <ExternalLink className="h-4 w-4" />

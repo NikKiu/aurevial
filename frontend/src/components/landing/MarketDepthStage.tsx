@@ -81,13 +81,13 @@ export function MarketDepthStage({
         {/* Perspective architectural data floor grid */}
         <div className="market-depth-grid absolute inset-x-0 bottom-0 h-[78%]" />
 
-        {/* Soft volumetric emerald/mint (light) or obsidian rim-light (dark) */}
+        {/* Soft volumetric teal/alabaster (light) or obsidian precision rim-light (dark) */}
         <div
           ref={glowRef}
           className="absolute inset-0 will-change-transform"
         >
-          <div className="absolute left-1/2 top-[18%] h-[36rem] w-[58rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(5,150,105,0.11)_0%,rgba(20,184,166,0.04)_42%,transparent_72%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.16)_0%,rgba(15,118,110,0.07)_42%,transparent_72%)]" />
-          <div className="absolute -left-24 bottom-[10%] h-[28rem] w-[36rem] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(148,163,184,0.16)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.08)_0%,transparent_70%)]" />
+          <div className="absolute left-1/2 top-[18%] h-[36rem] w-[58rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(15,118,110,0.10)_0%,rgba(15,118,110,0.03)_42%,transparent_72%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.15)_0%,rgba(15,118,110,0.06)_42%,transparent_72%)]" />
+          <div className="absolute -left-24 bottom-[10%] h-[28rem] w-[36rem] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(148,163,184,0.14)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.07)_0%,transparent_70%)]" />
         </div>
 
         {/* Subtle CSP-safe inline SVG film grain */}
@@ -167,7 +167,7 @@ export function MarketDepthStage({
               strokeWidth={1}
               strokeDasharray="4 7"
               vectorEffect="non-scaling-stroke"
-              className="text-emerald-800/18 dark:text-emerald-400/18"
+              className="text-brand/20"
             />
           </svg>
 
@@ -177,7 +177,7 @@ export function MarketDepthStage({
               <span
                 key={`axis-${tick.y}`}
                 style={{ top: `${(tick.y / STAGE_HEIGHT) * 100}%` }}
-                className="absolute right-4 -translate-y-1/2 font-mono text-[11px] font-medium tracking-tight text-slate-600/45 tabular-nums dark:text-slate-400/40"
+                className="absolute right-4 -translate-y-1/2 font-mono text-[11px] font-medium tracking-tight text-ink-muted/55 tabular-nums"
               >
                 {tick.label}
               </span>
@@ -193,7 +193,7 @@ export function MarketDepthStage({
             <svg
               viewBox={`0 0 ${STAGE_WIDTH} ${STAGE_HEIGHT}`}
               preserveAspectRatio="none"
-              className="h-full w-full text-emerald-700 dark:text-emerald-400"
+              className="h-full w-full text-brand"
             >
               <defs>
                 <linearGradient id="mp-price-area" x1="0" y1="0" x2="0" y2="1">
@@ -274,10 +274,10 @@ export function MarketDepthStage({
                   <span
                     className={`block rounded-full border transition-all duration-500 ${
                       current
-                        ? "h-3.5 w-3.5 border-white bg-emerald-700 shadow-[0_0_0_6px_rgba(16,185,129,0.2)] dark:border-[#0b0d11] dark:bg-emerald-400 dark:shadow-[0_0_0_7px_rgba(16,185,129,0.22)]"
+                        ? "h-3.5 w-3.5 border-canvas bg-brand shadow-[0_0_0_6px_rgba(15,118,110,0.2)] dark:shadow-[0_0_0_7px_rgba(45,212,191,0.2)]"
                         : reached
-                        ? "h-2.5 w-2.5 border-white/90 bg-emerald-700/85 dark:border-[#0b0d11] dark:bg-emerald-400/85"
-                        : "h-2 w-2 border-emerald-800/35 bg-surface/90 dark:border-emerald-400/35"
+                        ? "h-2.5 w-2.5 border-canvas/90 bg-brand/85"
+                        : "h-2 w-2 border-brand/35 bg-surface/90"
                     }`}
                   />
                 </div>
@@ -288,7 +288,7 @@ export function MarketDepthStage({
             <div
               ref={dropLineRef}
               style={{ left: initialNodeLeft, top: initialNodeTop }}
-              className="absolute bottom-6 w-px -translate-x-1/2 bg-gradient-to-b from-emerald-700/40 via-emerald-700/12 to-transparent dark:from-emerald-400/45 dark:via-emerald-400/15"
+              className="absolute bottom-6 w-px -translate-x-1/2 bg-gradient-to-b from-brand/40 via-brand/12 to-transparent"
             />
 
             {/* Active Node beacon traveling smoothly along the scrubbed price path */}
@@ -297,8 +297,8 @@ export function MarketDepthStage({
               style={{ left: initialNodeLeft, top: initialNodeTop }}
               className="absolute -translate-x-1/2 -translate-y-1/2 will-change-[left,top]"
             >
-              <span className="absolute inset-0 -m-3.5 rounded-full bg-emerald-500/20 blur-[4px] dark:bg-emerald-400/25" />
-              <span className="relative block h-3 w-3 rounded-full bg-emerald-700 ring-[2.5px] ring-white shadow-sm dark:bg-emerald-300 dark:ring-[#0b0d11]" />
+              <span className="absolute inset-0 -m-3.5 rounded-full bg-brand/22 blur-[4px]" />
+              <span className="relative block h-3 w-3 rounded-full bg-brand ring-[2.5px] ring-canvas shadow-sm" />
             </div>
           </div>
         </div>

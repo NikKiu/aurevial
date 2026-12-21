@@ -37,15 +37,13 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
-  positive:
-    "border-emerald-600/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+  positive: "border-positive-border bg-positive-soft text-positive",
   neutral: "border-line-strong/80 bg-elevated text-ink-secondary",
-  negative:
-    "border-rose-600/30 bg-rose-500/12 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300",
+  negative: "border-negative-border bg-negative-soft text-negative",
 };
 
 const LANGUAGE_BADGE_STYLE: Record<NewsLanguage, string> = {
-  de: "border-emerald-600/30 bg-emerald-500/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200",
+  de: "border-brand/30 bg-brand-soft text-brand",
   en: "border-sky-600/30 bg-sky-500/10 text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200",
   ru: "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200",
 };
@@ -529,7 +527,7 @@ export function NewsHubView() {
       {prefsSaveMessage && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200"
+          className="flex items-center justify-between gap-3 rounded-xl border border-positive-border bg-positive-soft px-4 py-2.5 text-xs font-medium text-positive"
         >
           <span>{prefsSaveMessage}</span>
           <button
@@ -545,7 +543,7 @@ export function NewsHubView() {
       {prefsError && !drawerOpen && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-300"
+          className="flex items-center justify-between gap-3 rounded-xl border border-negative-border bg-negative-soft px-4 py-2.5 text-xs font-medium text-negative"
         >
           <span>{prefsError}</span>
           <button
@@ -564,7 +562,7 @@ export function NewsHubView() {
           <p className="text-sm text-ink-secondary">{t.news.guestBanner}</p>
           <Link
             href="/login"
-            className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 ${FOCUS_RING}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
           >
             {t.news.guestSignIn}
           </Link>
@@ -714,7 +712,7 @@ export function NewsHubView() {
                     clearFeedback();
                     setDrawerOpen(true);
                   }}
-                  className={`rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950 ${FOCUS_RING}`}
+                  className={`rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
                 >
                   {t.news.customizeFeed}
                 </button>

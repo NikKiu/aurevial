@@ -154,8 +154,8 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                       data.change_percent === null
                         ? "text-ink-muted"
                         : (data.change_percent ?? 0) >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-positive"
+                        : "text-negative"
                     }`}
                   >
                     {data.change !== null
@@ -206,8 +206,8 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                     data.metrics.return_30d_percent === null
                       ? "text-ink-muted"
                       : data.metrics.return_30d_percent >= 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
+                      ? "text-positive"
+                      : "text-negative"
                   }`}
                 >
                   {formatPercent(data.metrics.return_30d_percent, true, 2, locale)}
@@ -220,8 +220,8 @@ export function StockDetailView({ ticker }: { ticker: string }) {
                     data.metrics.distance_to_sma50_percent === null
                       ? "text-ink-muted"
                       : data.metrics.distance_to_sma50_percent >= 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
+                      ? "text-positive"
+                      : "text-negative"
                   }`}
                 >
                   {formatPercent(data.metrics.distance_to_sma50_percent, true, 2, locale)}

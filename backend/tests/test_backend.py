@@ -1172,3 +1172,55 @@ def test_structured_localization_metadata_in_score_and_recommendations() -> None
     finally:
         market_cache.clear()
 
+
+def test_symbol_search_endpoint_and_fallback(monkeypatch) -> None:
+    from models.schemas import SymbolSearchResult
+    from services import symbol_search
+
+    client = TestClient(app)
+
+    # Queries shorter than 2 chars return [] immediately.
+    assert client.get("/api/search?q=").json() == []
+    assert client.get("/api/search?q=a").json() == []
+
+    # Simulate Yahoo Search failure/timeout -> local catalog fallback must still resolve German/US names cleanly (no 500s).
+    async def fail_yahoo(_query: str) -> list[SymbolSearchResult]:
+        raise RuntimeError("Upstream timeout")
+
+    symbol_search._SEARCH_CACHE.clear()
+    monkeypatch.setattr(symbol_search, "_fetch_yahoo_search", fail_yahoo)
+
+    for query, expected_symbol in (
+        ("Zeiss Meditec", "AFX.DE"),
+        ("Zeiss", "AFX.DE"),
+        ("AAPL", "AAPL"),
+        ("Rheinmetall", "RHM.DE"),
+    ):
+        resp = client.get("/api/search", params={"q": query})
+        assert resp.status_code == 200
+        hits = resp.json()
+        assert len(hits) >= 1
+        assert hits[0]["symbol"] == expected_symbol
+        assert "name" in hits[0] and "exchange" in hits[0] and "type" in hits[0]
+
+    # Unknown term under upstream outage returns [] with HTTP 200.
+    empty_resp = client.get("/api/search", params={"q": "zzqqxxunknown"})
+    assert empty_resp.status_code == 200
+    assert empty_resp.json() == []
+
+    # Verify Yahoo quote parser filters out unsupported types and maps exchanges.
+    parsed = symbol_search._parse_yahoo_quotes(
+        {
+            "quotes": [
+                {"symbol": "AFX.DE", "longname": "Carl Zeiss Meditec AG", "exchange": "GER", "quoteType": "EQUITY"},
+                {"symbol": "BAD-OPT", "shortname": "Option", "exchange": "OPR", "quoteType": "OPTION"},
+                {"symbol": "EUNL.DE", "shortname": "iShares Core MSCI World", "exchange": "GER", "quoteType": "ETF"},
+            ]
+        }
+    )
+    assert [p.symbol for p in parsed] == ["AFX.DE", "EUNL.DE"]
+    assert parsed[0].exchange == "XETRA"
+    assert parsed[1].type == "ETF"
+    symbol_search._SEARCH_CACHE.clear()
+
+

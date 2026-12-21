@@ -10,9 +10,9 @@ import type { NewsItem, SentimentLabel } from "@/lib/types";
 import { interpolate } from "@/locales";
 
 const SENTIMENT_STYLE: Record<SentimentLabel, string> = {
-  positive: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  positive: "border-positive-border bg-positive-soft text-positive",
   neutral: "border-line bg-elevated text-ink-secondary",
-  negative: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  negative: "border-negative-border bg-negative-soft text-negative",
 };
 
 export function NewsFeed({

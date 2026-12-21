@@ -1,25 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { LogIn, LogOut, Menu, Search, User, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { LogIn, LogOut, Menu, User, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
+import { TickerAutocomplete } from "@/components/stock/TickerAutocomplete";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
-import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, profile, signOut, loading: authLoading } = useAuth();
   const { tickers } = useWatchlist();
   const { t } = useTranslation();
-  const [query, setQuery] = useState("");
-  const [searchError, setSearchError] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
@@ -40,19 +37,6 @@ export function Navbar() {
       : null) ||
     (user?.email ? user.email.split("@")[0] : null) ||
     t.nav.account;
-
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const result = validateTickerInput(query);
-    if (!result.valid) {
-      setSearchError(t.nav.searchError);
-      return;
-    }
-    setSearchError(null);
-    setMobileOpen(false);
-    setQuery("");
-    router.push(`/stock/${encodeURIComponent(result.normalized)}`);
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
@@ -127,39 +111,15 @@ export function Navbar() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
-          <form onSubmit={handleSearch} className="w-32 xl:w-44" role="search" noValidate>
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <input
-                id="nav-ticker-search"
-                type="search"
-                maxLength={TICKER_MAX_LENGTH}
-                spellCheck={false}
-                autoComplete="off"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (searchError) setSearchError(null);
-                }}
-                placeholder={t.nav.searchPlaceholder}
-                aria-label={t.nav.searchAria}
-                aria-invalid={Boolean(searchError)}
-                className={`w-full rounded-lg border bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-muted transition focus:outline-none ${
-                  searchError
-                    ? "border-rose-500/70 focus:border-rose-500"
-                    : "border-line focus:border-brand"
-                }`}
-              />
-              {searchError && (
-                <p
-                  role="alert"
-                  className="absolute left-0 top-full mt-1 rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] text-rose-600 shadow-sm dark:text-rose-400"
-                >
-                  {searchError}
-                </p>
-              )}
-            </div>
-          </form>
+          <div className="w-44 xl:w-56">
+            <TickerAutocomplete
+              id="nav-ticker-search"
+              variant="navbar"
+              placeholder={t.nav.searchPlaceholder}
+              ariaLabel={t.nav.searchAria}
+              clearOnSelect
+            />
+          </div>
 
           <LanguageSwitcher />
           <ThemeToggle />
@@ -218,36 +178,16 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-line bg-surface px-4 pb-4 pt-3 lg:hidden">
-          <form onSubmit={handleSearch} className="mb-3" role="search" noValidate>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <input
-                id="mobile-nav-ticker-search"
-                type="search"
-                maxLength={TICKER_MAX_LENGTH}
-                spellCheck={false}
-                autoComplete="off"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (searchError) setSearchError(null);
-                }}
-                placeholder={t.nav.searchPlaceholderMobile}
-                aria-label={t.nav.searchAria}
-                aria-invalid={Boolean(searchError)}
-                className={`w-full rounded-lg border bg-canvas py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none ${
-                  searchError
-                    ? "border-rose-500/70 focus:border-rose-500"
-                    : "border-line focus:border-brand"
-                }`}
-              />
-            </div>
-            {searchError && (
-              <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
-                {searchError}
-              </p>
-            )}
-          </form>
+          <div className="mb-3">
+            <TickerAutocomplete
+              id="mobile-nav-ticker-search"
+              variant="mobile-nav"
+              placeholder={t.nav.searchPlaceholderMobile}
+              ariaLabel={t.nav.searchAria}
+              clearOnSelect
+              onNavigate={() => setMobileOpen(false)}
+            />
+          </div>
 
           <nav aria-label={t.nav.mobileAria} className="flex flex-col gap-1">
             {navItems

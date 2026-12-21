@@ -119,7 +119,7 @@ export function WatchlistView() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {syncMode === "supabase" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-positive-border bg-positive-soft px-3 py-1 text-xs font-medium text-positive">
               <Cloud className="h-3.5 w-3.5" />
               {t.watchlist.syncedSupabase}
             </span>
@@ -149,7 +149,7 @@ export function WatchlistView() {
       </div>
 
       {migratedCount > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
+        <div className="flex items-center gap-2 rounded-xl border border-positive-border bg-positive-soft px-4 py-2.5 text-xs text-positive">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
             {migratedCount === 1
@@ -162,7 +162,7 @@ export function WatchlistView() {
       {(listError || inputError) && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300"
+          className="flex items-center justify-between gap-3 rounded-xl border border-negative-border bg-negative-soft px-4 py-2.5 text-xs text-negative"
         >
           <span>{inputError || listError}</span>
           {listError && (
@@ -195,7 +195,7 @@ export function WatchlistView() {
         <button
           id="watchlist-add-submit"
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
         >
           <Plus className="h-4 w-4" />
           {t.watchlist.addButton}
@@ -280,8 +280,8 @@ export function WatchlistView() {
                           detail.change_percent === null
                             ? "text-ink-muted"
                             : isPos
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
+                            ? "text-positive"
+                            : "text-negative"
                         }`}
                       >
                         {formatPercent(detail.change_percent, true, 2, locale)}

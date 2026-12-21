@@ -58,7 +58,7 @@ export function StateFeedback({
               ? "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300"
               : isSleeping
               ? "border-brand/25 bg-brand-soft text-brand"
-              : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+              : "border-negative-border bg-negative-soft text-negative"
           }`}
         >
           {isNotFound || isBadRequest ? (
@@ -109,7 +109,7 @@ export function StateFeedback({
                 id="retry-button"
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition hover:bg-brand-hover"
               >
                 <RefreshCw className="h-4 w-4" />
                 {t.common.retry}

@@ -6,29 +6,29 @@ import { interpolate } from "@/locales";
 function getScoreColor(score: number): { stroke: string; text: string; bg: string } {
   if (score >= 75) {
     return {
-      stroke: "#10b981",
-      text: "text-emerald-700 dark:text-emerald-400",
-      bg: "bg-emerald-500/10",
+      stroke: "var(--positive)",
+      text: "text-positive",
+      bg: "bg-positive-soft",
     };
   }
   if (score >= 60) {
     return {
-      stroke: "#14b8a6",
-      text: "text-teal-700 dark:text-teal-300",
-      bg: "bg-teal-500/10",
+      stroke: "var(--brand)",
+      text: "text-brand",
+      bg: "bg-brand-soft",
     };
   }
   if (score >= 40) {
     return {
       stroke: "#f59e0b",
-      text: "text-amber-700 dark:text-amber-300",
+      text: "text-amber-800 dark:text-amber-300",
       bg: "bg-amber-500/10",
     };
   }
   return {
-    stroke: "#f43f5e",
-    text: "text-rose-700 dark:text-rose-400",
-    bg: "bg-rose-500/10",
+    stroke: "var(--negative)",
+    text: "text-negative",
+    bg: "bg-negative-soft",
   };
 }
 

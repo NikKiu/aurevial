@@ -219,7 +219,7 @@ export function RecommendationsView() {
               {selectedFilter === "WATCHLIST" && (
                 <Link
                   href="/watchlist"
-                  className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-hover"
+                  className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover"
                 >
                   {t.recommendations.openWatchlist}
                 </Link>
@@ -291,8 +291,8 @@ export function RecommendationsView() {
                                 item.change_percent === null
                                   ? "text-ink-muted"
                                   : dayPos
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : "text-rose-600 dark:text-rose-400"
+                                  ? "text-positive"
+                                  : "text-negative"
                               }`}
                             >
                               {formatPercent(item.change_percent, true, 2, locale)}
@@ -311,8 +311,8 @@ export function RecommendationsView() {
                               <span
                                 className={
                                   upsidePos
-                                    ? "text-emerald-600 dark:text-emerald-400"
-                                    : "text-rose-600 dark:text-rose-400"
+                                    ? "text-positive"
+                                    : "text-negative"
                                 }
                               >
                                 {formatPercent(item.analyst_upside_percent, true, 2, locale)}
@@ -326,8 +326,8 @@ export function RecommendationsView() {
                               <span
                                 className={
                                   momPos
-                                    ? "text-emerald-600 dark:text-emerald-400"
-                                    : "text-rose-600 dark:text-rose-400"
+                                    ? "text-positive"
+                                    : "text-negative"
                                 }
                               >
                                 {formatPercent(item.return_30d_percent, true, 2, locale)}
@@ -414,8 +414,8 @@ export function RecommendationsView() {
                               item.analyst_upside_percent === null
                                 ? "text-ink-muted"
                                 : upsidePos
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-positive"
+                                : "text-negative"
                             }`}
                           >
                             {formatPercent(item.analyst_upside_percent, true, 2, locale)}
@@ -430,8 +430,8 @@ export function RecommendationsView() {
                               item.return_30d_percent === null
                                 ? "text-ink-muted"
                                 : momPos
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-positive"
+                                : "text-negative"
                             }`}
                           >
                             {formatPercent(item.return_30d_percent, true, 2, locale)}

@@ -1,14 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useMemo, useState } from "react";
-import { Search } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { TICKER_MAX_LENGTH, validateTickerInput } from "@/lib/security";
-import { POPULAR_STOCKS } from "@/lib/stocks";
+import { TickerAutocomplete } from "./TickerAutocomplete";
 
-const CHIP_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE", "SIE.DE", "RHM.DE", "TSLA", "AMZN"];
+const CHIP_TICKERS = ["AAPL", "NVDA", "MSFT", "SAP.DE", "SIE.DE", "RHM.DE", "AFX.DE", "TSLA"];
 
 export function TickerSearchBar({
   initialValue = "",
@@ -21,114 +18,17 @@ export function TickerSearchBar({
 }) {
   const router = useRouter();
   const { t } = useTranslation();
-  const [input, setInput] = useState(initialValue);
-  const [focused, setFocused] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
-
-  const suggestions = useMemo(() => {
-    const q = input.trim().toLowerCase();
-    if (!q) return [];
-    return POPULAR_STOCKS.filter(
-      (entry) =>
-        entry.ticker.toLowerCase().includes(q) || entry.name.toLowerCase().includes(q)
-    ).slice(0, 6);
-  }, [input]);
-
-  const navigateTo = (symbol: string) => {
-    const result = validateTickerInput(symbol);
-    if (!result.valid) {
-      setValidationError(t.stock.invalidTicker);
-      return;
-    }
-    setValidationError(null);
-    setFocused(false);
-    router.push(`/stock/${encodeURIComponent(result.normalized)}`);
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    navigateTo(input);
-  };
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleSubmit} className="relative" role="search" noValidate>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted ${
-                compact ? "h-4 w-4" : "h-5 w-5"
-              }`}
-            />
-            <input
-              id="ticker-search-input"
-              type="search"
-              maxLength={TICKER_MAX_LENGTH}
-              autoComplete="off"
-              spellCheck={false}
-              value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 150)}
-              placeholder={t.stock.searchPlaceholder}
-              aria-label={t.stock.searchAria}
-              aria-invalid={Boolean(validationError)}
-              className={`w-full rounded-xl border bg-surface text-ink placeholder:text-ink-muted transition focus:outline-none ${
-                validationError
-                  ? "border-rose-500/70 focus:border-rose-500"
-                  : "border-line focus:border-brand"
-              } ${compact ? "py-2.5 pl-10 pr-4 text-sm" : "py-3.5 pl-11 pr-4 text-sm sm:text-base"}`}
-            />
-
-            {focused && suggestions.length > 0 && (
-              <ul
-                role="listbox"
-                className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
-              >
-                {suggestions.map((entry) => (
-                  <li key={entry.ticker}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        navigateTo(entry.ticker);
-                      }}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-elevated"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-mono font-semibold text-ink">{entry.ticker}</span>
-                        <span className="ml-2 text-xs text-ink-secondary">{entry.name}</span>
-                      </div>
-                      <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-                        {entry.region}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <button
-            id="ticker-search-submit"
-            type="submit"
-            className={`shrink-0 rounded-xl bg-brand px-5 font-semibold text-white transition hover:bg-brand-hover ${
-              compact ? "py-2.5 text-sm" : "py-3.5 text-sm"
-            }`}
-          >
-            {t.stock.analyzeButton}
-          </button>
-        </div>
-
-        {validationError && (
-          <p role="alert" className="mt-2 text-xs text-rose-600 dark:text-rose-400">
-            {validationError}
-          </p>
-        )}
-      </form>
+      <TickerAutocomplete
+        id="ticker-search-input"
+        initialValue={initialValue}
+        variant={compact ? "compact-page" : "page"}
+        placeholder={t.stock.searchPlaceholder}
+        ariaLabel={t.stock.searchAria}
+        showSubmitButton
+      />
 
       {showChips && (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -137,8 +37,8 @@ export function TickerSearchBar({
             <button
               key={sym}
               type="button"
-              onClick={() => navigateTo(sym)}
-              className="rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink-secondary transition hover:border-brand hover:text-brand"
+              onClick={() => router.push(`/stock/${encodeURIComponent(sym)}`)}
+              className="cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink-secondary transition hover:border-brand hover:text-brand"
             >
               {sym}
             </button>

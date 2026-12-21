@@ -107,14 +107,14 @@ const SIGNAL_SCALE = [
     signal: "Strong Buy",
     meaningKey: "strongBuy" as const,
     badgeClass:
-      "border-emerald-600/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+      "border-positive-border bg-positive-soft text-positive",
   },
   {
     range: "60–74",
     signal: "Watch",
     meaningKey: "watch" as const,
     badgeClass:
-      "border-teal-600/30 bg-teal-500/12 text-teal-800 dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300",
+      "border-brand/30 bg-brand-soft text-brand",
   },
   {
     range: "40–59",
@@ -128,7 +128,7 @@ const SIGNAL_SCALE = [
     signal: "Avoid",
     meaningKey: "avoid" as const,
     badgeClass:
-      "border-rose-600/30 bg-rose-500/12 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300",
+      "border-negative-border bg-negative-soft text-negative",
   },
 ] as const;
 
@@ -174,17 +174,17 @@ const FALLBACK_WATCHLIST_META: Record<
 
 const SENTIMENT_BADGE = {
   positive: {
-    cls: "border-emerald-600/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+    cls: "border-positive-border bg-positive-soft text-positive",
   },
   neutral: {
     cls: "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300",
   },
   negative: {
-    cls: "border-rose-600/30 bg-rose-500/12 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300",
+    cls: "border-negative-border bg-negative-soft text-negative",
   },
 } as const;
 
-const PRIMARY_BTN = `inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 ${FOCUS_RING}`;
+const PRIMARY_BTN = `inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-ink shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-hover ${FOCUS_RING}`;
 
 const SECONDARY_BTN = `inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface/95 px-5 py-3 text-sm font-semibold text-ink backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-elevated ${FOCUS_RING}`;
 
@@ -224,9 +224,9 @@ function StationMarker({
         aria-hidden="true"
         className={`h-2.5 w-2.5 shrink-0 rounded-full border transition-all duration-300 ${
           isActive
-            ? "border-white bg-emerald-700 shadow-[0_0_0_4px_rgba(16,185,129,0.2)] dark:border-[#0b0d11] dark:bg-emerald-400"
+            ? "border-canvas bg-brand shadow-[0_0_0_4px_rgba(15,118,110,0.2)] dark:shadow-[0_0_0_4px_rgba(45,212,191,0.2)]"
             : isReached
-            ? "border-emerald-700/40 bg-emerald-700/80 dark:border-emerald-400/40 dark:bg-emerald-400/80"
+            ? "border-brand/40 bg-brand/80"
             : "border-line-strong bg-surface"
         }`}
       />
@@ -277,8 +277,8 @@ function IndexSummaryPill({
             <span
               className={`font-mono font-semibold ${
                 pos
-                  ? "text-emerald-800 dark:text-emerald-300"
-                  : "text-rose-800 dark:text-rose-300"
+                  ? "text-positive"
+                  : "text-negative"
               }`}
             >
               <CountUp
@@ -386,8 +386,8 @@ function MarketListCard({
                     !hasPrice
                       ? "text-ink-secondary"
                       : positive
-                      ? "text-emerald-800 dark:text-emerald-300"
-                      : "text-rose-800 dark:text-rose-300"
+                      ? "text-positive"
+                      : "text-negative"
                   }`}
                 >
                   {hasPrice ? (
@@ -487,7 +487,7 @@ function WatchlistCard({
                   {currency}
                 </span>
                 {meta ? (
-                  <span className="rounded-md border border-emerald-600/30 bg-emerald-500/12 px-2 py-0.5 text-sm font-semibold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded-md border border-positive-border bg-positive-soft px-2 py-0.5 text-sm font-semibold text-positive">
                     <CountUp value={meta.score} locale={locale} durationMs={850} />
                   </span>
                 ) : (
@@ -804,7 +804,7 @@ export function HorizontalChartJourney({
             <p className="inline-flex items-center gap-2 rounded-full border border-line-strong/80 bg-surface/92 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand shadow-xs backdrop-blur-md">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                className="h-1.5 w-1.5 rounded-full bg-brand"
               />
               {t.landing.eyebrow}
             </p>
@@ -950,7 +950,7 @@ export function HorizontalChartJourney({
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-elevated">
                         <div
                           data-score-bar
-                          className="h-full origin-left rounded-full bg-emerald-700 will-change-transform dark:bg-emerald-400"
+                          className="h-full origin-left rounded-full bg-brand will-change-transform"
                           style={{ width: `${pillar.weight}%` }}
                         />
                       </div>
@@ -1130,7 +1130,7 @@ export function HorizontalChartJourney({
               <div
                 ref={progressBarRef}
                 style={{ transform: reducedMotion ? "scaleX(1)" : "scaleX(0)" }}
-                className="h-full origin-left rounded-full bg-emerald-700 will-change-transform dark:bg-emerald-400"
+                className="h-full origin-left rounded-full bg-brand will-change-transform"
               />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">

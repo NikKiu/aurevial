@@ -53,6 +53,13 @@ export interface TranslationDictionary {
     openMenuAria: string;
     languageLabel: string;
   };
+  search: {
+    searching: string;
+    noResults: string;
+    noMatchError: string;
+    clearAria: string;
+    resultsAria: string;
+  };
   theme: {
     groupAria: string;
     designPrefix: string;
