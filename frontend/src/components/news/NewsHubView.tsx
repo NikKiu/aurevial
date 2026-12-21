@@ -120,29 +120,6 @@ function FeaturedHeroVisual({
   );
 }
 
-function ArticleThumbnail({ src, alt }: { src: string | null | undefined; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  const safeSrc = getSafeImageUrl(src);
-
-  if (!safeSrc || failed) {
-    return null;
-  }
-
-  return (
-    <div className="aspect-[16/10] w-full overflow-hidden bg-elevated">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={safeSrc}
-        alt={alt}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-      />
-    </div>
-  );
-}
-
 function ArticleCard({
   article,
   featured = false,
@@ -151,6 +128,9 @@ function ArticleCard({
   featured?: boolean;
 }) {
   const { locale, t } = useTranslation();
+  const [imgFailed, setImgFailed] = useState(false);
+  const safeImageUrl = getSafeImageUrl(article.image_url);
+  const hasImage = Boolean(safeImageUrl && !imgFailed);
   const sentimentClass = SENTIMENT_STYLE[article.sentiment_label] || SENTIMENT_STYLE.neutral;
   const sentimentBar = SENTIMENT_BAR[article.sentiment_label] || SENTIMENT_BAR.neutral;
   const sentimentLabel = t.sentiment[article.sentiment_label] || t.sentiment.neutral;
@@ -162,10 +142,7 @@ function ArticleCard({
 
   if (featured) {
     return (
-      <SpotlightCard
-        as="article"
-        className="group overflow-hidden rounded-2xl lg:col-span-3"
-      >
+      <SpotlightCard as="article" className="group overflow-hidden rounded-2xl">
         <div className={`h-0.5 w-full ${sentimentBar}`} aria-hidden="true" />
         <div className="grid h-full grid-cols-1 gap-2 p-4 sm:p-5 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
@@ -260,12 +237,27 @@ function ArticleCard({
   }
 
   return (
-    <SpotlightCard as="article" className="group flex flex-col justify-between overflow-hidden rounded-2xl">
-      <div>
-        <div className={`h-[3px] w-full ${sentimentBar}`} aria-hidden="true" />
-        <ArticleThumbnail src={article.image_url} alt={article.title} />
+    <SpotlightCard
+      as="article"
+      className="group mb-5 flex break-inside-avoid-column flex-col overflow-hidden rounded-2xl"
+    >
+      <div className={`h-[3px] w-full ${sentimentBar}`} aria-hidden="true" />
+      {hasImage && safeImageUrl && (
+        <div className="aspect-[16/10] w-full overflow-hidden bg-elevated">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={safeImageUrl}
+            alt={article.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        </div>
+      )}
 
-        <div className="space-y-2.5 p-5">
+      <div className="flex flex-col p-5">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex min-w-0 items-center gap-2">
               <span
@@ -311,34 +303,34 @@ function ArticleCard({
             </div>
           )}
         </div>
-      </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line/60 px-5 py-3.5">
-        <div className="flex flex-wrap items-center gap-1">
-          {article.related_tickers.slice(0, 3).map((ticker) => (
-            <Link
-              key={ticker}
-              href={`/stock/${encodeURIComponent(ticker)}`}
-              className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+          <div className="flex flex-wrap items-center gap-1">
+            {article.related_tickers.slice(0, 3).map((ticker) => (
+              <Link
+                key={ticker}
+                href={`/stock/${encodeURIComponent(ticker)}`}
+                className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+              >
+                {ticker}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
             >
-              {ticker}
+              {sentimentLabel}
+            </span>
+            <Link
+              href={`/news/${encodeURIComponent(article.id)}`}
+              aria-label={`${t.news.readArticle}: ${article.title}`}
+              className={`rounded text-xs font-semibold text-brand transition hover:text-brand-hover ${FOCUS_RING}`}
+            >
+              {t.news.readShort}
             </Link>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
-          >
-            {sentimentLabel}
-          </span>
-          <Link
-            href={`/news/${encodeURIComponent(article.id)}`}
-            aria-label={`${t.news.readArticle}: ${article.title}`}
-            className={`rounded text-xs font-semibold text-brand transition hover:text-brand-hover ${FOCUS_RING}`}
-          >
-            {t.news.readShort}
-          </Link>
+          </div>
         </div>
       </div>
     </SpotlightCard>
@@ -475,6 +467,8 @@ export function NewsHubView() {
 
   const langCounts = data?.counts_by_language;
   const topicCounts = data?.counts_by_topic;
+  const featuredArticle = filteredItems[0] ?? null;
+  const masonryArticles = filteredItems.slice(1);
   const transitionKey = `${activeTab}-${discoverLanguage}-${selectedTopics.join(",")}`;
 
   return (
@@ -813,13 +807,15 @@ export function NewsHubView() {
             </div>
           </div>
         ) : (
-          <div
-            key={transitionKey}
-            className="editorial-fade-in grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {filteredItems.map((article, idx) => (
-              <ArticleCard key={article.id} article={article} featured={idx === 0} />
-            ))}
+          <div key={transitionKey} className="editorial-fade-in space-y-5">
+            {featuredArticle && <ArticleCard article={featuredArticle} featured />}
+            {masonryArticles.length > 0 && (
+              <div className="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3">
+                {masonryArticles.map((article) => (
+                  <ArticleCard key={article.id} article={article} />
+                ))}
+              </div>
+            )}
           </div>
         )
       ) : null}
