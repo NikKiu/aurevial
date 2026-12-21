@@ -13,9 +13,9 @@ export const metadata: Metadata = {
     locale: "de_DE",
     url: "https://full-stack-stocks-and-news.vercel.app",
     siteName: "Aurevial",
-    title: "Aurevial — Finanzmärkte klar lesen",
+    title: "Aurevial — Market Intelligence & Scoring",
     description:
-      "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und geräteübergreifende Watchlist.",
+      "Five benchmark indices, transparent 0–100 stock scoring, curated news sentiment and a cross-device watchlist."
   },
 };
 
