@@ -569,8 +569,8 @@ export function LandingView() {
           </div>
 
           {!reducedMotion && (
-            <div className="pointer-events-none flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted lg:absolute lg:bottom-8 lg:left-10">
-              <ArrowDown className="h-3.5 w-3.5 text-gold-text" />
+            <div className="pointer-events-none inline-flex w-fit self-start items-center gap-2 rounded-full border border-[#11224D]/15 bg-white/88 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#11224D] shadow-sm backdrop-blur-md dark:border-[#E5C76B]/25 dark:bg-[#060913]/82 dark:text-[#F6F5F1] dark:shadow-md lg:absolute lg:bottom-8 lg:left-10">
+              <ArrowDown className="h-3.5 w-3.5 shrink-0 text-[#A67C1E] dark:text-[#E5C76B]" aria-hidden="true" />
               <span>{t.landing.scrollCue}</span>
             </div>
           )}
