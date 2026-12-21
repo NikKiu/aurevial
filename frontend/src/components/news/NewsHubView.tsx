@@ -712,14 +712,14 @@ export function NewsHubView() {
         </div>
       )}
 
-      {/* Single-line horizontally scrollable filter segment bar */}
+      {/* Wrapping news filter bar */}
       {activeTab === "for_you" && user ? (
         <div
-          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+          className="flex flex-wrap items-center gap-2"
           aria-label={t.news.scopedFilterAria}
         >
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-0.5">
-            <span className="shrink-0 text-xs font-semibold text-ink">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-xs font-semibold text-ink">
               {t.news.yourSubscriptions}
             </span>
 
@@ -782,7 +782,7 @@ export function NewsHubView() {
 
             {/* Scoped subtopic quick-filters */}
             <div
-              className="flex shrink-0 items-center gap-1.5"
+              className="flex flex-wrap items-center gap-2"
               role="group"
               aria-label={t.news.topicFilterLabel}
             >
@@ -831,7 +831,7 @@ export function NewsHubView() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2">
+          <div className="ml-auto flex items-center gap-2 shrink-0">
             {hasActiveForYouFilter && (
               <>
                 {data && (
@@ -866,7 +866,7 @@ export function NewsHubView() {
         </div>
       ) : (
         <div
-          className="no-scrollbar flex items-center gap-2.5 overflow-x-auto py-0.5"
+          className="flex flex-wrap items-center gap-2"
           aria-label={t.news.topicFilterLabel}
         >
           {/* Compact language segment control */}
@@ -921,48 +921,50 @@ export function NewsHubView() {
 
           <span className="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
 
-          {/* Topic pills in single horizontal line */}
-          <button
-            type="button"
-            onClick={() => setDiscoverTopics([])}
-            aria-pressed={discoverTopics.length === 0}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
-              discoverTopics.length === 0
-                ? "bg-brand text-brand-ink shadow-xs"
-                : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
-            }`}
-          >
-            {t.news.allTopics}
-          </button>
-          {NEWS_TOPICS.map((topic) => {
-            const active = discoverTopics.includes(topic.slug);
-            const count = topicCounts?.[topic.slug];
-            return (
-              <button
-                key={topic.slug}
-                id={`filter-topic-${topic.slug}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleDiscoverTopic(topic.slug)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
-                  active
-                    ? "bg-brand text-brand-ink shadow-xs"
-                    : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
-                }`}
-              >
-                <span>{t.news.topics[topic.slug].label}</span>
-                {count !== undefined && (
-                  <span
-                    className={`font-mono text-[11px] tabular-nums ${
-                      active ? "text-brand-ink/80" : "text-ink-muted"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          {/* Wrapping topic pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDiscoverTopics([])}
+              aria-pressed={discoverTopics.length === 0}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+                discoverTopics.length === 0
+                  ? "bg-brand text-brand-ink shadow-xs"
+                  : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+              }`}
+            >
+              {t.news.allTopics}
+            </button>
+            {NEWS_TOPICS.map((topic) => {
+              const active = discoverTopics.includes(topic.slug);
+              const count = topicCounts?.[topic.slug];
+              return (
+                <button
+                  key={topic.slug}
+                  id={`filter-topic-${topic.slug}`}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleDiscoverTopic(topic.slug)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+                    active
+                      ? "bg-brand text-brand-ink shadow-xs"
+                      : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+                  }`}
+                >
+                  <span>{t.news.topics[topic.slug].label}</span>
+                  {count !== undefined && (
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        active ? "text-brand-ink/80" : "text-ink-muted"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
