@@ -23,8 +23,11 @@ import {
 import { clearGuestWatchlist } from "@/lib/watchlist";
 import { isAppLocale, type TranslationDictionary } from "@/locales";
 
+export type AuthErrorKey = keyof TranslationDictionary["auth"]["errors"];
+
 interface AuthResult {
   error: string | null;
+  errorCode?: AuthErrorKey;
   requiresEmailConfirmation?: boolean;
 }
 
@@ -47,27 +50,27 @@ function isThemePreference(value: string | null | undefined): value is ThemePref
   return value === "system" || value === "light" || value === "dark";
 }
 
-function translateAuthError(message: string, errors: TranslationDictionary["auth"]["errors"]): string {
+function translateAuthError(message: string): AuthErrorKey {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) {
-    return errors.invalidCredentials;
+    return "invalidCredentials";
   }
   if (lower.includes("email not confirmed")) {
-    return errors.emailNotConfirmed;
+    return "emailNotConfirmed";
   }
   if (lower.includes("user already registered")) {
-    return errors.alreadyRegistered;
+    return "alreadyRegistered";
   }
   if (lower.includes("password should be at least")) {
-    return errors.passwordMin;
+    return "passwordMin";
   }
   if (lower.includes("rate limit")) {
-    return errors.rateLimit;
+    return "rateLimit";
   }
   if (lower.includes("fetch") || lower.includes("network") || lower.includes("timeout")) {
-    return errors.network;
+    return "network";
   }
-  return errors.fallback;
+  return "fallback";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -154,18 +157,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<AuthResult> => {
       const supabase = getSupabaseClient();
       if (!supabase) {
-        return { error: t.auth.errors.notConfigured };
+        return { error: t.auth.errors.notConfigured, errorCode: "notConfigured" };
       }
       try {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        return error ? { error: translateAuthError(error.message, t.auth.errors) } : { error: null };
+        if (error) {
+          const errorCode = translateAuthError(error.message);
+          return { error: t.auth.errors[errorCode], errorCode };
+        }
+        return { error: null };
       } catch (error) {
-        return {
-          error: translateAuthError(
-            error instanceof Error ? error.message : "network error",
-            t.auth.errors
-          ),
-        };
+        const errorCode = translateAuthError(
+          error instanceof Error ? error.message : "network error"
+        );
+        return { error: t.auth.errors[errorCode], errorCode };
       }
     },
     [t.auth.errors]
@@ -175,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, displayName?: string): Promise<AuthResult> => {
       const supabase = getSupabaseClient();
       if (!supabase) {
-        return { error: t.auth.errors.notConfigured };
+        return { error: t.auth.errors.notConfigured, errorCode: "notConfigured" };
       }
       const cleanName = (displayName || "").trim().slice(0, 60);
       let data;
@@ -190,16 +195,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
         if (result.error) {
-          return { error: translateAuthError(result.error.message, t.auth.errors) };
+          const errorCode = translateAuthError(result.error.message);
+          return { error: t.auth.errors[errorCode], errorCode };
         }
         data = result.data;
       } catch (error) {
-        return {
-          error: translateAuthError(
-            error instanceof Error ? error.message : "network error",
-            t.auth.errors
-          ),
-        };
+        const errorCode = translateAuthError(
+          error instanceof Error ? error.message : "network error"
+        );
+        return { error: t.auth.errors[errorCode], errorCode };
       }
       if (data.session?.user) {
         try {

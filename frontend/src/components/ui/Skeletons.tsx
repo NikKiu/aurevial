@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+import { useTranslation } from "@/components/i18n/LocaleProvider";
+
 function ColdStartHint() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -13,8 +16,11 @@ function ColdStartHint() {
   if (!visible) return null;
 
   return (
-    <p className="rounded-lg border border-brand/25 bg-brand-soft px-4 py-2.5 text-xs text-brand">
-      Das Backend verarbeitet gerade Live-Marktdaten oder wacht aus dem Ruhemodus auf. Einen Moment bitte…
+    <p
+      role="status"
+      className="rounded-lg border border-brand/25 bg-brand-soft px-4 py-2.5 text-xs text-brand"
+    >
+      {t.feedback.backendWakeupHint}
     </p>
   );
 }

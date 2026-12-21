@@ -104,6 +104,30 @@ export const de: TranslationDictionary = {
     deSuffixHintBefore: "Für deutsche Aktien nutze bitte das Yahoo-Finance-Kürzel mit Börsen-Suffix",
     deSuffixHintMiddle: "(z. B.",
     deSuffixHintAfter: ").",
+    backendWakeupHint:
+      "Das Backend verarbeitet gerade Live-Marktdaten oder wacht aus dem Ruhemodus auf. Einen Moment bitte …",
+    messages: {
+      not_found: "Das angeforderte Symbol wurde nicht gefunden.",
+      not_found_article: "Der angeforderte Nachrichtenartikel wurde nicht gefunden.",
+      rate_limited:
+        "Zu viele Anfragen in kurzer Zeit. Bitte warte einen Moment und versuche es erneut.",
+      bad_request: "Ungültige Anfrageparameter.",
+      backend_waking:
+        "Das Analyse-Backend startet gerade oder ist vorübergehend nicht erreichbar.",
+      server_error:
+        "Beim Abrufen der Marktdaten ist ein unerwarteter Serverfehler aufgetreten.",
+      timeout:
+        "Zeitüberschreitung: Der Analyse-Server startet vermutlich aus dem Ruhemodus. Bitte in wenigen Sekunden erneut versuchen.",
+      network:
+        "Keine Verbindung zum Analyse-Backend möglich. Bitte prüfe, ob der Server erreichbar ist oder gerade aufwacht.",
+      invalid_ticker: "Ungültiges Ticker-Symbol.",
+      invalid_ticker_empty:
+        "Bitte gib ein gültiges Ticker-Symbol ein (z. B. AAPL oder SAP.DE).",
+      invalid_ticker_format:
+        "Ungültiges Symbol. Erlaubt sind 1–15 Zeichen (A–Z, 0–9, ., -, ^, =) ohne '..'.",
+      invalid_article_id: "Ungültige Artikel-ID.",
+      unknown: "Unbekannter Fehler.",
+    },
   },
   landing: {
     heroAria: "Aurevial Einführung",
@@ -383,6 +407,9 @@ export const de: TranslationDictionary = {
     allTopics: "Alle Themen",
     emptyFiltered: "Für die aktuelle Auswahl wurden momentan keine passenden Artikel gefunden.",
     resetFilters: "Filter zurücksetzen",
+    filteredArticlesCount: "{count} Treffer",
+    scopedFilterAria: "Schnellfilter für deine Abos",
+    editSubscriptionsAria: "Dauerhafte News-Abos bearbeiten",
     viewAllNews: "Alle News ansehen",
     readArticle: "Beitrag lesen",
     readShort: "Lesen →",

@@ -44,7 +44,8 @@ export function WatchlistView() {
   } = useWatchlist();
 
   const [newTicker, setNewTicker] = useState("");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [hasInputError, setHasInputError] = useState(false);
+  const inputError = hasInputError ? t.watchlist.invalidTickerError : null;
   const [snapshots, setSnapshots] = useState<Record<string, StockDetailResponse | null>>({});
   const [loadingSnapshots, setLoadingSnapshots] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
@@ -96,10 +97,10 @@ export function WatchlistView() {
     event.preventDefault();
     const validation = validateTickerInput(newTicker);
     if (!validation.valid) {
-      setInputError(t.watchlist.invalidTickerError);
+      setHasInputError(true);
       return;
     }
-    setInputError(null);
+    setHasInputError(false);
     const ok = await addTicker(validation.normalized);
     if (ok) {
       setNewTicker("");
@@ -188,7 +189,7 @@ export function WatchlistView() {
           value={newTicker}
           onChange={(e) => {
             setNewTicker(e.target.value);
-            if (inputError) setInputError(null);
+            if (hasInputError) setHasInputError(false);
           }}
           placeholder={t.watchlist.addPlaceholder}
           className="flex-1 rounded-xl bg-elevated/70 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/40"

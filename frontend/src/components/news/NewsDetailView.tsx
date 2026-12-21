@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { fetchNewsDetail } from "@/lib/api";
+import { ApiError, fetchNewsDetail } from "@/lib/api";
 import { formatRelativeTime, formatTimestamp } from "@/lib/format";
 import { buildLocalizedNewsDetailEditorial } from "@/lib/localizedContent";
 import { getSafeExternalUrl, getSafeImageUrl } from "@/lib/security";
@@ -33,11 +33,6 @@ export function NewsDetailView({ id }: { id: string }) {
   const [error, setError] = useState<Error | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const unknownErrorRef = useRef(t.common.unknownError);
-  useEffect(() => {
-    unknownErrorRef.current = t.common.unknownError;
-  }, [t.common.unknownError]);
-
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -48,7 +43,7 @@ export function NewsDetailView({ id }: { id: string }) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+      setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
     } finally {
       setLoading(false);
     }
@@ -68,7 +63,7 @@ export function NewsDetailView({ id }: { id: string }) {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
       })
       .finally(() => {
         if (active) setLoading(false);

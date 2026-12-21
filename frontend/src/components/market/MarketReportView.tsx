@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { fetchMarketReport } from "@/lib/api";
+import { ApiError, fetchMarketReport } from "@/lib/api";
 import { formatIndexPoints, formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { localizeMarketWarnings } from "@/lib/localizedContent";
 import type { MarketReportResponse } from "@/lib/types";
@@ -22,11 +22,6 @@ export function MarketReportView() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const unknownErrorRef = useRef(t.common.unknownError);
-  useEffect(() => {
-    unknownErrorRef.current = t.common.unknownError;
-  }, [t.common.unknownError]);
-
   const loadReport = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -42,7 +37,7 @@ export function MarketReportView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+      setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -63,7 +58,7 @@ export function MarketReportView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
       })
       .finally(() => {
         if (active) setLoading(false);

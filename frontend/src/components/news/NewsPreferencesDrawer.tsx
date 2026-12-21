@@ -36,7 +36,9 @@ function DrawerInner({
   const { locale, t } = useTranslation();
   const [draftTopics, setDraftTopics] = useState<NewsTopic[]>(initialTopics);
   const [draftLanguages, setDraftLanguages] = useState<NewsLanguage[]>(initialLanguages);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [localErrorKey, setLocalErrorKey] = useState<"errorMinLanguage" | "errorMinTopic" | null>(
+    null
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -49,11 +51,11 @@ function DrawerInner({
   }, [onClose]);
 
   const toggleLanguage = (code: NewsLanguage) => {
-    setLocalError(null);
+    setLocalErrorKey(null);
     setDraftLanguages((prev) => {
       if (prev.includes(code)) {
         if (prev.length === 1) {
-          setLocalError(t.news.drawer.errorMinLanguage);
+          setLocalErrorKey("errorMinLanguage");
           return prev;
         }
         return prev.filter((item) => item !== code);
@@ -63,40 +65,40 @@ function DrawerInner({
   };
 
   const toggleTopic = (slug: NewsTopic) => {
-    setLocalError(null);
+    setLocalErrorKey(null);
     setDraftTopics((prev) =>
       prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
     );
   };
 
   const selectAllTopics = () => {
-    setLocalError(null);
+    setLocalErrorKey(null);
     setDraftTopics(NEWS_TOPICS.map((item) => item.slug));
   };
 
   const resetDefaults = () => {
-    setLocalError(null);
+    setLocalErrorKey(null);
     setDraftTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
     setDraftLanguages([locale]);
   };
 
   const handleSubmit = async () => {
     if (draftLanguages.length === 0) {
-      setLocalError(t.news.drawer.errorMinLanguage);
+      setLocalErrorKey("errorMinLanguage");
       return;
     }
     if (draftTopics.length === 0) {
-      setLocalError(t.news.drawer.errorMinTopic);
+      setLocalErrorKey("errorMinTopic");
       return;
     }
-    setLocalError(null);
+    setLocalErrorKey(null);
     const result = await onSave(draftTopics, draftLanguages);
     if (result.ok) {
       onClose();
     }
   };
 
-  const displayError = localError || saveError;
+  const displayError = (localErrorKey ? t.news.drawer[localErrorKey] : null) || saveError;
 
   return (
     <div

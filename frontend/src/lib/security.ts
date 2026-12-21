@@ -4,10 +4,14 @@ export const TICKER_REGEX = /^(?!.*\.\.)[A-Z0-9^][A-Z0-9.\-^=]{0,14}$/;
 const CONTROL_CHARS_RE = /[\x00-\x1f\x7f]/;
 const MAX_URL_LENGTH = 2048;
 
+export type TickerValidationErrorCode =
+  | "invalid_ticker_empty"
+  | "invalid_ticker_format";
+
 export interface TickerValidationResult {
   valid: boolean;
   normalized: string;
-  error?: string;
+  errorCode?: TickerValidationErrorCode;
 }
 
 export function validateTickerInput(raw: string): TickerValidationResult {
@@ -16,14 +20,14 @@ export function validateTickerInput(raw: string): TickerValidationResult {
     return {
       valid: false,
       normalized,
-      error: "Bitte gib ein gültiges Ticker-Symbol ein (z. B. AAPL oder SAP.DE).",
+      errorCode: "invalid_ticker_empty",
     };
   }
   if (normalized.length > TICKER_MAX_LENGTH || !TICKER_REGEX.test(normalized)) {
     return {
       valid: false,
       normalized,
-      error: "Ungültiges Symbol. Erlaubt sind 1–15 Zeichen (A–Z, 0–9, ., -, ^, =) ohne '..'.",
+      errorCode: "invalid_ticker_format",
     };
   }
   return { valid: true, normalized };

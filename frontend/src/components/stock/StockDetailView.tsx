@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { fetchStockDetail } from "@/lib/api";
+import { ApiError, fetchStockDetail } from "@/lib/api";
 import {
   formatCompactNumber,
   formatDecimal,
@@ -41,11 +41,6 @@ export function StockDetailView({ ticker }: { ticker: string }) {
   const [loadingRange, setLoadingRange] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const unknownErrorRef = useRef(t.common.unknownError);
-  useEffect(() => {
-    unknownErrorRef.current = t.common.unknownError;
-  }, [t.common.unknownError]);
-
   const loadStock = useCallback(
     async (targetRange: ChartRange, isRangeSwitch = false) => {
       if (isRangeSwitch) {
@@ -62,7 +57,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
-        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
       } finally {
         setLoading(false);
         setLoadingRange(false);
@@ -86,7 +81,7 @@ export function StockDetailView({ ticker }: { ticker: string }) {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
       })
       .finally(() => {
         if (active) setLoading(false);

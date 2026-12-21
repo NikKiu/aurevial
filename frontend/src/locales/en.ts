@@ -104,6 +104,30 @@ export const en: TranslationDictionary = {
     deSuffixHintBefore: "For German equities, use the Yahoo Finance symbol with exchange suffix",
     deSuffixHintMiddle: "(e.g.",
     deSuffixHintAfter: ").",
+    backendWakeupHint:
+      "The backend is processing live market data or waking up from sleep. One moment please …",
+    messages: {
+      not_found: "The requested symbol could not be found.",
+      not_found_article: "The requested news article could not be found.",
+      rate_limited:
+        "Too many requests in a short time. Please wait a moment and try again.",
+      bad_request: "Invalid request parameters.",
+      backend_waking:
+        "The analytics backend is starting up or temporarily unreachable.",
+      server_error:
+        "An unexpected server error occurred while fetching market data.",
+      timeout:
+        "Request timed out: the analytics server is likely waking from sleep. Please try again in a few seconds.",
+      network:
+        "Unable to reach the analytics backend. Please check whether the server is online or still waking up.",
+      invalid_ticker: "Invalid ticker symbol.",
+      invalid_ticker_empty:
+        "Please enter a valid ticker symbol (e.g. AAPL or SAP.DE).",
+      invalid_ticker_format:
+        "Invalid symbol. Use 1–15 characters (A–Z, 0–9, ., -, ^, =) without '..'.",
+      invalid_article_id: "Invalid article ID.",
+      unknown: "Unknown error.",
+    },
   },
   landing: {
     heroAria: "Aurevial introduction",
@@ -382,6 +406,9 @@ export const en: TranslationDictionary = {
     allTopics: "All topics",
     emptyFiltered: "No matching articles were found for the current selection.",
     resetFilters: "Reset filters",
+    filteredArticlesCount: "{count} matches",
+    scopedFilterAria: "Quick filters for your subscriptions",
+    editSubscriptionsAria: "Edit saved news subscriptions",
     viewAllNews: "View all news",
     readArticle: "Read article",
     readShort: "Read →",

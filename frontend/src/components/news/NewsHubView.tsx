@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Globe,
   Lock,
   RefreshCw,
+  RotateCcw,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
@@ -18,7 +19,7 @@ import { NewsPreferencesDrawer } from "@/components/news/NewsPreferencesDrawer";
 import { NewsHubSkeleton } from "@/components/ui/Skeletons";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { StateFeedback } from "@/components/ui/StateFeedback";
-import { FULL_NEWS_HUB_QUERY, fetchNewsHub, getCachedNewsHub } from "@/lib/api";
+import { ApiError, FULL_NEWS_HUB_QUERY, fetchNewsHub, getCachedNewsHub } from "@/lib/api";
 import { formatRelativeTime, formatTimestamp } from "@/lib/format";
 import { NEWS_LANGUAGES, NEWS_TOPICS } from "@/lib/newsConfig";
 import { getSafeImageUrl } from "@/lib/security";
@@ -356,17 +357,14 @@ export function NewsHubView() {
     revision: number;
     value: DiscoverLanguageFilter;
   } | null>(null);
-  const [selectedTopics, setSelectedTopics] = useState<NewsTopic[]>([]);
+  const [discoverTopics, setDiscoverTopics] = useState<NewsTopic[]>([]);
+  const [forYouLanguage, setForYouLanguage] = useState<DiscoverLanguageFilter>("all");
+  const [forYouTopics, setForYouTopics] = useState<NewsTopic[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [feedData, setFeedData] = useState<NewsHubResponse | null>(null);
   const [feedError, setFeedError] = useState<Error | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-
-  const unknownErrorRef = useRef(t.common.unknownError);
-  useEffect(() => {
-    unknownErrorRef.current = t.common.unknownError;
-  }, [t.common.unknownError]);
 
   const activeTab: FeedTab =
     tabChoice === "for_you" && !user ? "all" : tabChoice ?? (user ? "for_you" : "all");
@@ -375,6 +373,17 @@ export function NewsHubView() {
     languageOverride && languageOverride.revision === localeRevision
       ? languageOverride.value
       : locale;
+
+  const effectiveForYouLanguage: DiscoverLanguageFilter =
+    forYouLanguage !== "all" && subscribedLanguages.includes(forYouLanguage)
+      ? forYouLanguage
+      : "all";
+  const effectiveForYouTopics = useMemo<NewsTopic[]>(
+    () => forYouTopics.filter((slug) => subscribedTopics.includes(slug)),
+    [forYouTopics, subscribedTopics]
+  );
+  const hasActiveForYouFilter =
+    effectiveForYouLanguage !== "all" || effectiveForYouTopics.length > 0;
 
   const cachedData = getCachedNewsHub(FULL_NEWS_HUB_QUERY);
   const data = feedData ?? cachedData;
@@ -399,7 +408,7 @@ export function NewsHubView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        const normalized = err instanceof Error ? err : new Error(unknownErrorRef.current);
+        const normalized = err instanceof Error ? err : new ApiError("server_error", "unknown");
         setFeedError(normalized);
       });
 
@@ -419,23 +428,97 @@ export function NewsHubView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      const normalized = err instanceof Error ? err : new Error(unknownErrorRef.current);
+      const normalized = err instanceof Error ? err : new ApiError("server_error", "unknown");
       setFeedError(normalized);
     } finally {
       setRefreshing(false);
     }
   }, []);
 
+  const handleSelectTab = (nextTab: FeedTab) => {
+    if (nextTab === activeTab) return;
+    if (nextTab === "for_you") {
+      if (!user) return;
+      setForYouLanguage(
+        discoverLanguage !== "all" && subscribedLanguages.includes(discoverLanguage)
+          ? discoverLanguage
+          : "all"
+      );
+      setForYouTopics(discoverTopics.filter((slug) => subscribedTopics.includes(slug)));
+      setTabChoice("for_you");
+      return;
+    }
+    setLanguageOverride({ revision: localeRevision, value: effectiveForYouLanguage });
+    setDiscoverTopics(effectiveForYouTopics);
+    setTabChoice("all");
+  };
+
+  const toggleForYouLanguage = (code: NewsLanguage) => {
+    setForYouLanguage((prev) => (prev === code ? "all" : code));
+  };
+
+  const toggleForYouTopic = (slug: NewsTopic) => {
+    setForYouTopics((prev) =>
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
+    );
+  };
+
+  const resetForYouFilters = () => {
+    setForYouLanguage("all");
+    setForYouTopics([]);
+  };
+
+  const toggleDiscoverTopic = (slug: NewsTopic) => {
+    setDiscoverTopics((prev) =>
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
+    );
+  };
+
+  const { forYouLangCounts, forYouTopicCounts } = useMemo(() => {
+    const langMap: Partial<Record<NewsLanguage, number>> = {};
+    const topicMap: Partial<Record<NewsTopic, number>> = {};
+    if (!data) {
+      return { forYouLangCounts: langMap, forYouTopicCounts: topicMap };
+    }
+    const subLangSet = new Set<NewsLanguage>(subscribedLanguages);
+    const subTopicSet = new Set<NewsTopic>(subscribedTopics);
+    for (const article of data.items) {
+      const articleLang: NewsLanguage = article.language ?? "en";
+      const articleTopics = article.topics ?? [];
+      const matchesSubLang = subLangSet.size === 0 || subLangSet.has(articleLang);
+      const matchesSubTopic =
+        subTopicSet.size === 0 || articleTopics.some((topic) => subTopicSet.has(topic));
+
+      if (matchesSubTopic && matchesSubLang) {
+        langMap[articleLang] = (langMap[articleLang] ?? 0) + 1;
+      }
+      if (matchesSubLang && matchesSubTopic) {
+        for (const topic of articleTopics) {
+          if (subTopicSet.has(topic)) {
+            topicMap[topic] = (topicMap[topic] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    return { forYouLangCounts: langMap, forYouTopicCounts: topicMap };
+  }, [data, subscribedLanguages, subscribedTopics]);
+
   const filteredItems = useMemo<NewsArticleItem[]>(() => {
     if (!data) return [];
     const activeLangs: NewsLanguage[] =
       activeTab === "for_you" && user
-        ? subscribedLanguages
+        ? effectiveForYouLanguage === "all"
+          ? subscribedLanguages
+          : [effectiveForYouLanguage]
         : discoverLanguage === "all"
         ? []
         : [discoverLanguage];
     const activeTopics: NewsTopic[] =
-      activeTab === "for_you" && user ? subscribedTopics : selectedTopics;
+      activeTab === "for_you" && user
+        ? effectiveForYouTopics.length > 0
+          ? effectiveForYouTopics
+          : subscribedTopics
+        : discoverTopics;
 
     const langSet = activeLangs.length > 0 ? new Set<NewsLanguage>(activeLangs) : null;
     const topicSet = activeTopics.length > 0 ? new Set<NewsTopic>(activeTopics) : null;
@@ -455,21 +538,20 @@ export function NewsHubView() {
     user,
     subscribedLanguages,
     subscribedTopics,
+    effectiveForYouLanguage,
+    effectiveForYouTopics,
     discoverLanguage,
-    selectedTopics,
+    discoverTopics,
   ]);
-
-  const toggleDiscoverTopic = (slug: NewsTopic) => {
-    setSelectedTopics((prev) =>
-      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
-    );
-  };
 
   const langCounts = data?.counts_by_language;
   const topicCounts = data?.counts_by_topic;
   const featuredArticle = filteredItems[0] ?? null;
   const masonryArticles = filteredItems.slice(1);
-  const transitionKey = `${activeTab}-${discoverLanguage}-${selectedTopics.join(",")}`;
+  const transitionKey =
+    activeTab === "for_you"
+      ? `for_you-${effectiveForYouLanguage}-${effectiveForYouTopics.join(",")}`
+      : `all-${discoverLanguage}-${discoverTopics.join(",")}`;
 
   return (
     <div className="space-y-5">
@@ -531,7 +613,7 @@ export function NewsHubView() {
               role="tab"
               aria-selected={activeTab === "for_you"}
               disabled={!user}
-              onClick={() => setTabChoice("for_you")}
+              onClick={() => handleSelectTab("for_you")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS_RING} ${
                 activeTab === "for_you"
                   ? "bg-surface text-brand shadow-xs"
@@ -553,7 +635,7 @@ export function NewsHubView() {
               type="button"
               role="tab"
               aria-selected={activeTab === "all"}
-              onClick={() => setTabChoice("all")}
+              onClick={() => handleSelectTab("all")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS_RING} ${
                 activeTab === "all"
                   ? "bg-surface text-brand shadow-xs"
@@ -632,38 +714,155 @@ export function NewsHubView() {
 
       {/* Single-line horizontally scrollable filter segment bar */}
       {activeTab === "for_you" && user ? (
-        <div className="no-scrollbar flex items-center justify-between gap-3 overflow-x-auto py-0.5">
-          <div className="flex shrink-0 items-center gap-1.5 text-xs">
-            <span className="mr-1 font-semibold text-ink">{t.news.yourSubscriptions}</span>
-            {subscribedLanguages.map((code) => (
-              <span
-                key={code}
-                className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-bold uppercase ${LANGUAGE_BADGE_STYLE[code]}`}
+        <div
+          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+          aria-label={t.news.scopedFilterAria}
+        >
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-0.5">
+            <span className="shrink-0 text-xs font-semibold text-ink">
+              {t.news.yourSubscriptions}
+            </span>
+
+            {/* Scoped language quick-filter */}
+            <div
+              className="inline-flex shrink-0 items-center rounded-xl bg-elevated/85 p-1"
+              role="group"
+              aria-label={t.news.languageFilterLabel}
+            >
+              <button
+                id="for-you-lang-all"
+                type="button"
+                aria-pressed={effectiveForYouLanguage === "all"}
+                onClick={() => setForYouLanguage("all")}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${FOCUS_RING} ${
+                  effectiveForYouLanguage === "all"
+                    ? "bg-brand text-brand-ink shadow-xs"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
               >
-                {code.toUpperCase()}
-              </span>
-            ))}
-            <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
-            {subscribedTopics.map((topic) => (
-              <span
-                key={topic}
-                className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-brand"
+                {t.common.all}
+              </button>
+              {subscribedLanguages.map((code) => {
+                const active = effectiveForYouLanguage === code;
+                const count = forYouLangCounts[code];
+                return (
+                  <button
+                    key={code}
+                    id={`for-you-lang-${code}`}
+                    type="button"
+                    aria-pressed={active}
+                    title={
+                      count !== undefined
+                        ? `${t.news.languageNames[code]} (${count})`
+                        : t.news.languageNames[code]
+                    }
+                    onClick={() => toggleForYouLanguage(code)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-xs font-bold whitespace-nowrap transition ${FOCUS_RING} ${
+                      active
+                        ? "bg-brand text-brand-ink shadow-xs"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    <span>{code.toUpperCase()}</span>
+                    {data && (
+                      <span
+                        className={`text-[10px] font-medium tabular-nums ${
+                          active ? "text-brand-ink/80" : "text-ink-muted"
+                        }`}
+                      >
+                        {count ?? 0}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+
+            {/* Scoped subtopic quick-filters */}
+            <div
+              className="flex shrink-0 items-center gap-1.5"
+              role="group"
+              aria-label={t.news.topicFilterLabel}
+            >
+              <button
+                id="for-you-topic-all"
+                type="button"
+                aria-pressed={effectiveForYouTopics.length === 0}
+                onClick={() => setForYouTopics([])}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+                  effectiveForYouTopics.length === 0
+                    ? "bg-brand text-brand-ink shadow-xs"
+                    : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+                }`}
               >
-                {t.news.topics[topic]?.label ?? topic}
-              </span>
-            ))}
+                {t.news.allTopics}
+              </button>
+              {subscribedTopics.map((topic) => {
+                const active = effectiveForYouTopics.includes(topic);
+                const count = forYouTopicCounts[topic];
+                return (
+                  <button
+                    key={topic}
+                    id={`for-you-topic-${topic}`}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleForYouTopic(topic)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
+                      active
+                        ? "bg-brand text-brand-ink shadow-xs"
+                        : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
+                    }`}
+                  >
+                    <span>{t.news.topics[topic]?.label ?? topic}</span>
+                    {data && (
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          active ? "text-brand-ink/80" : "text-ink-muted"
+                        }`}
+                      >
+                        {count ?? 0}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              clearFeedback();
-              setDrawerOpen(true);
-            }}
-            className={`shrink-0 rounded text-xs font-semibold text-brand hover:underline ${FOCUS_RING}`}
-          >
-            {t.common.edit}
-          </button>
+          <div className="flex shrink-0 items-center justify-end gap-2">
+            {hasActiveForYouFilter && (
+              <>
+                {data && (
+                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-brand tabular-nums">
+                    {interpolate(t.news.filteredArticlesCount, { count: filteredItems.length })}
+                  </span>
+                )}
+                <button
+                  id="for-you-reset-filters"
+                  type="button"
+                  onClick={resetForYouFilters}
+                  className={`inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  <span>{t.news.resetFilters}</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label={t.news.editSubscriptionsAria}
+              onClick={() => {
+                clearFeedback();
+                setDrawerOpen(true);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand transition hover:bg-brand-soft ${FOCUS_RING}`}
+            >
+              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+              <span>{t.common.edit}</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div
@@ -703,7 +902,10 @@ export function NewsHubView() {
                       : t.news.languageNames[lang.code]
                   }
                   onClick={() =>
-                    setLanguageOverride({ revision: localeRevision, value: lang.code })
+                    setLanguageOverride({
+                      revision: localeRevision,
+                      value: active ? "all" : lang.code,
+                    })
                   }
                   className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-xs font-bold whitespace-nowrap transition ${FOCUS_RING} ${
                     active
@@ -722,10 +924,10 @@ export function NewsHubView() {
           {/* Topic pills in single horizontal line */}
           <button
             type="button"
-            onClick={() => setSelectedTopics([])}
-            aria-pressed={selectedTopics.length === 0}
+            onClick={() => setDiscoverTopics([])}
+            aria-pressed={discoverTopics.length === 0}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
-              selectedTopics.length === 0
+              discoverTopics.length === 0
                 ? "bg-brand text-brand-ink shadow-xs"
                 : "editorial-surface text-ink-secondary hover:bg-elevated hover:text-ink"
             }`}
@@ -733,7 +935,7 @@ export function NewsHubView() {
             {t.news.allTopics}
           </button>
           {NEWS_TOPICS.map((topic) => {
-            const active = selectedTopics.includes(topic.slug);
+            const active = discoverTopics.includes(topic.slug);
             const count = topicCounts?.[topic.slug];
             return (
               <button
@@ -775,22 +977,37 @@ export function NewsHubView() {
             <p className="text-sm text-ink-secondary">{t.news.emptyFiltered}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               {activeTab === "for_you" && user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearFeedback();
-                    setDrawerOpen(true);
-                  }}
-                  className={`rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
-                >
-                  {t.news.customizeFeed}
-                </button>
+                <>
+                  {hasActiveForYouFilter && (
+                    <button
+                      type="button"
+                      onClick={resetForYouFilters}
+                      className={`rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
+                    >
+                      {t.news.resetFilters}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFeedback();
+                      setDrawerOpen(true);
+                    }}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${FOCUS_RING} ${
+                      hasActiveForYouFilter
+                        ? "bg-elevated text-ink hover:bg-brand-soft hover:text-brand"
+                        : "bg-brand text-brand-ink hover:bg-brand-hover"
+                    }`}
+                  >
+                    {t.news.customizeFeed}
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
                     setLanguageOverride({ revision: localeRevision, value: "all" });
-                    setSelectedTopics([]);
+                    setDiscoverTopics([]);
                   }}
                   className={`rounded-xl bg-elevated px-4 py-2 text-xs font-semibold text-ink transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
                 >
@@ -799,7 +1016,7 @@ export function NewsHubView() {
               )}
               <button
                 type="button"
-                onClick={() => setTabChoice("all")}
+                onClick={() => handleSelectTab("all")}
                 className={`rounded-xl px-4 py-2 text-xs font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink ${FOCUS_RING}`}
               >
                 {t.news.viewAllNews}

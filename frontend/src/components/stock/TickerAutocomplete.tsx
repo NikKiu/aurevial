@@ -50,7 +50,8 @@ export function TickerAutocomplete({
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [error, setError] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
+  const error = hasError ? t.search.noMatchError : null;
   const [submitting, setSubmitting] = useState(false);
 
   const cancelPending = () => {
@@ -124,11 +125,11 @@ export function TickerAutocomplete({
   const navigateToSymbol = (symbol: string) => {
     const validation = validateTickerInput(symbol);
     if (!validation.valid) {
-      setError(t.search.noMatchError);
+      setHasError(true);
       return;
     }
     cancelPending();
-    setError(null);
+    setHasError(false);
     setOpen(false);
     setActiveIndex(-1);
     setLoading(false);
@@ -151,14 +152,14 @@ export function TickerAutocomplete({
     setHasSearched(false);
     setActiveIndex(-1);
     setOpen(false);
-    setError(null);
+    setHasError(false);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) {
-      setError(t.search.noMatchError);
+      setHasError(true);
       return;
     }
 
@@ -197,7 +198,7 @@ export function TickerAutocomplete({
       navigateToSymbol(validation.normalized);
       return;
     }
-    setError(t.search.noMatchError);
+    setHasError(true);
     setOpen(true);
   };
 
@@ -268,7 +269,7 @@ export function TickerAutocomplete({
               onChange={(event) => {
                 const next = event.target.value;
                 setQuery(next);
-                if (error) setError(null);
+                if (hasError) setHasError(false);
                 scheduleSearch(next);
               }}
               onFocus={() => {

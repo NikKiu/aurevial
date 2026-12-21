@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, Info, RefreshCw, X } from "lucide-react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { fetchRecommendations } from "@/lib/api";
+import { ApiError, fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { formatRecommendationReason } from "@/lib/localizedContent";
 import { formatCurrencyCode } from "@/lib/marketHours";
@@ -34,11 +34,6 @@ export function RecommendationsView() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [previewItem, setPreviewItem] = useState<RecommendationItem | null>(null);
-
-  const unknownErrorRef = useRef(t.common.unknownError);
-  useEffect(() => {
-    unknownErrorRef.current = t.common.unknownError;
-  }, [t.common.unknownError]);
 
   useEffect(() => {
     if (!previewItem) return undefined;
@@ -76,7 +71,7 @@ export function RecommendationsView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+      setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -99,7 +94,7 @@ export function RecommendationsView() {
         if (!active || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err : new Error(unknownErrorRef.current));
+        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
       })
       .finally(() => {
         if (active) setLoading(false);

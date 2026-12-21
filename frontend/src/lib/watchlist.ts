@@ -136,7 +136,7 @@ export async function addRemoteWatchlistItem(
 ): Promise<void> {
   const normalized = normalizeWatchlistTicker(ticker);
   if (!normalized) {
-    throw new Error("Ungültiges Ticker-Symbol.");
+    throw new Error("INVALID_TICKER");
   }
 
   const payload: { user_id: string; ticker: string; note?: string | null } = {

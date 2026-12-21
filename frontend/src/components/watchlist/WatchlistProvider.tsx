@@ -26,6 +26,10 @@ import {
 } from "@/lib/watchlist";
 import { interpolate } from "@/locales";
 
+type WatchlistErrorState =
+  | { key: "invalidTickerError" | "migrateError" | "loadError" }
+  | { key: "saveError" | "removeError"; ticker: string };
+
 interface WatchlistContextValue {
   entries: WatchlistEntry[];
   tickers: string[];
@@ -48,8 +52,16 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<WatchlistEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [migratedCount, setMigratedCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<WatchlistErrorState | null>(null);
   const lastMigratedUserRef = useRef<string | null>(null);
+
+  const error = useMemo(() => {
+    if (!errorState) return null;
+    if ("ticker" in errorState) {
+      return interpolate(t.watchlist[errorState.key], { ticker: errorState.ticker });
+    }
+    return t.watchlist[errorState.key];
+  }, [errorState, t.watchlist]);
 
   const syncMode: "supabase" | "local" = configured && user ? "supabase" : "local";
 
@@ -71,7 +83,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
             migrated = await migrateGuestWatchlistToSupabase(supabase, userId);
           } catch {
             if (active) {
-              setError(t.watchlist.migrateError);
+              setErrorState({ key: "migrateError" });
             }
           }
         }
@@ -86,11 +98,11 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           if (migrated > 0) {
             setMigratedCount(migrated);
           }
-          setError(null);
+          setErrorState(null);
         })
         .catch(() => {
           if (!active) return;
-          setError(t.watchlist.loadError);
+          setErrorState({ key: "loadError" });
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -108,7 +120,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           }))
         );
         setMigratedCount(0);
-        setError(null);
+        setErrorState(null);
         setLoading(false);
       });
     }
@@ -116,7 +128,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, configured, user, t.watchlist.migrateError, t.watchlist.loadError]);
+  }, [authLoading, configured, user]);
 
   const tickers = useMemo(() => entries.map((e) => e.ticker), [entries]);
   const tickerSet = useMemo(() => new Set(tickers), [tickers]);
@@ -133,14 +145,14 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     async (rawTicker: string): Promise<boolean> => {
       const normalized = normalizeWatchlistTicker(rawTicker);
       if (!normalized) {
-        setError(t.watchlist.invalidTickerError);
+        setErrorState({ key: "invalidTickerError" });
         return false;
       }
       if (tickerSet.has(normalized)) {
         return true;
       }
 
-      setError(null);
+      setErrorState(null);
       const previous = entries;
       const optimistic: WatchlistEntry[] = [
         { ticker: normalized, note: null, created_at: new Date().toISOString() },
@@ -155,7 +167,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           return true;
         } catch {
           setEntries(previous);
-          setError(interpolate(t.watchlist.saveError, { ticker: normalized }));
+          setErrorState({ key: "saveError", ticker: normalized });
           return false;
         }
       } else {
@@ -163,7 +175,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
         return true;
       }
     },
-    [configured, entries, tickerSet, user, t.watchlist.invalidTickerError, t.watchlist.saveError]
+    [configured, entries, tickerSet, user]
   );
 
   const removeTicker = useCallback(
@@ -171,7 +183,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
       const normalized = (rawTicker || "").trim().toUpperCase();
       if (!normalized || !tickerSet.has(normalized)) return;
 
-      setError(null);
+      setErrorState(null);
       const previous = entries;
       const updated = entries.filter((item) => item.ticker !== normalized);
       setEntries(updated);
@@ -182,13 +194,13 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
           await removeRemoteWatchlistItem(supabase, user.id, normalized);
         } catch {
           setEntries(previous);
-          setError(interpolate(t.watchlist.removeError, { ticker: normalized }));
+          setErrorState({ key: "removeError", ticker: normalized });
         }
       } else {
         writeGuestWatchlist(updated.map((item) => item.ticker));
       }
     },
-    [configured, entries, tickerSet, user, t.watchlist.removeError]
+    [configured, entries, tickerSet, user]
   );
 
   const toggleTicker = useCallback(
@@ -203,7 +215,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     [addTicker, removeTicker, tickerSet]
   );
 
-  const clearError = useCallback(() => setError(null), []);
+  const clearError = useCallback(() => setErrorState(null), []);
 
   const value = useMemo<WatchlistContextValue>(
     () => ({

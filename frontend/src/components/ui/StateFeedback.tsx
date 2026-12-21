@@ -27,6 +27,8 @@ export function StateFeedback({
   const message =
     typeof error === "string"
       ? error
+      : apiError
+      ? t.feedback.messages[apiError.code] ?? t.common.unknownError
       : error.message || t.common.unknownError;
 
   const isNotFound = apiError?.kind === "not_found";

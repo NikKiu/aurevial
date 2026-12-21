@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,6 +23,8 @@ import {
 } from "@/lib/newsPreferences";
 import { getSupabaseClient } from "@/lib/supabase";
 import type { NewsLanguage, NewsTopic } from "@/lib/types";
+
+type PrefsErrorKey = "loadFailedMessage" | "saveFailedMessage" | "loginRequiredSave";
 
 interface SavePreferencesResult {
   ok: boolean;
@@ -55,13 +56,11 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
   const [hasSavedPreferences, setHasSavedPreferences] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<PrefsErrorKey | null>(null);
+  const [saveMessageKey, setSaveMessageKey] = useState<"savedMessage" | null>(null);
 
-  const loadFailedMessageRef = useRef(t.news.drawer.loadFailedMessage);
-  useEffect(() => {
-    loadFailedMessageRef.current = t.news.drawer.loadFailedMessage;
-  }, [t.news.drawer.loadFailedMessage]);
+  const error = errorKey ? t.news.drawer[errorKey] : null;
+  const saveMessage = saveMessageKey ? t.news.drawer[saveMessageKey] : null;
 
   const languages = useMemo<NewsLanguage[]>(
     () => (hasSavedPreferences && savedLanguages ? savedLanguages : [locale]),
@@ -87,14 +86,14 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
             setSavedLanguages(null);
             setHasSavedPreferences(false);
           }
-          setError(null);
+          setErrorKey(null);
         })
         .catch(() => {
           if (!active) return;
           setTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
           setSavedLanguages(null);
           setHasSavedPreferences(false);
-          setError(loadFailedMessageRef.current);
+          setErrorKey("loadFailedMessage");
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -105,8 +104,8 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
         setTopics([...DEFAULT_SUBSCRIBED_TOPICS]);
         setSavedLanguages(null);
         setHasSavedPreferences(false);
-        setError(null);
-        setSaveMessage(null);
+        setErrorKey(null);
+        setSaveMessageKey(null);
         setLoading(false);
       });
     }
@@ -123,10 +122,9 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
     ): Promise<SavePreferencesResult> => {
       const supabase = configured && user ? getSupabaseClient() : null;
       if (!supabase || !user) {
-        const msg = t.news.drawer.loginRequiredSave;
-        setError(msg);
-        setSaveMessage(null);
-        return { ok: false, error: msg };
+        setErrorKey("loginRequiredSave");
+        setSaveMessageKey(null);
+        return { ok: false, error: t.news.drawer.loginRequiredSave };
       }
 
       const safeTopics = normalizeTopics(nextTopics);
@@ -140,8 +138,8 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
       setSavedLanguages(safeLanguages);
       setHasSavedPreferences(true);
       setSaving(true);
-      setError(null);
-      setSaveMessage(null);
+      setErrorKey(null);
+      setSaveMessageKey(null);
 
       try {
         const saved = await saveUserNewsPreferences(
@@ -153,15 +151,14 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
         setTopics(saved.topics);
         setSavedLanguages(saved.languages);
         setHasSavedPreferences(true);
-        setSaveMessage(t.news.drawer.savedMessage);
+        setSaveMessageKey("savedMessage");
         return { ok: true };
       } catch {
         setTopics(prevTopics);
         setSavedLanguages(prevSavedLanguages);
         setHasSavedPreferences(prevSaved);
-        const msg = t.news.drawer.saveFailedMessage;
-        setError(msg);
-        return { ok: false, error: msg };
+        setErrorKey("saveFailedMessage");
+        return { ok: false, error: t.news.drawer.saveFailedMessage };
       } finally {
         setSaving(false);
       }
@@ -173,14 +170,13 @@ export function NewsPreferencesProvider({ children }: { children: ReactNode }) {
       topics,
       user,
       t.news.drawer.loginRequiredSave,
-      t.news.drawer.savedMessage,
       t.news.drawer.saveFailedMessage,
     ]
   );
 
   const clearFeedback = useCallback(() => {
-    setError(null);
-    setSaveMessage(null);
+    setErrorKey(null);
+    setSaveMessageKey(null);
   }, []);
 
   const value = useMemo<NewsPreferencesContextValue>(

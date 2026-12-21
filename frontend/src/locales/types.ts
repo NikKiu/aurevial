@@ -106,6 +106,22 @@ export interface TranslationDictionary {
     deSuffixHintBefore: string;
     deSuffixHintMiddle: string;
     deSuffixHintAfter: string;
+    backendWakeupHint: string;
+    messages: {
+      not_found: string;
+      not_found_article: string;
+      rate_limited: string;
+      bad_request: string;
+      backend_waking: string;
+      server_error: string;
+      timeout: string;
+      network: string;
+      invalid_ticker: string;
+      invalid_ticker_empty: string;
+      invalid_ticker_format: string;
+      invalid_article_id: string;
+      unknown: string;
+    };
   };
   landing: {
     heroAria: string;
@@ -362,6 +378,9 @@ export interface TranslationDictionary {
     allTopics: string;
     emptyFiltered: string;
     resetFilters: string;
+    filteredArticlesCount: string;
+    scopedFilterAria: string;
+    editSubscriptionsAria: string;
     viewAllNews: string;
     readArticle: string;
     readShort: string;

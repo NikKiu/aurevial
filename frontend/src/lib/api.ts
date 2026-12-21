@@ -26,16 +26,54 @@ export type ApiErrorKind =
   | "server_error"
   | "network";
 
+export type ApiErrorCode =
+  | "not_found"
+  | "not_found_article"
+  | "rate_limited"
+  | "bad_request"
+  | "backend_waking"
+  | "server_error"
+  | "timeout"
+  | "network"
+  | "invalid_ticker"
+  | "invalid_ticker_empty"
+  | "invalid_ticker_format"
+  | "invalid_article_id"
+  | "unknown";
+
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
+  readonly code: ApiErrorCode;
   readonly status?: number;
 
-  constructor(kind: ApiErrorKind, message: string, status?: number) {
-    super(message);
+  constructor(kind: ApiErrorKind, code: ApiErrorCode, status?: number) {
+    super(code);
     this.name = "ApiError";
     this.kind = kind;
+    this.code = code;
     this.status = status;
   }
+}
+
+function withAbortSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException("Aborted", "AbortError"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      }
+    );
+  });
 }
 
 async function requestJson<T>(
@@ -43,23 +81,27 @@ async function requestJson<T>(
   externalSignal?: AbortSignal,
   bypassCache = false
 ): Promise<T> {
+  if (externalSignal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
   const normalizedPath = `/${path.replace(/^\/+/, "")}`;
   if (!bypassCache) {
     const cached = responseCache.get(normalizedPath);
     if (cached && cached.expires > Date.now()) return cached.value as T;
     const pending = inFlight.get(normalizedPath);
-    if (pending) return pending as Promise<T>;
+    if (pending) return withAbortSignal(pending as Promise<T>, externalSignal);
   }
-  const task = requestJsonUncached<T>(normalizedPath, externalSignal);
+  const task = requestJsonUncached<T>(normalizedPath);
+  // Prevent unhandledRejection if the initiating caller aborts before another subscriber settles.
+  task.catch(() => {});
   inFlight.set(normalizedPath, task);
-  try {
-    return await task;
-  } finally {
+  task.finally(() => {
     if (inFlight.get(normalizedPath) === task) inFlight.delete(normalizedPath);
-  }
+  });
+  return withAbortSignal(task, externalSignal);
 }
 
-async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: AbortSignal): Promise<T> {
+async function requestJsonUncached<T>(normalizedPath: string): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
 
@@ -67,15 +109,6 @@ async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: A
     timedOut = true;
     controller.abort();
   }, REQUEST_TIMEOUT_MS);
-
-  const forwardAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      clearTimeout(timer);
-      throw new DOMException("Aborted", "AbortError");
-    }
-    externalSignal.addEventListener("abort", forwardAbort, { once: true });
-  }
 
   try {
     const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
@@ -88,51 +121,23 @@ async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: A
     });
 
     if (!response.ok) {
-      let detail = "";
-      if (response.status < 500) {
-        try {
-          const body = (await response.json()) as { detail?: string };
-          if (typeof body?.detail === "string") {
-            detail = body.detail.slice(0, 240);
-          }
-        } catch {
-          // Response body is not JSON.
-        }
-      }
-
       if (response.status === 404) {
         throw new ApiError(
           "not_found",
-          detail || "Das angeforderte Symbol wurde nicht gefunden.",
+          normalizedPath.startsWith("/api/news/") ? "not_found_article" : "not_found",
           404
         );
       }
       if (response.status === 429) {
-        throw new ApiError(
-          "rate_limited",
-          "Zu viele Anfragen in kurzer Zeit. Bitte warte einen Moment und versuche es erneut.",
-          429
-        );
+        throw new ApiError("rate_limited", "rate_limited", 429);
       }
       if (response.status === 400 || response.status === 422) {
-        throw new ApiError(
-          "bad_request",
-          detail || "Ungültige Anfrageparameter.",
-          response.status
-        );
+        throw new ApiError("bad_request", "bad_request", response.status);
       }
       if (response.status === 502 || response.status === 503 || response.status === 504) {
-        throw new ApiError(
-          "sleeping",
-          "Das Analyse-Backend startet gerade oder ist vorübergehend nicht erreichbar.",
-          response.status
-        );
+        throw new ApiError("sleeping", "backend_waking", response.status);
       }
-      throw new ApiError(
-        "server_error",
-        "Beim Abrufen der Marktdaten ist ein unerwarteter Serverfehler aufgetreten.",
-        response.status
-      );
+      throw new ApiError("server_error", "server_error", response.status);
     }
 
     const body = (await response.json()) as T;
@@ -144,22 +149,13 @@ async function requestJsonUncached<T>(normalizedPath: string, externalSignal?: A
     }
     if (err instanceof DOMException && err.name === "AbortError") {
       if (timedOut) {
-        throw new ApiError(
-          "sleeping",
-          "Zeitüberschreitung: Der Analyse-Server startet vermutlich aus dem Ruhemodus. Bitte in wenigen Sekunden erneut versuchen."
-        );
+        throw new ApiError("sleeping", "timeout");
       }
       throw err;
     }
-    throw new ApiError(
-      "network",
-      "Keine Verbindung zum Analyse-Backend möglich. Bitte prüfe, ob der Server erreichbar ist oder gerade aufwacht."
-    );
+    throw new ApiError("network", "network");
   } finally {
     clearTimeout(timer);
-    if (externalSignal) {
-      externalSignal.removeEventListener("abort", forwardAbort);
-    }
   }
 }
 
@@ -183,7 +179,7 @@ export function fetchStockDetail(
   const validation = validateTickerInput(ticker);
   if (!validation.valid) {
     return Promise.reject(
-      new ApiError("bad_request", validation.error || "Ungültiges Ticker-Symbol.", 400)
+      new ApiError("bad_request", validation.errorCode ?? "invalid_ticker", 400)
     );
   }
   const encoded = encodeURIComponent(validation.normalized);
@@ -260,9 +256,7 @@ export function fetchNewsDetail(
 ): Promise<NewsDetailResponse> {
   const cleaned = (id || "").trim();
   if (!isValidNewsId(cleaned)) {
-    return Promise.reject(
-      new ApiError("bad_request", "Ungültige Artikel-ID.", 400)
-    );
+    return Promise.reject(new ApiError("bad_request", "invalid_article_id", 400));
   }
   return requestJson<NewsDetailResponse>(`/api/news/${encodeURIComponent(cleaned)}`, abortSignal);
 }

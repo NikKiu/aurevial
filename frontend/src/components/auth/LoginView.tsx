@@ -13,13 +13,24 @@ import {
   Star,
 } from "lucide-react";
 
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth, type AuthErrorKey } from "@/components/auth/AuthProvider";
 import { AurevialLogo } from "@/components/AurevialLogo";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { interpolate } from "@/locales";
 
 type AuthMode = "login" | "signup";
+type LoginFormErrorKey =
+  | "errorMissingFields"
+  | "errorInvalidEmailSubmit"
+  | "errorPasswordCriteria"
+  | "errorPasswordMismatch"
+  | "errorSupabaseUnreachable"
+  | "emailInvalidBlur";
+type LoginErrorState =
+  | { scope: "auth"; key: AuthErrorKey }
+  | { scope: "form"; key: LoginFormErrorKey };
+type LoginSuccessKey = "successLogin" | "successSignupConfirm" | "successSignupDone";
 
 export function LoginView() {
   const { user, profile, loading, configured, signIn, signUp, signOut } = useAuth();
@@ -47,8 +58,15 @@ export function LoginView() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<LoginErrorState | null>(null);
+  const [successKey, setSuccessKey] = useState<LoginSuccessKey | null>(null);
+
+  const error = errorState
+    ? errorState.scope === "auth"
+      ? t.auth.errors[errorState.key]
+      : t.auth[errorState.key]
+    : null;
+  const successMessage = successKey ? t.auth[successKey] : null;
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const passwordChecks = [
@@ -68,23 +86,23 @@ export function LoginView() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
-    setSuccessMessage(null);
+    setErrorState(null);
+    setSuccessKey(null);
 
     if (!email.trim() || !password) {
-      setError(t.auth.errorMissingFields);
+      setErrorState({ scope: "form", key: "errorMissingFields" });
       return;
     }
     if (mode === "signup" && !emailValid) {
-      setError(t.auth.errorInvalidEmailSubmit);
+      setErrorState({ scope: "form", key: "errorInvalidEmailSubmit" });
       return;
     }
     if (mode === "signup" && !passwordValid) {
-      setError(t.auth.errorPasswordCriteria);
+      setErrorState({ scope: "form", key: "errorPasswordCriteria" });
       return;
     }
     if (mode === "signup" && password !== confirmPassword) {
-      setError(t.auth.errorPasswordMismatch);
+      setErrorState({ scope: "form", key: "errorPasswordMismatch" });
       return;
     }
 
@@ -92,27 +110,27 @@ export function LoginView() {
     try {
       if (mode === "login") {
         const res = await signIn(email, password);
-        if (res.error) {
-          setError(res.error);
+        if (res.error || res.errorCode) {
+          setErrorState({ scope: "auth", key: res.errorCode ?? "fallback" });
         } else {
           setPassword("");
-          setSuccessMessage(t.auth.successLogin);
+          setSuccessKey("successLogin");
         }
       } else {
         const res = await signUp(email, password, displayName);
-        if (res.error) {
-          setError(res.error);
+        if (res.error || res.errorCode) {
+          setErrorState({ scope: "auth", key: res.errorCode ?? "fallback" });
         } else if (res.requiresEmailConfirmation) {
           setPassword("");
-          setSuccessMessage(t.auth.successSignupConfirm);
+          setSuccessKey("successSignupConfirm");
           setMode("login");
         } else {
           setPassword("");
-          setSuccessMessage(t.auth.successSignupDone);
+          setSuccessKey("successSignupDone");
         }
       }
     } catch {
-      setError(t.auth.errorSupabaseUnreachable);
+      setErrorState({ scope: "form", key: "errorSupabaseUnreachable" });
     } finally {
       setSubmitting(false);
     }
@@ -231,7 +249,7 @@ export function LoginView() {
             aria-selected={mode === "login"}
             onClick={() => {
               setMode("login");
-              setError(null);
+              setErrorState(null);
             }}
             className={`rounded-md py-2 transition ${
               mode === "login" ? "bg-surface text-ink shadow-xs" : "text-ink-muted hover:text-ink"
@@ -245,7 +263,7 @@ export function LoginView() {
             aria-selected={mode === "signup"}
             onClick={() => {
               setMode("signup");
-              setError(null);
+              setErrorState(null);
             }}
             className={`rounded-md py-2 transition ${
               mode === "signup" ? "bg-surface text-ink shadow-xs" : "text-ink-muted hover:text-ink"
@@ -288,7 +306,7 @@ export function LoginView() {
               onChange={(e) => setEmail(e.target.value)}
               onBlur={() => {
                 if (mode === "signup" && email && !emailValid) {
-                  setError(t.auth.emailInvalidBlur);
+                  setErrorState({ scope: "form", key: "emailInvalidBlur" });
                 }
               }}
               aria-invalid={mode === "signup" && Boolean(email) && !emailValid}
