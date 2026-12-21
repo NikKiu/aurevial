@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AmbientBackdrop } from "@/components/layout/AmbientBackdrop";
@@ -15,22 +15,16 @@ import "./globals.css";
 
 const SITE_URL = "https://full-stack-stocks-and-news.vercel.app";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700"],
-});
-
-const interCyrillic = Inter({
+const inter = Inter({
   subsets: ["latin", "cyrillic"],
   variable: "--font-inter",
   weight: ["400", "500", "600", "700"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-jetbrains-mono",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-mono",
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -78,7 +72,7 @@ export default function RootLayout({
     <html
       lang="de"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${interCyrillic.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${ibmPlexMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />

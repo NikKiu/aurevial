@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { TiltGlassCard } from "@/components/ui/SpotlightCard";
@@ -24,6 +24,16 @@ type Pillar = keyof typeof WEIGHTS;
 type Recommendation = "strongBuy" | "watch" | "hold" | "avoid";
 type ScoreInputs = { analyst: number; sentiment: number; momentum: number };
 
+export interface ScoringModel {
+  ticker: string;
+  score: number;
+  signal: string;
+}
+
+interface ScoringSimulatorProps {
+  onModelChange?: (model: ScoringModel) => void;
+}
+
 const TICKERS = Object.keys(EXAMPLES) as ExampleTicker[];
 const CIRCUMFERENCE = 276.46;
 
@@ -41,7 +51,7 @@ function recommendationFor(score: number): Recommendation {
   return "avoid";
 }
 
-export function ScoringSimulator() {
+export function ScoringSimulator({ onModelChange }: ScoringSimulatorProps) {
   const { locale, t } = useTranslation();
   const [ticker, setTicker] = useState<ExampleTicker>("NVDA");
   const [values, setValues] = useState<ScoreInputs>({ ...EXAMPLES.NVDA });
@@ -60,6 +70,14 @@ export function ScoringSimulator() {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
+
+  useEffect(() => {
+    onModelChange?.({
+      ticker,
+      score: roundedScore,
+      signal: t.landing.signalMeanings[recommendation],
+    });
+  }, [onModelChange, recommendation, roundedScore, ticker, t.landing.signalMeanings]);
 
   const selectTicker = (nextTicker: ExampleTicker) => {
     setTicker(nextTicker);

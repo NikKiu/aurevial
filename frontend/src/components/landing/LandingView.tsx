@@ -1,16 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 
 import { fetchMarketReport, getCachedMarketReport } from "@/lib/api";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { VerticalChartJourney } from "./VerticalChartJourney";
-
-const MarketTerrainScene = dynamic(
-  () => import("./MarketTerrainScene").then((module) => module.MarketTerrainScene),
-  { ssr: false },
-);
 
 export function LandingView() {
   const landingRootRef = useRef<HTMLDivElement | null>(null);
@@ -62,7 +56,6 @@ export function LandingView() {
       ref={landingRootRef}
       className="relative isolate -mt-6 -mb-14 text-ink sm:-mt-8"
     >
-      <MarketTerrainScene scrollRootRef={landingRootRef} />
       <VerticalChartJourney
         indices={previewIndices}
         news={previewNews}

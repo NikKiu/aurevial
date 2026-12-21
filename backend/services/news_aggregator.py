@@ -9,6 +9,7 @@ import html
 import logging
 import os
 import re
+import time
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import xml.etree.ElementTree as ET
@@ -67,6 +68,8 @@ OPTIONAL_API_NEWS_TTL_SECONDS = 1800
 ARTICLE_DETAIL_CACHE_TTL_SECONDS = 1800
 MAX_CURATED_ARTICLES = 120
 MAX_PER_LANGUAGE = 45
+RSS_BLOCK_COOLDOWN_SECONDS = 30 * 60
+_rss_blocked_until: dict[str, float] = {}
 
 
 @dataclass(frozen=True)
@@ -93,7 +96,15 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
     RssFeedSource(
         key="de_handelsblatt_finanzen",
         name="Handelsblatt",
-        url="https://www.handelsblatt.com/contentexport/feed/finanzen",
+        url="https://feeds.cms.handelsblatt.com/finanzen",
+        language="de",
+        default_topics=("equities", "dach_eu"),
+        default_category="markets",
+    ),
+    RssFeedSource(
+        key="de_wiwo_finanzen",
+        name="WirtschaftsWoche",
+        url="https://feeds.cms.wiwo.de/rss/finanzen",
         language="de",
         default_topics=("equities", "dach_eu"),
         default_category="markets",
@@ -105,22 +116,6 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
         language="de",
         default_topics=("macro", "dach_eu"),
         default_category="politics",
-    ),
-    RssFeedSource(
-        key="de_finanzen_net",
-        name="finanzen.net",
-        url="https://www.finanzen.net/rss/news",
-        language="de",
-        default_topics=("equities", "dach_eu"),
-        default_category="markets",
-    ),
-    RssFeedSource(
-        key="de_boerse_de",
-        name="boerse.de",
-        url="https://www.boerse.de/rss/nachrichten.xml",
-        language="de",
-        default_topics=("equities", "dach_eu"),
-        default_category="markets",
     ),
     # Englisch (EN)
     RssFeedSource(
@@ -156,17 +151,9 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
         default_category="politics",
     ),
     RssFeedSource(
-        key="en_yahoo_finance",
-        name="Yahoo Finance",
-        url="https://finance.yahoo.com/news/rssindex",
-        language="en",
-        default_topics=("us_markets", "equities"),
-        default_category="markets",
-    ),
-    RssFeedSource(
-        key="en_coindesk",
-        name="CoinDesk",
-        url="https://www.coindesk.com/arc/outboundfeeds/rss/",
+        key="en_cointelegraph",
+        name="Cointelegraph",
+        url="https://cointelegraph.com/rss",
         language="en",
         default_topics=("crypto",),
         default_category="markets",
@@ -184,7 +171,7 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
     RssFeedSource(
         key="ru_kommersant_econ",
         name="Коммерсантъ Экономика",
-        url="https://www.kommersant.ru/RSS/section-economics.xml",
+        url="https://www.kommersant.ru/rss/section-economics.xml",
         language="ru",
         default_topics=("macro", "energy_commodities"),
         default_category="politics",
@@ -192,7 +179,7 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
     RssFeedSource(
         key="ru_kommersant_business",
         name="Коммерсантъ Бизнес",
-        url="https://www.kommersant.ru/RSS/section-business.xml",
+        url="https://www.kommersant.ru/rss/section-business.xml",
         language="ru",
         default_topics=("equities", "macro"),
         default_category="companies",
@@ -200,7 +187,7 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
     RssFeedSource(
         key="ru_interfax",
         name="Интерфакс",
-        url="https://www.interfax.ru/rss.asp",
+        url="https://www.interfax.ru/rss",
         language="ru",
         default_topics=("macro", "geopolitics"),
         default_category="politics",
@@ -663,9 +650,20 @@ async def _fetch_rss_source(
     if cached is not None:
         return cached
 
+    now = time.monotonic()
+    blocked_until = _rss_blocked_until.get(source.url, 0.0)
+    if blocked_until > now:
+        stale = news_article_cache.get_stale(cache_key)
+        return stale if stale is not None else []
+    if blocked_until:
+        _rss_blocked_until.pop(source.url, None)
+
     try:
         response = await client.get(source.url, headers=_DEFAULT_HEADERS)
         if response.status_code != 200:
+            if response.status_code in (403, 429):
+                _rss_blocked_until[source.url] = time.monotonic() + RSS_BLOCK_COOLDOWN_SECONDS
+                logger.info("RSS %s HTTP %s; pausiert für %s Minuten", source.key, response.status_code, RSS_BLOCK_COOLDOWN_SECONDS // 60)
             logger.debug("RSS %s HTTP %s", source.key, response.status_code)
             stale = news_article_cache.get_stale(cache_key)
             return stale if stale is not None else []
