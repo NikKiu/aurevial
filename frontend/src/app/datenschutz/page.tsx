@@ -4,9 +4,9 @@ import Link from "next/link";
 import { LegalLanguageNotice } from "@/components/legal/LegalLanguageNotice";
 
 export const metadata: Metadata = {
-  title: "Datenschutz",
+  title: "Privacy Policy",
   description:
-    "Informationen zur Datenverarbeitung bei Aurevial (Hosting, Supabase Auth/Watchlist, localStorage, Marktdaten-APIs).",
+    "Information on data processing at Aurevial (hosting, Supabase Auth/watchlist, localStorage, market data APIs).",
 };
 
 export default function DatenschutzPage() {

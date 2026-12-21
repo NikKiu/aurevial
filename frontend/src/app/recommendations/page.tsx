@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { RecommendationsView } from "@/components/recommendations/RecommendationsView";
 
 export const metadata: Metadata = {
-  title: "Kaufempfehlungen",
+  title: "Top Picks",
   description:
-    "Automatisierte Aktien-Scores (0–100) mit Filter für Strong Buy, Watch, Hold und Avoid inklusive Analysten-Upside.",
+    "Automated 0–100 stock scores with filters for Strong Buy, Watch, Hold, and Avoid including analyst upside.",
 };
 
 export default function RecommendationsPage() {

@@ -28,29 +28,30 @@ const ibmPlexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600"],
 });
 
+const SITE_TITLE = "Aurevial — Market Intelligence & Scoring";
+const SITE_DESCRIPTION =
+  "Five benchmark indices, transparent 0–100 stock scoring, curated news sentiment, and a cross-device watchlist.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: "Aurevial",
   title: {
-    default: "Aurevial — Aktien-, Markt- & News-Analyse",
+    default: SITE_TITLE,
     template: "%s | Aurevial",
   },
-  description:
-    "Aurevial verbindet globale Marktdaten, mehrsprachige Finanznews und transparentes 0–100-Scoring in einer klaren, persönlichen Marktübersicht.",
+  description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
-    locale: "de_DE",
+    locale: "en_US",
     url: SITE_URL,
     siteName: "Aurevial",
-    title: "Aurevial — Aktien-, Markt- & News-Analyse",
-    description:
-      "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores, Watchlist und Analysten-Kursziele.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Aurevial — Aktien-, Markt- & News-Analyse",
-    description:
-      "Live-Indizes, kuratierte Finanznachrichten, transparente 0–100-Scores und persönliche Watchlist.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 

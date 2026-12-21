@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { StockSearchView } from "@/components/stock/StockSearchView";
 
 export const metadata: Metadata = {
-  title: "Ticker-Suche",
+  title: "Ticker Search",
   description:
-    "Suche nach beliebigen US- und europäischen Aktien-Symbolen für Kurs-Charts, Analysten-Kursziele, News und Score-Details.",
+    "Search US and European equity symbols for price charts, analyst targets, news sentiment, and score breakdowns.",
 };
 
 export default function StockSearchPage() {

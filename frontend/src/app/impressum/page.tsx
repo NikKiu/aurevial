@@ -4,8 +4,8 @@ import Link from "next/link";
 import { LegalLanguageNotice } from "@/components/legal/LegalLanguageNotice";
 
 export const metadata: Metadata = {
-  title: "Impressum",
-  description: "Hinweise zum privaten, nicht-kommerziellen Projekt Aurevial.",
+  title: "Legal Notice",
+  description: "Notice regarding the private, non-commercial Aurevial project.",
 };
 
 export default function ImpressumPage() {

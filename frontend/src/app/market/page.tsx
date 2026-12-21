@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { MarketReportView } from "@/components/market/MarketReportView";
 
 export const metadata: Metadata = {
-  title: "Markt-Report",
+  title: "Market Report",
   description:
-    "Tages-Marktreport mit DAX, S&P 500, NASDAQ, Top Movern und automatisiertem News-Sentiment.",
+    "Daily market report featuring DAX, S&P 500, NASDAQ, top movers, and automated news sentiment.",
 };
 
 export default function MarketReportPage() {

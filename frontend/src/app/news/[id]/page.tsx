@@ -7,7 +7,7 @@ import { NewsDetailSkeleton } from "@/components/ui/Skeletons";
 function formatSlugTitle(rawId: string): string {
   const stripped = (rawId || "").replace(/-[0-9a-f]{8}$/i, "").replace(/-/g, " ").trim();
   if (!stripped || stripped.toLowerCase() === "news") {
-    return "Markt-Artikel";
+    return "Market Article";
   }
   const capitalized = stripped
     .split(/\s+/)
@@ -25,14 +25,14 @@ export async function generateMetadata({
   const { id } = await params;
   const title = formatSlugTitle(id);
   const description =
-    "Strukturierte Einordnung, Marktrelevanz, betroffene Aktien und automatisierte Sentiment-Bewertung.";
+    "Structured context, market relevance, related stocks, and automated sentiment assessment.";
   const url = `https://full-stack-stocks-and-news.vercel.app/news/${encodeURIComponent(id)}`;
   return {
     title,
     description,
     openGraph: {
       type: "article",
-      locale: "de_DE",
+      locale: "en_US",
       siteName: "Aurevial",
       url,
       title: `${title} | Aurevial`,

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { NewsHubView } from "@/components/news/NewsHubView";
 
 export const metadata: Metadata = {
-  title: "News-Hub",
+  title: "News Hub",
   description:
-    "Kuratierte Börsen-, Unternehmens- und Politiknachrichten mit Kategorie-Filtern, Sentiment und Detail-Einordnung.",
+    "Curated market, corporate, and policy news with topic filters, sentiment scoring, and structured analysis.",
 };
 
 export default function NewsHubPage() {

@@ -24,6 +24,7 @@ export interface TickerAutocompleteProps {
   ariaLabel: string;
   showSubmitButton?: boolean;
   clearOnSelect?: boolean;
+  autoFocus?: boolean;
   onNavigate?: (symbol: string) => void;
 }
 
@@ -35,12 +36,14 @@ export function TickerAutocomplete({
   ariaLabel,
   showSubmitButton = false,
   clearOnSelect = false,
+  autoFocus = false,
   onNavigate,
 }: TickerAutocompleteProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -70,6 +73,12 @@ export function TickerAutocomplete({
       cancelPending();
     };
   }, []);
+
+  useEffect(() => {
+    if (autoFocus) {
+      inputRef.current?.focus();
+    }
+  }, [autoFocus]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -249,6 +258,7 @@ export function TickerAutocomplete({
               aria-hidden="true"
             />
             <input
+              ref={inputRef}
               id={id}
               type="text"
               role="combobox"

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { LoginView } from "@/components/auth/LoginView";
 
 export const metadata: Metadata = {
-  title: "Anmelden",
+  title: "Sign In",
   description:
-    "Melde dich mit Supabase Auth an, um deine persönliche Watchlist und Design-Einstellungen geräteübergreifend zu synchronisieren.",
+    "Sign in with Supabase Auth to sync your personal watchlist, news preferences, and theme across devices.",
 };
 
 export default function LoginPage() {

@@ -12,15 +12,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { ticker } = await params;
   const decoded = safeDecodeTicker(ticker);
-  const title = `${decoded} Analyse`;
-  const description = `Kurs-Chart, Analysten-Kursziele, Rating-Verteilung, News-Sentiment und Score-Details für ${decoded}.`;
+  const title = `${decoded} Analysis`;
+  const description = `Price chart, analyst targets, rating distribution, news sentiment, and score breakdown for ${decoded}.`;
   const url = `https://full-stack-stocks-and-news.vercel.app/stock/${encodeURIComponent(decoded)}`;
   return {
     title,
     description,
     openGraph: {
       type: "website",
-      locale: "de_DE",
+      locale: "en_US",
       siteName: "Aurevial",
       url,
       title: `${title} | Aurevial`,

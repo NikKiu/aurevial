@@ -5,7 +5,7 @@ import { WatchlistView } from "@/components/watchlist/WatchlistView";
 export const metadata: Metadata = {
   title: "Watchlist",
   description:
-    "Deine persönliche Aktien-Watchlist mit Live-Kursen, Marktstatus, Währung und automatisiertem Score — synchronisiert via Supabase oder lokal im Browser.",
+    "Your personal stock watchlist with live quotes, market status, currency, and automated scoring synced across devices.",
 };
 
 export default function WatchlistPage() {
