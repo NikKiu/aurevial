@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { fetchMarketReport } from "@/lib/api";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { HorizontalChartJourney } from "./HorizontalChartJourney";
-import { LandingMotionProvider } from "./LandingMotionProvider";
 
 export function LandingView() {
   const [previewIndices, setPreviewIndices] = useState<IndexQuote[] | null>(null);
@@ -43,13 +42,11 @@ export function LandingView() {
 
   return (
     <div className="-mt-6 -mb-14 bg-canvas text-ink sm:-mt-8">
-      <LandingMotionProvider>
-        <HorizontalChartJourney
-          indices={previewIndices}
-          news={previewNews}
-          updatedAt={updatedAt}
-        />
-      </LandingMotionProvider>
+      <HorizontalChartJourney
+        indices={previewIndices}
+        news={previewNews}
+        updatedAt={updatedAt}
+      />
     </div>
   );
 }

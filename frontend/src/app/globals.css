@@ -92,7 +92,6 @@ html.dark {
 
 html {
   background-color: var(--bg-canvas);
-  scroll-behavior: smooth;
   overflow-x: clip;
 }
 
@@ -111,12 +110,6 @@ input:-webkit-autofill:focus {
   caret-color: var(--text-primary);
   box-shadow: 0 0 0 1000px var(--bg-surface) inset;
   transition: background-color 9999s ease-out 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
 }
 
 body {
@@ -157,113 +150,117 @@ body {
   background: var(--text-muted);
 }
 
-/* Landing page architectural depth grid, SpotlightCard edge glow, and BlurText reveals */
-.market-depth-grid {
-  transform: perspective(1200px) rotateX(62deg) scale(1.35);
-  transform-origin: center bottom;
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 5.5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 5.5%, transparent) 1px, transparent 1px);
-  background-size: 4.5rem 4.5rem;
-  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
-  opacity: 0.72;
+/* Landing page GPU-only thematic background crossfade layers & responsive horizontal journey layout */
+.landing-bg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
 }
 
-.spotlight-card {
+.landing-bg-market {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(15, 118, 110, 0.12) 0%, rgba(4, 120, 87, 0.04) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(4, 120, 87, 0.06) 0%, transparent 70%);
+}
+
+html.dark .landing-bg-market {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 22%, rgba(45, 212, 191, 0.14) 0%, rgba(15, 118, 110, 0.05) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 14% 78%, rgba(45, 212, 191, 0.06) 0%, transparent 70%);
+}
+
+.landing-bg-scoring {
+  background:
+    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(79, 70, 229, 0.1) 0%, rgba(71, 85, 105, 0.04) 45%, transparent 74%),
+    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(71, 85, 105, 0.07) 0%, transparent 70%);
+}
+
+html.dark .landing-bg-scoring {
+  background:
+    radial-gradient(ellipse 72% 58% at 52% 24%, rgba(99, 102, 241, 0.16) 0%, rgba(51, 65, 85, 0.06) 45%, transparent 74%),
+    radial-gradient(ellipse 48% 42% at 86% 76%, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
+}
+
+.landing-bg-news {
+  background:
+    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(217, 119, 6, 0.095) 0%, rgba(180, 83, 9, 0.03) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(217, 119, 6, 0.055) 0%, transparent 70%);
+}
+
+html.dark .landing-bg-news {
+  background:
+    radial-gradient(ellipse 70% 56% at 48% 22%, rgba(245, 158, 11, 0.12) 0%, rgba(180, 83, 9, 0.04) 45%, transparent 74%),
+    radial-gradient(ellipse 46% 40% at 18% 76%, rgba(245, 158, 11, 0.05) 0%, transparent 70%);
+}
+
+.landing-bg-start {
+  background:
+    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(15, 118, 110, 0.14) 0%, rgba(17, 94, 89, 0.045) 46%, transparent 75%),
+    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(15, 118, 110, 0.07) 0%, transparent 70%);
+}
+
+html.dark .landing-bg-start {
+  background:
+    radial-gradient(ellipse 74% 60% at 50% 24%, rgba(45, 212, 191, 0.17) 0%, rgba(15, 118, 110, 0.06) 46%, transparent 75%),
+    radial-gradient(ellipse 48% 44% at 82% 78%, rgba(45, 212, 191, 0.07) 0%, transparent 70%);
+}
+
+.landing-stage-viewport {
   position: relative;
-  overflow: hidden;
+  width: 100%;
 }
 
-.spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: radial-gradient(
-    260px circle at var(--spot-x, 50%) var(--spot-y, 0%),
-    color-mix(in srgb, var(--brand) 52%, transparent),
-    transparent 65%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.28s ease;
+.landing-track {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+  width: 100%;
 }
 
-.spotlight-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    340px circle at var(--spot-x, 50%) var(--spot-y, 0%),
-    color-mix(in srgb, var(--brand) 9%, transparent),
-    transparent 68%
-  );
-  opacity: 0;
-  transition: opacity 0.28s ease;
+.landing-panel {
+  width: 100%;
 }
 
-.spotlight-card[data-spot-active="true"]::before,
-.spotlight-card[data-spot-active="true"]::after {
-  opacity: 1;
+.landing-progress-pill {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 20;
+  margin: 2rem auto 0;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
 }
 
-.blur-word-mount {
-  display: inline-block;
-  animation: blur-word-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.blur-word {
-  display: inline-block;
-  opacity: 0;
-  filter: blur(6px);
-  transform: translateY(10px);
-  transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.blur-word-visible {
-  opacity: 1;
-  filter: blur(0);
-  transform: translateY(0);
-}
-
-@keyframes blur-word-in {
-  from {
-    opacity: 0;
-    filter: blur(6px);
-    transform: translateY(10px);
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .landing-stage-viewport {
+    height: calc(100svh - 4rem);
+    min-height: 600px;
+    overflow: hidden;
   }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .market-depth-grid {
-    transform: none;
-    mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
-    opacity: 0.45;
+  .landing-track {
+    flex-direction: row;
+    gap: 0;
+    width: 400%;
+    height: 100%;
+    will-change: transform;
   }
-  .spotlight-card::before,
-  .spotlight-card::after {
-    display: none;
+
+  .landing-panel {
+    width: 25%;
+    flex-shrink: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
   }
-  .blur-word,
-  .blur-word-mount {
-    animation: none;
-    transition: none;
-    opacity: 1;
-    filter: none;
-    transform: none;
+
+  .landing-progress-pill {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 20;
   }
 }
 
