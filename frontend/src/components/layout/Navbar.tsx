@@ -49,11 +49,17 @@ export function Navbar() {
     (user?.email ? user.email.split("@")[0] : null) ||
     t.nav.account;
 
+  const isLanding = pathname === "/";
+
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
+      className={`${
+        isLanding ? "fixed inset-x-0 top-0 z-50" : "sticky top-0 z-40"
+      } border-b transition-[background-color,border-color,box-shadow] duration-200 ${
         scrolled
           ? "border-line bg-canvas/82 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md dark:shadow-[0_1px_16px_-4px_rgba(0,0,0,0.5)]"
+          : isLanding
+          ? "border-line/40 bg-canvas/65 backdrop-blur-md"
           : "border-line/50 bg-canvas/75 backdrop-blur-sm"
       }`}
     >

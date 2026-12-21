@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AmbientBackdrop } from "@/components/layout/AmbientBackdrop";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { Footer } from "@/components/layout/Footer";
+import { MainShell } from "@/components/layout/MainShell";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { WatchlistProvider } from "@/components/watchlist/WatchlistProvider";
@@ -61,7 +62,8 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemMode=!stored||stored==='system';const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const isDark=stored==='dark'||(systemMode&&systemDark);const root=document.documentElement;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelectorAll('meta[name="theme-color"]').forEach((meta)=>{meta.setAttribute('content',isDark?'#060913':'#F6F5F1');meta.removeAttribute('media')})}catch{}})()`;
+// Only touch <html> (suppressHydrationWarning) pre-hydration; ThemeChromeSync updates <meta name="theme-color"> safely post-hydration.
+const themeBootstrap = `(()=>{try{const stored=localStorage.getItem('theme');const systemMode=!stored||stored==='system';const systemDark=matchMedia('(prefers-color-scheme: dark)').matches;const isDark=stored==='dark'||(systemMode&&systemDark);const root=document.documentElement;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light'}catch{}})()`;
 
 export default function RootLayout({
   children,
@@ -87,15 +89,17 @@ export default function RootLayout({
                   <DataPreloader />
                   <Suspense
                     fallback={
-                      <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85" />
+                      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-line bg-canvas/85" />
                     }
                   >
                     <Navbar />
                   </Suspense>
-                  <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-                    {children}
-                  </main>
-                  <Footer />
+                  <Suspense fallback={<main className="w-full flex-1">{children}</main>}>
+                    <MainShell>{children}</MainShell>
+                  </Suspense>
+                  <Suspense fallback={null}>
+                    <Footer />
+                  </Suspense>
                 </NewsPreferencesProvider>
               </WatchlistProvider>
             </AuthProvider>

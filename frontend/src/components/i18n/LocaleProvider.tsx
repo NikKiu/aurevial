@@ -77,14 +77,20 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    Promise.resolve().then(() => {
-      if (!active) return;
-      const resolved = readStoredLocale() ?? detectBrowserLocale();
-      commitLocale(resolved);
-      setHydrated(true);
-    });
+    let rafId: number | null = null;
+    // Defer browser/storage locale sync past initial Suspense hydration so SSR ("de") matches first client hydration pass.
+    const timerId = window.setTimeout(() => {
+      rafId = window.requestAnimationFrame(() => {
+        if (!active) return;
+        const resolved = readStoredLocale() ?? detectBrowserLocale();
+        commitLocale(resolved);
+        setHydrated(true);
+      });
+    }, 0);
     return () => {
       active = false;
+      window.clearTimeout(timerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, [commitLocale]);
 

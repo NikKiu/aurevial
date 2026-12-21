@@ -1,12 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { AurevialLogo } from "@/components/AurevialLogo";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
 
 export function Footer() {
+  const pathname = usePathname();
   const { t } = useTranslation();
+
+  if (pathname === "/") {
+    return (
+      <footer className="relative z-30 mt-0 flex h-10 items-center border-t border-line/60 bg-canvas/72 backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 text-[11px] text-ink-muted sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" aria-label={t.nav.homeAria} className="shrink-0">
+              <AurevialLogo size={20} showWordmark={false} />
+            </Link>
+            <p className="truncate" title={t.footer.disclaimerBody}>
+              <span className="font-semibold text-ink-secondary">
+                {t.footer.disclaimerTitle}
+              </span>{" "}
+              <span className="hidden sm:inline">{t.footer.sources}</span>
+            </p>
+          </div>
+          <nav
+            aria-label={t.footer.legalNavAria}
+            className="flex shrink-0 items-center gap-3.5 text-[11px]"
+          >
+            <Link href="/impressum" className="transition hover:text-ink">
+              {t.footer.imprint}
+            </Link>
+            <Link href="/datenschutz" className="transition hover:text-ink">
+              {t.footer.privacy}
+            </Link>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="mt-14 border-t border-line bg-surface/70">

@@ -235,6 +235,20 @@ export interface TranslationDictionary {
       };
       footnote: string;
     };
+    scrollCue: string;
+    simulatedBadge: string;
+    sampleBadge: string;
+    s4CreateAccount: string;
+    s4SignIn: string;
+    s4ConvergenceSummary: string;
+    s4BenchmarkLabel: string;
+    s3CurveLinkLabel: string;
+    s3SampleSources: {
+      n1: string;
+      n2: string;
+      n3: string;
+    };
+    webglFallbackNotice: string;
   };
   market: {
     title: string;

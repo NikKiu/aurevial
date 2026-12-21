@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -27,6 +27,19 @@ export function LoginView() {
   const { t } = useTranslation();
 
   const [mode, setMode] = useState<AuthMode>("login");
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") {
+      Promise.resolve().then(() => {
+        if (active) setMode("signup");
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
