@@ -634,6 +634,47 @@ export interface TranslationDictionary {
     };
   };
   legal: {
-    originalLanguageNotice: string;
+    eyebrow: string;
+    germanPrevailsNote: string;
+    imprint: {
+      title: string;
+      subtitle: string;
+      projectHeading: string;
+      projectParagraph1: string;
+      projectParagraph2: string;
+      contactHeading: string;
+      contactBeforeEmail: string;
+      disclaimerHeading: string;
+      disclaimerParagraph1: string;
+      privacyBefore: string;
+      privacyLink: string;
+      privacyAfter: string;
+    };
+    privacy: {
+      title: string;
+      subtitleBefore: string;
+      subtitleImprintLink: string;
+      subtitleAfter: string;
+      hostingHeading: string;
+      hostingPart1: string;
+      hostingPart2: string;
+      hostingPart3: string;
+      accountHeading: string;
+      accountPart1: string;
+      accountPart2: string;
+      accountPart3: string;
+      accountPart4: string;
+      storageHeading: string;
+      storagePart1: string;
+      storageNoCookiesStrong: string;
+      storagePart2: string;
+      storagePart3: string;
+      externalHeading: string;
+      externalBody: string;
+      rightsHeading: string;
+      rightsTextBefore: string;
+      rightsImprintLink: string;
+      rightsTextAfter: string;
+    };
   };
 }

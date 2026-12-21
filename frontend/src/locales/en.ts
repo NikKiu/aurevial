@@ -707,7 +707,57 @@ export const en: TranslationDictionary = {
     },
   },
   legal: {
-    originalLanguageNotice:
-      "Note: For legal reasons, this legal document is provided in its binding German original.",
+    eyebrow: "Legal",
+    germanPrevailsNote: "In the event of discrepancies, the German version shall prevail.",
+    imprint: {
+      title: "Legal Notice",
+      subtitle: "Information regarding the private and non-commercial nature of this project.",
+      projectHeading: "Project Description",
+      projectParagraph1:
+        "Aurevial is a purely private, non-commercial hobby project created for personal use and a closed circle of friends. No goods or services are offered, no advertising is displayed, and there is no commercial intent.",
+      projectParagraph2:
+        "Should this project ever be publicly promoted or used commercially in the future, full disclosures pursuant to § 5 DDG and § 18(2) MStV will be provided here.",
+      contactHeading: "Contact",
+      contactBeforeEmail: "For questions or notices, you can reach the project at:",
+      disclaimerHeading: "Disclaimer & Privacy",
+      disclaimerParagraph1:
+        "All market data, analyses, news summaries, and automated signals provided on Aurevial are strictly for informational and educational purposes and do not constitute investment, financial, or legal advice.",
+      privacyBefore: "For details on how personal data is processed, please refer to the",
+      privacyLink: "Privacy Policy",
+      privacyAfter: ".",
+    },
+    privacy: {
+      title: "Privacy Policy",
+      subtitleBefore:
+        "A concise overview of what data is processed when you visit Aurevial. For the responsible contact, see the",
+      subtitleImprintLink: "Legal Notice",
+      subtitleAfter: ".",
+      hostingHeading: "1. Hosting (Vercel & Render)",
+      hostingPart1: "The frontend is hosted by",
+      hostingPart2: " and the REST API by",
+      hostingPart3:
+        " When accessing the website, technically necessary server logs (e.g., IP address, timestamp, requested route) are processed to ensure delivery, operational security, and rate limiting (Art. 6(1)(f) GDPR).",
+      accountHeading: "2. Optional Account & Watchlist (Supabase Auth & Database)",
+      accountPart1:
+        "Aurevial can be used completely without registration. If you optionally create an account, your email address, encrypted credentials (handled exclusively via",
+      accountPart2: "), optional display name, appearance and language preferences (",
+      accountPart3: "), and your saved watchlist tickers (",
+      accountPart4:
+        ") are stored in a Supabase PostgreSQL database (Art. 6(1)(b) GDPR). Access is strictly restricted to your own account via Row Level Security (RLS).",
+      storageHeading: "3. Local Storage (localStorage) & No Tracking Cookies",
+      storagePart1: "Aurevial uses",
+      storageNoCookiesStrong: "no tracking, analytics, or marketing cookies",
+      storagePart2: ". Local browser storage (",
+      storagePart3:
+        ") is used solely to save your chosen theme (System/Light/Dark), language preference, and—when signed out—your local guest watchlist. Upon signing in, your local guest watchlist can be migrated once to your Supabase account and cleared locally afterward.",
+      externalHeading: "4. External Market Data & News Links",
+      externalBody:
+        "Market quotes, analyst targets, and headlines are fetched server-side via the backend from public market data providers (Yahoo Finance and optionally Finnhub). External news images and outbound article links connect directly to the respective publishers, who apply their own privacy policies.",
+      rightsHeading: "5. Your Rights",
+      rightsTextBefore:
+        "Under the GDPR, you have the right of access, rectification, erasure, restriction of processing, and data portability. To delete an optional account or submit any other inquiry, please contact the address listed in the",
+      rightsImprintLink: "Legal Notice",
+      rightsTextAfter: ".",
+    },
   },
 };

@@ -710,7 +710,57 @@ export const de: TranslationDictionary = {
     },
   },
   legal: {
-    originalLanguageNotice:
-      "Hinweis: Dieser rechtliche Text wird aus Rechtsgründen in der deutschen Originalsprache bereitgestellt.",
+    eyebrow: "Rechtliches",
+    germanPrevailsNote: "",
+    imprint: {
+      title: "Impressum",
+      subtitle: "Hinweis zum privaten und nicht-kommerziellen Charakter dieses Projekts.",
+      projectHeading: "Projektbeschreibung",
+      projectParagraph1:
+        "Aurevial ist ein rein privates, nicht-kommerzielles Hobbyprojekt für den persönlichen Gebrauch und einen geschlossenen Freundeskreis. Es werden keine Waren oder Dienstleistungen angeboten, keine Werbung geschaltet und es besteht keine Gewinnerzielungsabsicht.",
+      projectParagraph2:
+        "Sollte das Projekt künftig öffentlich beworben oder kommerziell genutzt werden, werden an dieser Stelle die vollständigen Angaben gemäß § 5 DDG sowie § 18 Abs. 2 MStV ergänzt.",
+      contactHeading: "Kontakt",
+      contactBeforeEmail: "Bei Fragen oder Hinweisen erreichst du das Projekt unter:",
+      disclaimerHeading: "Haftungshinweis & Datenschutz",
+      disclaimerParagraph1:
+        "Alle auf Aurevial bereitgestellten Marktdaten, Analysen, News-Zusammenfassungen und automatisiert berechneten Signale dienen ausschließlich zu Informations- und Bildungszwecken und stellen keine Anlage-, Finanz- oder Rechtsberatung dar.",
+      privacyBefore: "Informationen zur Verarbeitung personenbezogener Daten findest du in der",
+      privacyLink: "Datenschutzerklärung",
+      privacyAfter: ".",
+    },
+    privacy: {
+      title: "Datenschutzerklärung",
+      subtitleBefore:
+        "Kompakte Übersicht darüber, welche Daten beim Besuch von Aurevial verarbeitet werden. Verantwortliche Stelle siehe",
+      subtitleImprintLink: "Impressum",
+      subtitleAfter: ".",
+      hostingHeading: "1. Hosting (Vercel & Render)",
+      hostingPart1: "Das Frontend wird bei",
+      hostingPart2: " gehostet, die REST-API bei",
+      hostingPart3:
+        " Beim Aufruf der Website werden technisch notwendige Server-Logs (z.\u00A0B. IP-Adresse, Zeitstempel, aufgerufene Route) verarbeitet, um Auslieferung, Betriebssicherheit und Rate-Limiting zu gewährleisten (Art. 6 Abs. 1 lit. f DSGVO).",
+      accountHeading: "2. Freiwilliges Konto & Watchlist (Supabase Auth & Datenbank)",
+      accountPart1:
+        "Aurevial ist vollständig ohne Registrierung nutzbar. Wenn du freiwillig ein Konto erstellst, werden E-Mail-Adresse, verschlüsselte Anmeldedaten (ausschließlich über",
+      accountPart2: "), optionaler Anzeigename, Design-Präferenz (",
+      accountPart3: ") sowie deine gespeicherten Watchlist-Ticker (",
+      accountPart4:
+        ") in einer Supabase-PostgreSQL-Datenbank gespeichert (Art. 6 Abs. 1 lit. b DSGVO). Der Zugriff ist durch Row Level Security (RLS) streng auf dein eigenes Konto beschränkt.",
+      storageHeading: "3. Lokaler Speicher (localStorage) & keine Tracking-Cookies",
+      storagePart1: "Aurevial setzt",
+      storageNoCookiesStrong: "keine Tracking-, Analyse- oder Marketing-Cookies",
+      storagePart2: " ein. Im lokalen Browser-Speicher (",
+      storagePart3:
+        ") werden ausschließlich dein gewähltes Farbschema (System/Hell/Dunkel) und — sofern du nicht angemeldet bist — deine lokale Gast-Watchlist abgelegt. Bei der Anmeldung kann die lokale Gast-Watchlist einmalig in dein Supabase-Konto übertragen und anschließend lokal geleert werden.",
+      externalHeading: "4. Externe Marktdaten & Nachrichten-Links",
+      externalBody:
+        "Kursdaten, Analystenziele und Schlagzeilen werden serverseitig über das Backend von öffentlichen Marktdaten-Quellen (Yahoo Finance sowie optional Finnhub) abgerufen. Externe News-Bilder und ausgehende Artikel-Links führen direkt zu den jeweiligen Anbietern, die eigene Datenschutzbestimmungen anwenden.",
+      rightsHeading: "5. Deine Rechte",
+      rightsTextBefore:
+        "Du hast gemäß DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung sowie Datenübertragbarkeit. Für die Löschung eines freiwilligen Kontos oder sonstige Anfragen wende dich an die im",
+      rightsImprintLink: "Impressum",
+      rightsTextAfter: " angegebene Kontaktadresse.",
+    },
   },
 };
