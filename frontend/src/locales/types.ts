@@ -119,7 +119,10 @@ export interface TranslationDictionary {
     sublineMobile: string;
     ctaMarket: string;
     ctaNews: string;
-    scrollHint: string;
+    chartPins: {
+      news: string;
+      watchlist: string;
+    };
     indexPillAria: string;
     indexCardTitle: string;
     indexCardLive: string;

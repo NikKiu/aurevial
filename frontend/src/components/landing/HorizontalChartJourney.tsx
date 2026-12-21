@@ -16,6 +16,10 @@ import { formatIndexPoints, formatPercent, formatTimestamp } from "@/lib/format"
 import { formatCurrencyCode } from "@/lib/marketHours";
 import type { IndexQuote, NewsItem } from "@/lib/types";
 import { interpolate } from "@/locales";
+import {
+  MobileMiniChartAccent,
+  PanoramaChartBackdrop,
+} from "./PanoramaChartBackdrop";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -34,15 +38,17 @@ const BG_LAYER_CLASSES = [
   "landing-bg-layer landing-bg-start",
 ] as const;
 
+const PRICE_SCALE_TICKS = ["21,400", "20,850", "20,300", "19,750", "19,200"] as const;
+
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
-const SOLID_CARD =
-  "rounded-2xl border border-line-strong/80 bg-surface shadow-[0_12px_36px_-18px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_42px_-20px_rgba(0,0,0,0.68)]";
+const PANEL_CARD =
+  "rounded-2xl border border-slate-900/[0.08] bg-white/90 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#11161C]/90 dark:shadow-[0_16px_42px_-20px_rgba(0,0,0,0.68)]";
 
 const PRIMARY_BTN = `inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-ink shadow-sm transition-colors hover:bg-brand-hover ${FOCUS_RING}`;
 
-const SECONDARY_BTN = `inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-elevated ${FOCUS_RING}`;
+const SECONDARY_BTN = `inline-flex items-center gap-2 rounded-xl border border-slate-900/[0.12] bg-white/90 px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-elevated dark:border-white/[0.12] dark:bg-[#11161C]/90 ${FOCUS_RING}`;
 
 const FALLBACK_INDICES: IndexQuote[] = [
   {
@@ -133,24 +139,28 @@ const SIGNAL_SCALE = [
 
 const FALLBACK_NEWS: {
   publisher: string;
+  language: "de" | "en" | "ru";
   related_ticker: string | null;
   sentiment_label: "positive" | "neutral" | "negative";
   sentiment_score: number;
 }[] = [
   {
     publisher: "Reuters Markets",
+    language: "en",
     related_ticker: "NVDA",
     sentiment_label: "positive",
     sentiment_score: 81,
   },
   {
     publisher: "Handelsblatt",
+    language: "de",
     related_ticker: "SAP.DE",
     sentiment_label: "neutral",
     sentiment_score: 54,
   },
   {
-    publisher: "Financial Times",
+    publisher: "Kommersant",
+    language: "ru",
     related_ticker: "SIE.DE",
     sentiment_label: "negative",
     sentiment_score: 34,
@@ -168,19 +178,21 @@ const FALLBACK_WATCHLIST_META: Record<
 };
 
 const SENTIMENT_BADGE = {
-  positive: "border-positive-border bg-positive-soft text-positive",
-  neutral:
-    "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300",
-  negative: "border-negative-border bg-negative-soft text-negative",
+  positive: "bg-positive-soft text-positive",
+  neutral: "bg-amber-500/12 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300",
+  negative: "bg-negative-soft text-negative",
+} as const;
+
+const LANG_BADGE = {
+  de: "bg-brand-soft text-brand",
+  en: "bg-sky-500/12 text-sky-900 dark:bg-sky-500/18 dark:text-sky-200",
+  ru: "bg-amber-500/14 text-amber-900 dark:bg-amber-500/18 dark:text-amber-200",
 } as const;
 
 function StationEyebrow({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand"
-      />
+      <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand" />
       <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand">
         {text}
       </p>
@@ -202,7 +214,7 @@ function IndexSummaryPill({
   return (
     <div
       aria-label={t.landing.indexPillAria}
-      className="inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 rounded-2xl border border-line-strong/85 bg-surface px-5 py-3.5 shadow-sm"
+      className="inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/90 px-5 py-3.5 shadow-sm dark:border-white/[0.08] dark:bg-[#11161C]/90"
     >
       {topThree.map((idx) => {
         const pos = (idx.change_percent ?? 0) >= 0;
@@ -249,8 +261,8 @@ function MarketListCard({
   const { locale, t } = useTranslation();
 
   return (
-    <div className={`${SOLID_CARD} p-5 sm:p-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+    <div className={`${PANEL_CARD} p-5 sm:p-6`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
         <div>
           <h3 className="text-base font-semibold text-ink">
             {t.landing.indexCardTitle}
@@ -268,7 +280,7 @@ function MarketListCard({
         </span>
       </div>
 
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line/60">
         {indices.slice(0, 5).map((idx) => {
           const positive = (idx.change_percent ?? 0) >= 0;
           const hasPrice = idx.price !== null;
@@ -298,7 +310,8 @@ function MarketListCard({
                 <Sparkline
                   values={idx.sparkline}
                   positive={positive}
-                  className="h-6 w-16"
+                  filled
+                  className="h-7 w-16"
                 />
               </div>
 
@@ -348,8 +361,8 @@ function WatchlistCard({
   const isExample = tickers.length === 0;
 
   return (
-    <div className={`${SOLID_CARD} p-5 sm:p-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+    <div className={`${PANEL_CARD} p-5 sm:p-6`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
         <div>
           <h3 className="text-base font-semibold text-ink">
             {isExample
@@ -362,7 +375,7 @@ function WatchlistCard({
               : t.landing.watchlistSyncLocal}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary">
           {syncMode === "supabase" ? (
             <>
               <Cloud className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
@@ -380,7 +393,7 @@ function WatchlistCard({
         </span>
       </div>
 
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line/60">
         {displayTickers.map((symbol) => {
           const meta = FALLBACK_WATCHLIST_META[symbol];
           const currency =
@@ -413,7 +426,7 @@ function WatchlistCard({
                   {currency}
                 </span>
                 {meta ? (
-                  <span className="rounded-md border border-positive-border bg-positive-soft px-2 py-0.5 text-sm font-semibold text-positive">
+                  <span className="rounded-md bg-positive-soft px-2 py-0.5 text-sm font-semibold text-positive">
                     {meta.score}
                   </span>
                 ) : (
@@ -430,7 +443,7 @@ function WatchlistCard({
         })}
       </ul>
 
-      <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-secondary">
+      <p className="mt-3 border-t border-line/70 pt-3 text-xs leading-relaxed text-ink-secondary">
         {isAuthenticated
           ? t.landing.watchlistFooterAuth
           : t.landing.watchlistFooterGuest}
@@ -452,12 +465,13 @@ export function HorizontalChartJourney({
   const stageViewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const bgLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pinRefs = useRef<(HTMLDivElement | null)[]>([]);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const pillBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const horizontalTriggerRef = useRef<ScrollTrigger | null>(null);
   const lastActiveRef = useRef<number>(0);
 
-  const setActivePillDom = useCallback((index: number) => {
+  const setActiveStationDom = useCallback((index: number) => {
     const clamped = Math.min(3, Math.max(0, index));
     if (lastActiveRef.current === clamped) return;
     lastActiveRef.current = clamped;
@@ -471,6 +485,11 @@ export function HorizontalChartJourney({
       } else {
         btn.removeAttribute("aria-current");
       }
+    });
+
+    pinRefs.current.forEach((pin, idx) => {
+      if (!pin) return;
+      pin.dataset.pinActive = idx === clamped ? "true" : "false";
     });
   }, []);
 
@@ -494,7 +513,11 @@ export function HorizontalChartJourney({
     window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
   }, []);
 
-  // Single GSAP ScrollTrigger engine (zero Lenis, zero setState on scroll, GPU transform/opacity only).
+  const effectiveIndices =
+    indices && indices.length > 0 ? indices : FALLBACK_INDICES;
+  const hasLiveIndices = Boolean(indices && indices.length > 0);
+
+  // Single GSAP ScrollTrigger engine (zero Lenis, zero setState in onUpdate, GPU transform/opacity only).
   useGSAP(
     () => {
       const stageViewport = stageViewportRef.current;
@@ -505,139 +528,153 @@ export function HorizontalChartJourney({
 
       const mm = gsap.matchMedia();
 
-      // Desktop: pinned horizontal scrub + GPU opacity crossfade of the 4 thematic radial gradients
-      mm.add(
-        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          layers.forEach((layer, idx) => {
-            if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
-          });
+      // Desktop (>= 1024px): true pinned horizontal 400vw track synced with continuous area chart
+      mm.add("(min-width: 1024px)", () => {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
 
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: stageViewport,
-              start: "top 64px",
-              end: () => `+=${Math.round(window.innerWidth * 2.6)}`,
-              pin: true,
-              scrub: 0.5,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                const idx = Math.min(3, Math.max(0, Math.round(self.progress * 3)));
-                setActivePillDom(idx);
-              },
-            },
-          });
-
-          horizontalTriggerRef.current = tl.scrollTrigger ?? null;
-
-          tl.to(track, { xPercent: -75, ease: "none", duration: 3 }, 0);
-
-          if (progressBar) {
-            tl.fromTo(
-              progressBar,
-              { scaleX: 0 },
-              { scaleX: 1, ease: "none", duration: 3 },
-              0
-            );
-          }
-
-          // Smooth thematic background opacity crossfades (100% GPU composited)
-          if (layers[0]) {
-            tl.to(layers[0], { opacity: 0, ease: "none", duration: 0.65 }, 0.25);
-          }
-          if (layers[1]) {
-            tl.to(layers[1], { opacity: 1, ease: "none", duration: 0.65 }, 0.25);
-            tl.to(layers[1], { opacity: 0, ease: "none", duration: 0.65 }, 1.25);
-          }
-          if (layers[2]) {
-            tl.to(layers[2], { opacity: 1, ease: "none", duration: 0.65 }, 1.25);
-            tl.to(layers[2], { opacity: 0, ease: "none", duration: 0.65 }, 2.25);
-          }
-          if (layers[3]) {
-            tl.to(layers[3], { opacity: 1, ease: "none", duration: 0.65 }, 2.25);
-          }
-
-          return () => {
-            horizontalTriggerRef.current = null;
-          };
-        }
-      );
-
-      // Mobile (< 1024px): native vertical flow + GPU opacity crossfade + lightweight one-shot reveals
-      mm.add(
-        "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          horizontalTriggerRef.current = null;
-          layers.forEach((layer, idx) => {
-            if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
-          });
-
-          if (progressBar) {
-            progressBar.style.transform = "scaleX(0.25)";
-          }
-
-          const crossfadeTo = (targetIdx: number) => {
-            layers.forEach((layer, idx) => {
-              if (!layer) return;
-              gsap.to(layer, {
-                opacity: idx === targetIdx ? 1 : 0,
-                duration: 0.55,
-                ease: "power2.out",
-                overwrite: "auto",
-              });
-            });
-            setActivePillDom(targetIdx);
-            if (progressBar) {
-              progressBar.style.transform = `scaleX(${(targetIdx + 1) / 4})`;
-            }
-          };
-
-          STATION_IDS.forEach((id, index) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            ScrollTrigger.create({
-              trigger: el,
-              start: "top 58%",
-              end: "bottom 42%",
-              onEnter: () => crossfadeTo(index),
-              onEnterBack: () => crossfadeTo(index),
-            });
-          });
-
-          gsap.utils.toArray<HTMLElement>("[data-mobile-reveal]").forEach((el) => {
-            gsap.fromTo(
-              el,
-              { opacity: 0, y: 16 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.5,
-                ease: "power2.out",
-                clearProps: "transform",
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top 88%",
-                  once: true,
-                },
-              }
-            );
-          });
-        }
-      );
-
-      // Reduced motion: static vertical layout, immediately legible
-      mm.add("(prefers-reduced-motion: reduce)", () => {
-        horizontalTriggerRef.current = null;
         layers.forEach((layer, idx) => {
           if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
         });
-        if (progressBar) {
-          progressBar.style.transform = "scaleX(1)";
-        }
-        gsap.utils.toArray<HTMLElement>("[data-mobile-reveal]").forEach((el) => {
-          gsap.set(el, { opacity: 1, y: 0 });
+
+        const getScrollDistance = () =>
+          Math.max(1, track.scrollWidth - stageViewport.clientWidth);
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: stageViewport,
+            start: "top 64px",
+            end: () => `+=${Math.round(window.innerWidth * 3)}`,
+            pin: true,
+            scrub: reduced ? true : 0.6,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const idx = Math.min(3, Math.max(0, Math.round(self.progress * 3)));
+              setActiveStationDom(idx);
+            },
+          },
         });
+
+        horizontalTriggerRef.current = tl.scrollTrigger ?? null;
+
+        tl.to(
+          track,
+          {
+            x: () => -getScrollDistance(),
+            ease: "none",
+            duration: 3,
+          },
+          0
+        );
+
+        if (progressBar) {
+          tl.fromTo(
+            progressBar,
+            { scaleX: 0 },
+            { scaleX: 1, ease: "none", duration: 3 },
+            0
+          );
+        }
+
+        // Pure GPU opacity crossfades for the 4 thematic ambient glow layers
+        if (layers[0]) {
+          tl.to(layers[0], { opacity: 0, ease: "none", duration: 0.65 }, 0.25);
+        }
+        if (layers[1]) {
+          tl.to(layers[1], { opacity: 1, ease: "none", duration: 0.65 }, 0.25);
+          tl.to(layers[1], { opacity: 0, ease: "none", duration: 0.65 }, 1.25);
+        }
+        if (layers[2]) {
+          tl.to(layers[2], { opacity: 1, ease: "none", duration: 0.65 }, 1.25);
+          tl.to(layers[2], { opacity: 0, ease: "none", duration: 0.65 }, 2.25);
+        }
+        if (layers[3]) {
+          tl.to(layers[3], { opacity: 1, ease: "none", duration: 0.65 }, 2.25);
+        }
+
+        const rafId = window.requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+        });
+
+        return () => {
+          window.cancelAnimationFrame(rafId);
+          horizontalTriggerRef.current = null;
+        };
+      });
+
+      // Mobile (< 1024px): native vertical flow without pinning or horizontal overflow
+      mm.add("(max-width: 1023px)", () => {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        horizontalTriggerRef.current = null;
+
+        layers.forEach((layer, idx) => {
+          if (layer) gsap.set(layer, { opacity: idx === 0 ? 1 : 0 });
+        });
+
+        if (reduced) {
+          if (progressBar) progressBar.style.transform = "scaleX(1)";
+          gsap.utils.toArray<HTMLElement>("[data-mobile-reveal]").forEach((el) => {
+            gsap.set(el, { opacity: 1, y: 0 });
+          });
+          return undefined;
+        }
+
+        if (progressBar) {
+          progressBar.style.transform = "scaleX(0.25)";
+        }
+
+        const crossfadeTo = (targetIdx: number) => {
+          layers.forEach((layer, idx) => {
+            if (!layer) return;
+            gsap.to(layer, {
+              opacity: idx === targetIdx ? 1 : 0,
+              duration: 0.5,
+              ease: "power2.out",
+              overwrite: "auto",
+            });
+          });
+          setActiveStationDom(targetIdx);
+          if (progressBar) {
+            progressBar.style.transform = `scaleX(${(targetIdx + 1) / 4})`;
+          }
+        };
+
+        STATION_IDS.forEach((id, index) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          ScrollTrigger.create({
+            trigger: el,
+            start: "top 58%",
+            end: "bottom 42%",
+            onEnter: () => crossfadeTo(index),
+            onEnterBack: () => crossfadeTo(index),
+          });
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-mobile-reveal]").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { opacity: 0, y: 14 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.45,
+              ease: "power2.out",
+              clearProps: "transform",
+              scrollTrigger: {
+                trigger: el,
+                start: "top 90%",
+                once: true,
+              },
+            }
+          );
+        });
+
+        return undefined;
       });
 
       return () => mm.revert();
@@ -645,19 +682,33 @@ export function HorizontalChartJourney({
     { scope: rootRef }
   );
 
+  // Recalculate ScrollTrigger pin positions once fonts settle or live index data swaps in
+  useEffect(() => {
+    if (typeof document === "undefined" || !("fonts" in document)) return undefined;
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active) ScrollTrigger.refresh();
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasLiveIndices]);
+
   // Support direct anchor links to /#methodik
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     if (window.location.hash === "#methodik") {
-      const timer = window.setTimeout(() => scrollToStation(1), 140);
+      const timer = window.setTimeout(() => scrollToStation(1), 160);
       return () => window.clearTimeout(timer);
     }
     return undefined;
   }, [scrollToStation]);
 
-  const effectiveIndices =
-    indices && indices.length > 0 ? indices : FALLBACK_INDICES;
-  const hasLiveIndices = Boolean(indices && indices.length > 0);
+  const daxQuote = effectiveIndices.find((idx) => idx.symbol === "^GDAXI");
+  const daxPinLabel =
+    daxQuote && daxQuote.change_percent !== null
+      ? `DAX ${formatPercent(daxQuote.change_percent, true, 2, locale)}`
+      : "DAX +0,70 %";
 
   const localizedFallbackNews = [
     { ...FALLBACK_NEWS[0], title: t.landing.s3FallbackNews.n1Title },
@@ -666,9 +717,10 @@ export function HorizontalChartJourney({
   ];
   const effectiveNews =
     news && news.length >= 3
-      ? news.slice(0, 3).map((item) => ({
+      ? news.slice(0, 3).map((item, i) => ({
           title: item.title,
           publisher: item.publisher,
+          language: FALLBACK_NEWS[i]?.language ?? "en",
           related_ticker: item.related_ticker,
           sentiment_label: item.sentiment_label,
           sentiment_score: item.sentiment_score,
@@ -745,11 +797,8 @@ export function HorizontalChartJourney({
           className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-5xl flex-col items-center justify-center px-4 pb-12 pt-8 text-center sm:px-6 lg:px-8"
         >
           <div className="max-w-4xl space-y-6">
-            <p className="inline-flex items-center gap-2 rounded-full border border-line-strong/80 bg-surface px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand shadow-xs">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-brand"
-              />
+            <p className="inline-flex items-center gap-2 rounded-full border border-slate-900/[0.08] bg-white/90 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand shadow-xs dark:border-white/[0.1] dark:bg-[#11161C]/90">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
               {t.landing.eyebrow}
             </p>
 
@@ -782,35 +831,54 @@ export function HorizontalChartJourney({
                 hasLiveData={hasLiveIndices}
               />
             </div>
-
-            <button
-              type="button"
-              onClick={() => scrollToStation(0)}
-              className={`mt-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-medium text-ink-secondary transition-colors hover:text-brand ${FOCUS_RING}`}
-            >
-              {t.landing.scrollHint}
-            </button>
           </div>
         </section>
 
-        {/* ---------- 4-CHAPTER JOURNEY (Horizontal pinned on >=1024px, Vertical flow on <1024px) ---------- */}
+        {/* ---------- 4-STATION HORIZONTAL CHART JOURNEY (Desktop >=1024px) / VERTICAL FLOW (<1024px) ---------- */}
         <div className="pb-16 lg:pb-0">
-          <div ref={stageViewportRef} className="landing-stage-viewport">
+          <div
+            ref={stageViewportRef}
+            className="relative w-full lg:h-[calc(100vh-4rem)] lg:min-h-[600px] lg:overflow-hidden"
+          >
+            {/* Fixed decorative right-edge price scale & bottom-left session label (desktop only) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-4 z-20 hidden flex-col justify-between py-20 font-mono text-[11px] font-medium text-ink-muted/65 tabular-nums lg:flex"
+            >
+              {PRICE_SCALE_TICKS.map((tick) => (
+                <span key={tick}>{tick}</span>
+              ))}
+            </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-5 left-6 z-20 hidden font-mono text-[11px] font-medium tracking-[0.12em] text-ink-muted/65 lg:block"
+            >
+              XETRA · NYSE · NASDAQ
+            </span>
+
+            {/* Horizontal track: 400vw flex-row on desktop, native vertical stack on mobile */}
             <div
               ref={trackRef}
               aria-label={t.landing.trackAria}
-              className="landing-track"
+              className="relative flex w-full flex-col gap-10 lg:h-full lg:w-[400vw] lg:flex-row lg:flex-nowrap lg:gap-0 lg:will-change-transform"
             >
-              {/* Station 01: Live-Markt-Überblick */}
+              <PanoramaChartBackdrop
+                pinRefs={pinRefs}
+                daxLabel={daxPinLabel}
+                newsLabel={t.landing.chartPins.news}
+                watchlistLabel={t.landing.chartPins.watchlist}
+              />
+
+              {/* Station 01 (Markt): Text LEFT · Live Index Card RIGHT */}
               <section
                 id={STATION_IDS[0]}
                 aria-label={stationAriaLabels[0]}
-                className="landing-panel"
+                className="relative z-10 w-full shrink-0 lg:flex lg:h-full lg:w-screen lg:items-center"
               >
-                <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16">
+                <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-14">
                   <div
                     data-mobile-reveal
-                    className={`${SOLID_CARD} space-y-5 p-6 sm:p-7 lg:col-span-5`}
+                    className={`${PANEL_CARD} space-y-5 p-6 sm:p-7 lg:col-span-5`}
                   >
                     <StationEyebrow text={t.landing.s1Eyebrow} />
                     <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -819,6 +887,7 @@ export function HorizontalChartJourney({
                     <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
                       {t.landing.s1Body}
                     </p>
+                    <MobileMiniChartAccent id="s1" />
                     <div className="pt-1">
                       <Link href="/market" className={PRIMARY_BTN}>
                         {t.landing.ctaMarket}
@@ -837,35 +906,19 @@ export function HorizontalChartJourney({
                 </div>
               </section>
 
-              {/* Station 02: Transparentes Scoring */}
+              {/* Station 02 (Scoring): Score Breakdown LEFT · Text RIGHT */}
               <section
                 id={STATION_IDS[1]}
                 aria-label={stationAriaLabels[1]}
-                className="landing-panel"
+                className="relative z-10 w-full shrink-0 lg:flex lg:h-full lg:w-screen lg:items-center"
               >
-                <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16">
+                <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-14">
                   <div
                     data-mobile-reveal
-                    className={`${SOLID_CARD} space-y-5 p-6 sm:p-7 lg:col-span-5`}
+                    className="order-2 lg:order-1 lg:col-span-7"
                   >
-                    <StationEyebrow text={t.landing.s2Eyebrow} />
-                    <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
-                      {t.landing.s2Title}
-                    </h2>
-                    <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-                      {t.landing.s2Body}
-                    </p>
-                    <div className="pt-1">
-                      <Link href="/recommendations" className={PRIMARY_BTN}>
-                        {t.landing.s2Cta}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div data-mobile-reveal className="lg:col-span-7">
-                    <div className={`${SOLID_CARD} p-5 sm:p-6`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                    <div className={`${PANEL_CARD} p-5 sm:p-6`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
                         <h3 className="text-base font-semibold text-ink">
                           {t.landing.s2CardTitle}
                         </h3>
@@ -899,11 +952,11 @@ export function HorizontalChartJourney({
                         ))}
                       </div>
 
-                      <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-line pt-4 sm:grid-cols-2">
+                      <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-line/70 pt-4 sm:grid-cols-2">
                         {SIGNAL_SCALE.map((tier) => (
                           <div
                             key={tier.signal}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-line bg-elevated/80 px-3 py-2"
+                            className="flex items-center justify-between gap-2 rounded-lg bg-elevated/80 px-3 py-2"
                           >
                             <div className="min-w-0">
                               <span
@@ -927,85 +980,129 @@ export function HorizontalChartJourney({
                       </p>
                     </div>
                   </div>
+
+                  <div
+                    data-mobile-reveal
+                    className={`${PANEL_CARD} order-1 space-y-5 p-6 sm:p-7 lg:order-2 lg:col-span-5`}
+                  >
+                    <StationEyebrow text={t.landing.s2Eyebrow} />
+                    <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
+                      {t.landing.s2Title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                      {t.landing.s2Body}
+                    </p>
+                    <MobileMiniChartAccent id="s2" />
+                    <div className="pt-1">
+                      <Link href="/recommendations" className={PRIMARY_BTN}>
+                        {t.landing.s2Cta}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               </section>
 
-              {/* Station 03: Kuratiertes News-Sentiment */}
+              {/* Station 03 (News-Hub): Text LEFT · Compact Editorial News Preview RIGHT */}
               <section
                 id={STATION_IDS[2]}
                 aria-label={stationAriaLabels[2]}
-                className="landing-panel"
+                className="relative z-10 w-full shrink-0 lg:flex lg:h-full lg:w-screen lg:items-center"
               >
-                <div className="mx-auto w-full max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 lg:pb-16">
+                <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-14">
                   <div
                     data-mobile-reveal
-                    className={`${SOLID_CARD} flex flex-col items-start justify-between gap-5 p-6 sm:p-7 md:flex-row md:items-end`}
+                    className={`${PANEL_CARD} space-y-5 p-6 sm:p-7 lg:col-span-5`}
                   >
-                    <div className="max-w-2xl space-y-3">
-                      <StationEyebrow text={t.landing.s3Eyebrow} />
-                      <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl">
-                        {t.landing.s3Title}
-                      </h2>
-                      <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-                        {t.landing.s3Body}
-                      </p>
+                    <StationEyebrow text={t.landing.s3Eyebrow} />
+                    <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
+                      {t.landing.s3Title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                      {t.landing.s3Body}
+                    </p>
+                    <MobileMiniChartAccent id="s3" />
+                    <div className="pt-1">
+                      <Link href="/news" className={PRIMARY_BTN}>
+                        {t.landing.s3Cta}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                     </div>
-                    <Link href="/news" className={`${PRIMARY_BTN} shrink-0`}>
-                      {t.landing.s3Cta}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
-                    {effectiveNews.map((item, i) => (
-                      <article
-                        key={`${item.title}-${i}`}
-                        data-mobile-reveal
-                        className={`${SOLID_CARD} flex flex-col justify-between p-5 sm:p-6`}
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-medium text-ink-secondary">
-                              {item.publisher}
-                            </span>
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
-                                SENTIMENT_BADGE[item.sentiment_label]
-                              }`}
-                            >
-                              {sentimentLabelMap[item.sentiment_label]} ·{" "}
-                              {Math.round(item.sentiment_score)}
-                            </span>
-                          </div>
-                          <h3 className="mt-3 text-sm font-semibold leading-snug text-ink sm:text-[15px]">
-                            {item.title}
-                          </h3>
+                  <div data-mobile-reveal className="lg:col-span-7">
+                    <div className={`${PANEL_CARD} p-5 sm:p-6`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
+                        <h3 className="text-base font-semibold text-ink">
+                          {t.news.title}
+                        </h3>
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold">
+                          <span className={`rounded px-1.5 py-0.5 ${LANG_BADGE.de}`}>DE</span>
+                          <span className={`rounded px-1.5 py-0.5 ${LANG_BADGE.en}`}>EN</span>
+                          <span className={`rounded px-1.5 py-0.5 ${LANG_BADGE.ru}`}>RU</span>
                         </div>
-                        <div className="mt-5 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-secondary">
-                          {item.related_ticker ? (
-                            <span className="rounded bg-elevated px-2 py-0.5 font-mono font-semibold text-ink">
-                              {item.related_ticker}
-                            </span>
-                          ) : (
-                            <span>{t.landing.s3MacroLabel}</span>
-                          )}
-                          <span>
-                            {hasLiveNews ? t.common.live : t.common.preview}
-                          </span>
-                        </div>
-                      </article>
-                    ))}
+                      </div>
+
+                      <div className="divide-y divide-line/60">
+                        {effectiveNews.map((item, i) => (
+                          <article
+                            key={`${item.title}-${i}`}
+                            className="space-y-2 py-3.5 first:pt-4 last:pb-1"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
+                                    LANG_BADGE[item.language]
+                                  }`}
+                                >
+                                  {item.language.toUpperCase()}
+                                </span>
+                                <span className="font-medium text-ink-secondary">
+                                  {item.publisher}
+                                </span>
+                              </div>
+                              <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                  SENTIMENT_BADGE[item.sentiment_label]
+                                }`}
+                              >
+                                {sentimentLabelMap[item.sentiment_label]} ·{" "}
+                                {Math.round(item.sentiment_score)}
+                              </span>
+                            </div>
+
+                            <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-ink sm:text-[15px]">
+                              {item.title}
+                            </h4>
+
+                            <div className="flex items-center justify-between text-xs text-ink-secondary">
+                              {item.related_ticker ? (
+                                <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+                                  {item.related_ticker}
+                                </span>
+                              ) : (
+                                <span>{t.landing.s3MacroLabel}</span>
+                              )}
+                              <span>
+                                {hasLiveNews ? t.common.live : t.common.preview}
+                              </span>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </section>
 
-              {/* Station 04: Watchlist & Start */}
+              {/* Station 04 (Start / Watchlist): Watchlist Card LEFT · Closing Text & CTAs RIGHT */}
               <section
                 id={STATION_IDS[3]}
                 aria-label={stationAriaLabels[3]}
-                className="landing-panel"
+                className="relative z-10 w-full shrink-0 lg:flex lg:h-full lg:w-screen lg:items-center"
               >
-                <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16">
+                <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-14">
                   <div
                     data-mobile-reveal
                     className="order-2 lg:order-1 lg:col-span-6"
@@ -1019,7 +1116,7 @@ export function HorizontalChartJourney({
 
                   <div
                     data-mobile-reveal
-                    className={`${SOLID_CARD} order-1 space-y-5 p-6 sm:p-8 lg:order-2 lg:col-span-6`}
+                    className={`${PANEL_CARD} order-1 space-y-5 p-6 sm:p-8 lg:order-2 lg:col-span-6`}
                   >
                     <StationEyebrow text={t.landing.s4Eyebrow} />
                     <h2 className="text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl lg:text-4xl lg:leading-[1.12]">
@@ -1028,6 +1125,7 @@ export function HorizontalChartJourney({
                     <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
                       {t.landing.s4Body}
                     </p>
+                    <MobileMiniChartAccent id="s4" />
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link href="/market" className={PRIMARY_BTN}>
                         {t.landing.s4CtaMarket}
@@ -1048,10 +1146,10 @@ export function HorizontalChartJourney({
               </section>
             </div>
 
-            {/* Slim solid 4-station progress pill */}
+            {/* Compact bottom-center clickable 4-station progress pill */}
             <nav
               aria-label={t.landing.navAria}
-              className="landing-progress-pill rounded-2xl border border-line-strong bg-surface px-2.5 py-2 shadow-md sm:px-3.5"
+              className="landing-progress-pill rounded-2xl border border-slate-900/[0.08] bg-white/95 px-2.5 py-2 shadow-md dark:border-white/[0.1] dark:bg-[#11161C]/95 sm:px-3.5"
             >
               <div
                 aria-hidden="true"

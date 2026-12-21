@@ -119,7 +119,10 @@ export const en: TranslationDictionary = {
       "Five benchmark indices, transparent 0–100 scoring, curated news sentiment, and a cross-device watchlist.",
     ctaMarket: "Open Market Report",
     ctaNews: "Explore News",
-    scrollHint: "Scroll to travel along the chart →",
+    chartPins: {
+      news: "News Impulse",
+      watchlist: "Watchlist Sync",
+    },
     indexPillAria: "Quick benchmark index overview",
     indexCardTitle: "Global Benchmark Indices",
     indexCardLive: "Live · As of {time}",

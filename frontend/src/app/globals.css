@@ -206,22 +206,6 @@ html.dark .landing-bg-start {
     radial-gradient(ellipse 48% 44% at 82% 78%, rgba(45, 212, 191, 0.07) 0%, transparent 70%);
 }
 
-.landing-stage-viewport {
-  position: relative;
-  width: 100%;
-}
-
-.landing-track {
-  display: flex;
-  flex-direction: column;
-  gap: 3.5rem;
-  width: 100%;
-}
-
-.landing-panel {
-  width: 100%;
-}
-
 .landing-progress-pill {
   position: sticky;
   bottom: 0.75rem;
@@ -231,29 +215,7 @@ html.dark .landing-bg-start {
   max-width: calc(100% - 1.5rem);
 }
 
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .landing-stage-viewport {
-    height: calc(100svh - 4rem);
-    min-height: 600px;
-    overflow: hidden;
-  }
-
-  .landing-track {
-    flex-direction: row;
-    gap: 0;
-    width: 400%;
-    height: 100%;
-    will-change: transform;
-  }
-
-  .landing-panel {
-    width: 25%;
-    flex-shrink: 0;
-    height: 100%;
-    display: flex;
-    align-items: center;
-  }
-
+@media (min-width: 1024px) {
   .landing-progress-pill {
     position: absolute;
     bottom: 1rem;

@@ -119,7 +119,10 @@ export const de: TranslationDictionary = {
       "Fünf Leitindizes, transparentes 0–100-Scoring, kuratiertes News-Sentiment und deine geräteübergreifende Watchlist.",
     ctaMarket: "Zum Markt-Report",
     ctaNews: "News entdecken",
-    scrollHint: "Scrollen, um entlang des Charts zu reisen →",
+    chartPins: {
+      news: "News-Impuls",
+      watchlist: "Watchlist-Sync",
+    },
     indexPillAria: "Aktuelle Index-Kurzübersicht",
     indexCardTitle: "Globale Leitindizes",
     indexCardLive: "Live · Stand {time}",
