@@ -1,14 +1,14 @@
 {
   "date": "2026-12-22",
-  "generatedAt": "2026-12-22T21:03:05Z",
+  "generatedAt": "2026-12-22T21:47:11Z",
   "edition": "evening",
   "lang": "en",
-  "durationSec": 54.41,
+  "durationSec": 109.37,
   "mood": "neutral",
   "segments": [
     {
       "startSec": 0.0,
-      "endSec": 9.43,
+      "endSec": 17.28,
       "text": "Good evening, and welcome to your Aurevial market brief for December 22. Today we are looking at three key stories drawn from 80 recent reports.",
       "headline": "Market Brief · December 22",
       "topic": "overview",
@@ -18,9 +18,9 @@
       "imageUrl": null
     },
     {
-      "startSec": 9.43,
-      "endSec": 19.06,
-      "text": "Starting with macroeconomics. FTC sues Roblox for allegedly deceiving parents about child safety. Market sentiment around this remains cautious.",
+      "startSec": 17.28,
+      "endSec": 33.46,
+      "text": "Let's begin with macroeconomics. The lawsuit, filed in Utah federal court on Monday, alleges that Roblox misled parents about their ability to prevent their children from connecting with adults and sexual predators. Market sentiment around this remains cautious.",
       "headline": "FTC sues Roblox for allegedly deceiving parents about child safety",
       "topic": "macro",
       "sentiment": "negative",
@@ -29,9 +29,9 @@
       "imageUrl": null
     },
     {
-      "startSec": 19.06,
-      "endSec": 29.38,
-      "text": "Moving on to equities and earnings. Why Jim Cramer is warming up to the idea of owning Elon Musk's SpaceX. That is giving markets a noticeable tailwind.",
+      "startSec": 33.46,
+      "endSec": 60.26,
+      "text": "On the corporate side, equities and earnings is driving today's focus. Jim finds SpaceX increasingly compelling because some of its once-speculative growth opportunities are becoming tangible businesses with earnings potential. That is giving markets a noticeable tailwind.",
       "headline": "Why Jim Cramer is warming up to the idea of owning Elon Musk’s SpaceX",
       "topic": "equities",
       "sentiment": "positive",
@@ -40,19 +40,19 @@
       "imageUrl": null
     },
     {
-      "startSec": 29.38,
-      "endSec": 39.29,
-      "text": "Finally, turning to tech and AI. Uber and WeRide expand self-driving vehicle partnership to London. That is giving markets a noticeable tailwind.",
-      "headline": "Uber and WeRide expand self-driving vehicle partnership to London",
+      "startSec": 60.26,
+      "endSec": 85.15,
+      "text": "Meanwhile, tech and AI remains in focus. Nvidia is pressure testing its succession planning and creating an interim chief operating team, according to Huang's first podcast appearance since his scandal broke. Market sentiment around this remains cautious.",
+      "headline": "What happens if Jensen Huang gets ‘hit by a bus’? Nvidia now has a partial answer on succession.",
       "topic": "tech_ai",
-      "sentiment": "positive",
-      "source": "TechCrunch",
-      "url": "https://techcrunch.com/2026/12/22/uber-and-weride-expand-self-driving-vehicle-partnership-to-london/",
-      "imageUrl": null
+      "sentiment": "negative",
+      "source": "MarketWatch",
+      "url": "https://www.marketwatch.com/story/what-happens-if-jensen-huang-gets-hit-by-a-bus-nvidia-now-has-a-partial-answer-on-succession-0938d70b?mod=mw_rss_topstories",
+      "imageUrl": "https://images.mktw.net/im-02343593"
     },
     {
-      "startSec": 39.29,
-      "endSec": 54.41,
+      "startSec": 85.15,
+      "endSec": 109.37,
       "text": "Wrapping up with the broader market mood — overall sentiment feels largely balanced today, holding at 49 out of 100, with macroeconomics, equities and earnings and tech and AI setting the pace. You can explore the full stories right below.",
       "headline": "Key Takeaway",
       "topic": "summary",

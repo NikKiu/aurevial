@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
@@ -10,6 +11,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -40,6 +42,11 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 logger = logging.getLogger("daily_briefing")
+
+
+def _short_http_error(response: httpx.Response) -> str:
+    body = " ".join(response.text.split())
+    return body[:500] or "<empty response body>"
 
 VOICE_MAP: dict[NewsLanguage, str] = {
     "de": "de-DE-FlorianMultilingualNeural",
@@ -171,6 +178,7 @@ BOILERPLATE_PREFIXES = (
 )
 
 _URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+_SOURCE_SUFFIX_RE = re.compile(r"\b(?:source|quelle|источник)\s*[:\-—–].*$", re.IGNORECASE)
 _WHITESPACE_RE = re.compile(r"\s+")
 _INNER_APOSTROPHE_RE = re.compile(r"(?<=\w)[’‘'](?=\w)")
 _QUOTES_RE = re.compile(r"[«»„“”\"‚‘’']+")
@@ -272,6 +280,7 @@ class DraftSegment:
     source: str
     url: str
     image_url: str | None
+    lead: str
 
 
 def _parse_iso(raw: str | None) -> datetime | None:
@@ -334,6 +343,7 @@ def _get_time_greeting(now: datetime, lang: NewsLanguage) -> str:
 def _strip_noise_for_speech(text: str, lang: NewsLanguage) -> str:
     amp_word = " und " if lang == "de" else " и " if lang == "ru" else " and "
     cleaned = _URL_RE.sub("", text)
+    cleaned = _SOURCE_SUFFIX_RE.sub("", cleaned)
     cleaned = _BRACKET_TAG_RE.sub(" ", cleaned)
     cleaned = _PARENS_NOISE_RE.sub(" ", cleaned)
     cleaned = _STRAY_SYMBOLS_RE.sub("", cleaned)
@@ -583,6 +593,7 @@ def build_briefing_draft(
             source="Aurevial Briefing",
             url="",
             image_url=None,
+            lead="",
         )
     )
 
@@ -590,51 +601,46 @@ def build_briefing_draft(
     for idx, (topic, article) in enumerate(selected, start=1):
         topic_label = labels.get(topic, topic)
         topic_names_used.append(topic_label)
-        headline_spoken = _clean_headline_for_speech(article.title, lang=lang, max_words=18)
-        lead_spoken = (
-            _extract_lead_sentence(article.summary, max_words=8, lang=lang)
-            if len(headline_spoken.split()) < 7
-            else ""
-        )
+        lead_spoken = _clean_for_speech(article.summary, max_words=42, lang=lang)
+        if not lead_spoken:
+            lead_spoken = _clean_headline_for_speech(article.title, lang=lang, max_words=30)
         tone_note = SENTIMENT_NOTE[lang][article.sentiment_label]
 
         if lang == "de":
             if idx == 1:
-                transition = f"Zunächst aus dem Bereich {topic_label}."
+                transition = f"Blicken wir zunächst auf {topic_label}."
             elif idx == 2:
-                transition = f"Weiter geht es im Bereich {topic_label}."
+                transition = f"Auf Unternehmensseite sorgt {topic_label} heute für Bewegung."
             else:
-                transition = f"Und noch ein Blick auf {topic_label}."
+                transition = f"Daneben bleibt auch {topic_label} im Fokus."
         elif lang == "ru":
             if idx == 1:
-                transition = f"Начнём с темы {topic_label}."
+                transition = f"Сначала обратим внимание на тему {topic_label}."
             elif idx == 2:
-                transition = f"Далее перейдём к разделу {topic_label}."
+                transition = f"На корпоративном направлении движение сегодня задаёт тема {topic_label}."
             else:
-                transition = f"И ещё одна заметная новость из сферы {topic_label}."
+                transition = f"Кроме того, в центре внимания остаётся тема {topic_label}."
         else:
             if idx == 1:
-                transition = f"Starting with {topic_label}."
+                transition = f"Let's begin with {topic_label}."
             elif idx == 2:
-                transition = f"Moving on to {topic_label}."
+                transition = f"On the corporate side, {topic_label} is driving today's focus."
             else:
-                transition = f"Finally, turning to {topic_label}."
+                transition = f"Meanwhile, {topic_label} remains in focus."
 
-        parts = [transition, headline_spoken]
-        if lead_spoken and lead_spoken.lower() != headline_spoken.lower():
-            parts.append(lead_spoken)
-        parts.append(tone_note)
+        parts = [transition, lead_spoken, tone_note]
         spoken_text = _WHITESPACE_RE.sub(" ", " ".join(p for p in parts if p)).strip().replace(":", "")
 
         segments.append(
             DraftSegment(
-                text=spoken_text,
+            text=spoken_text,
                 headline=article.title.strip(),
                 topic=topic,
                 sentiment=article.sentiment_label,
                 source=article.source.strip() or "Aurevial",
                 url=sanitize_external_url(article.original_url),
                 image_url=sanitize_image_url(article.image_url),
+                lead=_clean_for_speech(article.summary, max_words=60, lang=lang),
             )
         )
 
@@ -672,6 +678,7 @@ def build_briefing_draft(
             source="Aurevial Briefing",
             url="",
             image_url=None,
+            lead="",
         )
     )
     return pulse, segments
@@ -684,22 +691,38 @@ async def smooth_segments_with_gemini(
     pulse: SentimentPulse,
 ) -> list[DraftSegment]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key or not segments:
+    if not segments:
+        return segments
+    if not api_key:
+        logger.info("GEMINI_API_KEY is not configured; using deterministic briefing copy for %s", lang.upper())
         return segments
 
     lang_name = {"de": "German", "en": "English", "ru": "Russian"}[lang]
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    model = (
+        os.getenv("GEMINI_TEXT_MODEL")
+        or os.getenv("GEMINI_MODEL")
+        or "gemini-3.8-flash"
+    ).strip()
     segment_context = [
-        {"headline": seg.headline, "topic": seg.topic, "sentiment": seg.sentiment,
-         "source": seg.source, "draft": seg.text}
+        {
+            "headline": seg.headline,
+            "articleLead": seg.lead,
+            "topic": seg.topic,
+            "sentiment": seg.sentiment,
+            "source": seg.source,
+            "draft": seg.text,
+        }
         for seg in segments
     ]
     prompt = (
         f"You are a warm, calm financial radio anchor writing in {lang_name}. "
         f"Write a fluent, idiomatic {edition} radio briefing from the supplied {len(segments)} segments "
         f"in their existing order. Overall market mood is {pulse.mood}, with an average sentiment score "
-        f"of {pulse.avg_score} out of 100. Keep every supplied fact and number accurate. Use natural spoken "
-        "transitions, no colons, markdown, bullet prefixes, or ordinal framing. Do not add unsupported facts. "
+        f"of {pulse.avg_score} out of 100. For each story segment, write 2–3 fluid spoken sentences and "
+        "35–55 words. Explain what happened, use the concrete background in articleLead, then interpret "
+        "the market sentiment without inventing facts. Do not read the headline verbatim or make a dry list. "
+        "Use a natural transition in the requested language between stories. Keep the intro and closing concise. "
+        "Avoid colons, markdown, bullet prefixes, and ordinal framing. Keep all supplied facts and numbers accurate. "
         f"Return only a JSON array of exactly {len(segments)} spoken strings, one per input segment.\n\n"
         + json.dumps(segment_context, ensure_ascii=False)
     )
@@ -707,18 +730,24 @@ async def smooth_segments_with_gemini(
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
+        "generationConfig": {"temperature": 0.45, "responseMimeType": "application/json"},
     }
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=60.0) as client:
             resp = await client.post(
                 url,
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json=payload,
             )
         if resp.status_code != 200:
-            logger.warning("Gemini smoothing skipped for %s (HTTP %s)", lang, resp.status_code)
+            logger.warning(
+                "Gemini text request failed for %s with HTTP %s: %s; using deterministic copy.",
+                lang.upper(),
+                resp.status_code,
+                _short_http_error(resp),
+            )
             return segments
+        logger.info("Gemini text request succeeded for %s (HTTP 200; model=%s)", lang.upper(), model)
 
         data = resp.json()
         raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -735,7 +764,14 @@ async def smooth_segments_with_gemini(
             cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
             orig_words = max(1, len(seg.text.split()))
             new_words = len(cleaned.split())
-            if not cleaned or new_words < max(5, int(orig_words * 0.5)) or new_words > int(orig_words * 1.6) + 10:
+            if not cleaned or re.search(r"(?m)^\s*(?:[-*#>] |\d+[.)] )|```", cleaned):
+                return segments
+            if seg.topic not in ("overview", "summary"):
+                sentence_count = len(re.findall(r"[.!?](?:\s|$)", cleaned))
+                if not 35 <= new_words <= 55 or not 2 <= sentence_count <= 3:
+                    logger.warning("Gemini story segment failed editorial length checks for %s", lang)
+                    return segments
+            elif new_words < max(5, int(orig_words * 0.5)) or new_words > int(orig_words * 1.6) + 10:
                 return segments
             updated.append(
                 DraftSegment(
@@ -746,6 +782,7 @@ async def smooth_segments_with_gemini(
                     source=seg.source,
                     url=seg.url,
                     image_url=seg.image_url,
+                    lead=seg.lead,
                 )
             )
         logger.info("Gemini smoothing applied for %s via %s", lang, model)
@@ -848,7 +885,7 @@ async def synthesize_segment_mp3(
                     if chunk.get("type") == "audio":
                         buf.extend(chunk["data"])
 
-            await asyncio.wait_for(_stream_all(), timeout=25.0)
+            await asyncio.wait_for(_stream_all(), timeout=60.0)
             if buf:
                 return bytes(buf)
             last_exc = RuntimeError("Empty audio stream from edge-tts")
@@ -865,6 +902,105 @@ async def synthesize_segment_mp3(
                 )
                 await asyncio.sleep(delay)
     raise RuntimeError(f"edge-tts failed for voice {voice}: {last_exc}") from last_exc
+
+
+async def synthesize_gemini_segment_mp3(text: str, lang: NewsLanguage) -> bytes:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    ffmpeg = shutil.which("ffmpeg")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg is not installed")
+
+    model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
+    direction = {
+        "de": (
+            "Lies den folgenden Text wie ein ruhiger, professioneller Finanznachrichten-Moderator "
+            "mit natürlicher Betonung und kurzen Atempausen. Sprich nur den vorgegebenen Text.\n\n"
+        ),
+        "en": (
+            "Read the following text like a calm, professional financial news presenter, with natural "
+            "emphasis and brief breathing pauses. Speak only the supplied text.\n\n"
+        ),
+        "ru": (
+            "Прочитай следующий текст как спокойный профессиональный ведущий финансовых новостей, "
+            "с естественными ударениями и короткими паузами для дыхания. Произнеси только заданный текст.\n\n"
+        ),
+    }[lang]
+    payload = {
+        "contents": [{"parts": [{"text": direction + text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Charon"}}
+            },
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        response = await client.post(
+            url,
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+            json=payload,
+        )
+    if response.status_code != 200:
+        logger.warning(
+            "Gemini TTS request failed for %s with HTTP %s: %s; falling back to edge-tts.",
+            lang.upper(),
+            response.status_code,
+            _short_http_error(response),
+        )
+        raise RuntimeError(f"Gemini TTS returned HTTP {response.status_code}")
+    logger.info("Gemini TTS request succeeded for %s (HTTP 200; model=%s)", lang.upper(), model)
+
+    data = response.json()
+    parts = data["candidates"][0]["content"]["parts"]
+    audio_part = next(
+        (part.get("inlineData") or part.get("inline_data") for part in parts
+         if part.get("inlineData") or part.get("inline_data")),
+        None,
+    )
+    if not audio_part or not isinstance(audio_part.get("data"), str):
+        raise RuntimeError("Gemini TTS response did not contain inline audio")
+    audio_bytes = base64.b64decode(audio_part["data"], validate=True)
+    if not audio_bytes:
+        raise RuntimeError("Gemini TTS returned empty audio")
+
+    mime_type = str(audio_part.get("mimeType") or audio_part.get("mime_type") or "")
+    if audio_bytes.startswith(b"RIFF") or "wav" in mime_type.lower():
+        input_args = ["-i", "pipe:0"]
+    else:
+        rate_match = re.search(r"rate=(\d+)", mime_type)
+        sample_rate = int(rate_match.group(1)) if rate_match else 24000
+        input_args = ["-f", "s16le", "-ar", str(sample_rate), "-ac", "1", "-i", "pipe:0"]
+
+    process = await asyncio.create_subprocess_exec(
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        *input_args,
+        "-codec:a",
+        "libmp3lame",
+        "-b:a",
+        "128k",
+        "-f",
+        "mp3",
+        "pipe:1",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        mp3_bytes, stderr = await asyncio.wait_for(process.communicate(audio_bytes), timeout=40.0)
+    except asyncio.TimeoutError:
+        process.kill()
+        await process.wait()
+        raise RuntimeError("ffmpeg conversion timed out")
+    if process.returncode != 0 or not mp3_bytes:
+        detail = stderr.decode("utf-8", errors="replace")[-300:]
+        raise RuntimeError(f"ffmpeg could not convert Gemini audio: {detail}")
+    return mp3_bytes
 
 
 async def upload_to_supabase_storage(
@@ -911,6 +1047,11 @@ async def generate_for_language(
     manifest_segments: list[dict[str, Any]] = []
     cursor = 0.0
     last_voice_exc: Exception | None = None
+    gemini_audio_cache: dict[int, bytes | None] = {}
+    gemini_key_available = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    gemini_audio_ready = gemini_key_available and bool(shutil.which("ffmpeg"))
+    if gemini_key_available and not gemini_audio_ready:
+        logger.warning("Gemini TTS is unavailable because ffmpeg was not found; using edge-tts.")
 
     for candidate_voice in candidates:
         voice_pitch = "+0Hz" if "Multilingual" in candidate_voice else base_pitch
@@ -921,13 +1062,30 @@ async def generate_for_language(
             for seg_idx, seg in enumerate(polished_segments):
                 if seg_idx > 0:
                     await asyncio.sleep(0.5)
-                tts_text = _prepare_tts_text(seg.text, lang=lang, voice=candidate_voice)
-                raw_mp3 = await synthesize_segment_mp3(
-                    tts_text,
-                    voice=candidate_voice,
-                    rate=rate,
-                    pitch=voice_pitch,
-                )
+                if seg_idx not in gemini_audio_cache and gemini_audio_ready:
+                    try:
+                        gemini_audio_cache[seg_idx] = await synthesize_gemini_segment_mp3(
+                            seg.text, lang=lang
+                        )
+                        logger.info("Gemini TTS generated %s segment %d", lang.upper(), seg_idx + 1)
+                    except Exception as exc:
+                        gemini_audio_cache[seg_idx] = None
+                        logger.warning(
+                            "Gemini TTS fallback for %s segment %d (%s); using edge-tts.",
+                            lang.upper(),
+                            seg_idx + 1,
+                            exc.__class__.__name__,
+                        )
+
+                raw_mp3 = gemini_audio_cache.get(seg_idx)
+                if raw_mp3 is None:
+                    tts_text = _prepare_tts_text(seg.text, lang=lang, voice=candidate_voice)
+                    raw_mp3 = await synthesize_segment_mp3(
+                        tts_text,
+                        voice=candidate_voice,
+                        rate=rate,
+                        pitch=voice_pitch,
+                    )
                 clean_frames, seg_duration = extract_mp3_frames_and_duration(raw_mp3)
                 if not clean_frames or seg_duration <= 0:
                     raise RuntimeError(
@@ -955,6 +1113,20 @@ async def generate_for_language(
             mp3_parts = attempt_parts
             manifest_segments = attempt_segments
             cursor = attempt_cursor
+            native_count = sum(audio is not None for audio in gemini_audio_cache.values())
+            if native_count:
+                chosen_voice = (
+                    "Gemini Charon"
+                    if native_count == len(polished_segments)
+                    else f"Gemini Charon with {candidate_voice} fallback"
+                )
+                logger.info(
+                    "Gemini TTS used for %s (%d of %d segments; edge-tts fallback for %d)",
+                    lang.upper(),
+                    native_count,
+                    len(polished_segments),
+                    len(polished_segments) - native_count,
+                )
             break
         except Exception as exc:
             last_voice_exc = exc

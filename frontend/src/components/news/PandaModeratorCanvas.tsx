@@ -128,18 +128,8 @@ function StaticPandaFallback({
         <circle cx="130.4" cy="80.6" r="1.15" fill="#F5F1E6" fillOpacity="0.52" />
         {/* Minimalist nose */}
         <ellipse cx="110" cy="99" rx="5.5" ry="3.4" fill={charcoal} />
-        {/* Serene mouth line / restrained speaking aperture */}
-        {isPlaying ? (
-          <rect x="102" y="108" width="16" height="4.5" rx="2.25" fill="#232730" />
-        ) : (
-          <path
-            d="M101 109 Q110 113 119 109"
-            fill="none"
-            stroke={charcoal}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        )}
+        {/* Single soft oval mouth */}
+        <ellipse cx="110" cy="109" rx="5" ry={isPlaying ? 3.5 : 1.1} fill={charcoal} />
       </svg>
       <span className="mt-1 rounded-full bg-surface/75 px-2 py-0.5 font-mono text-[9px] text-ink-muted">
         {fallbackLabel}
@@ -160,7 +150,6 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
   const torsoGroupRef = useRef<THREE.Group | null>(null);
   const headGroupRef = useRef<THREE.Group | null>(null);
   const mouthGapRef = useRef<THREE.Mesh | null>(null);
-  const chinShiftRef = useRef<THREE.Group | null>(null);
   const leftEyeGroupRef = useRef<THREE.Group | null>(null);
   const rightEyeGroupRef = useRef<THREE.Group | null>(null);
 
@@ -192,7 +181,7 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
         opacity: 0.52,
       }),
       mouthMatte: new THREE.MeshStandardMaterial({
-        color: "#232730",
+        color: "#1A1D24",
         roughness: 0.9,
         metalness: 0.0,
       }),
@@ -232,14 +221,6 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
   }, [isDark]);
 
   const geometries = useMemo(() => {
-    const smileCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.061, 0.004, -0.008),
-      new THREE.Vector3(-0.032, -0.012, 0.008),
-      new THREE.Vector3(0, -0.016, 0.012),
-      new THREE.Vector3(0.032, -0.012, 0.008),
-      new THREE.Vector3(0.061, 0.004, -0.008),
-    ]);
-
     const shirtVShape = new THREE.Shape();
     shirtVShape.moveTo(-0.22, 0.31);
     shirtVShape.lineTo(0.22, 0.31);
@@ -273,11 +254,8 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
       eyePatch: new THREE.SphereGeometry(0.16, 28, 22),
       eyeBall: new THREE.SphereGeometry(0.05, 24, 20),
       eyeGlint: new THREE.SphereGeometry(0.011, 12, 10),
-      muzzleFlat: new THREE.SphereGeometry(0.23, 28, 20),
       nose: new THREE.SphereGeometry(0.046, 24, 18),
-      smileArc: new THREE.TubeGeometry(smileCurve, 24, 0.007, 10, false),
-      mouthGap: new THREE.SphereGeometry(0.038, 20, 14),
-      chinLine: new THREE.SphereGeometry(0.145, 20, 14),
+      mouthGap: new THREE.SphereGeometry(0.043, 24, 18),
       neck: new THREE.CylinderGeometry(0.22, 0.27, 0.26, 28),
       torso: new THREE.CapsuleGeometry(0.53, 0.42, 16, 32),
       shoulder: new THREE.SphereGeometry(0.29, 24, 18),
@@ -373,16 +351,12 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
     smoothMouthRef.current += (targetMouth - smoothMouthRef.current) * factor;
     const mouth = smoothMouthRef.current;
 
-    // Restrained, architectural lip-sync aperture (never gaping)
+    // One small oval mouth, opening smoothly while speech is audible.
     if (mouthGapRef.current) {
-      const openWidth = 1.0 + mouth * 0.12;
-      const openHeight = 0.35 + mouth * 0.8;
-      mouthGapRef.current.scale.set(openWidth, openHeight, 0.24);
-      mouthGapRef.current.visible = mouth > 0.025;
-      mouthGapRef.current.position.y = -0.148 - mouth * 0.008;
-    }
-    if (chinShiftRef.current) {
-      chinShiftRef.current.position.y = -0.225 - mouth * 0.018;
+      const openWidth = 1.0 + mouth * 0.05;
+      const openHeight = 0.22 + mouth * 0.78;
+      mouthGapRef.current.scale.set(openWidth, openHeight, 0.16);
+      mouthGapRef.current.visible = true;
     }
 
     if (reducedMotion) {
@@ -586,13 +560,6 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
           />
         </group>
 
-        {/* Flat, integrated subtle muzzle */}
-        <mesh
-          geometry={geometries.muzzleFlat}
-          material={materials.porcelainWhite}
-          position={[0, -0.105, 0.485]}
-          scale={[1.02, 0.56, 0.28]}
-        />
         {/* Small refined matte nose */}
         <mesh
           geometry={geometries.nose}
@@ -600,29 +567,14 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
           position={[0, -0.05, 0.556]}
           scale={[1.12, 0.62, 0.48]}
         />
-        {/* Calm slender resting smile curve */}
-        <mesh
-          geometry={geometries.smileArc}
-          material={materials.anthraciteMatte}
-          position={[0, -0.132, 0.548]}
-        />
-        {/* Restrained dark-slate speaking aperture driven by AnalyserNode RMS */}
+        {/* Single rounded mouth directly below the nose */}
         <mesh
           ref={mouthGapRef}
           geometry={geometries.mouthGap}
           material={materials.mouthMatte}
-          position={[0, -0.148, 0.546]}
-          scale={[1.0, 0.08, 0.32]}
-          visible={false}
+          position={[0, -0.145, 0.567]}
+          scale={[1.0, 0.22, 0.16]}
         />
-        {/* Subtle lower chin micro-shift (no gaping jaw) */}
-        <group ref={chinShiftRef} position={[0, -0.225, 0.45]}>
-          <mesh
-            geometry={geometries.chinLine}
-            material={materials.porcelainWhite}
-            scale={[0.92, 0.36, 0.34]}
-          />
-        </group>
       </group>
     </group>
   );

@@ -1,14 +1,14 @@
 {
   "date": "2026-12-22",
-  "generatedAt": "2026-12-22T21:03:05Z",
+  "generatedAt": "2026-12-22T21:47:11Z",
   "edition": "evening",
   "lang": "de",
-  "durationSec": 66.41,
+  "durationSec": 117.7,
   "mood": "neutral",
   "segments": [
     {
       "startSec": 0.0,
-      "endSec": 10.32,
+      "endSec": 21.12,
       "text": "Guten Abend und willkommen zum Aurevial Markt-Briefing vom 22. Dezember. Heute blicken wir auf drei wichtige Themen aus 100 aktuellen Meldungen.",
       "headline": "Markt-Briefing · 22. Dezember",
       "topic": "overview",
@@ -18,9 +18,9 @@
       "imageUrl": null
     },
     {
-      "startSec": 10.32,
-      "endSec": 21.98,
-      "text": "Zunächst aus dem Bereich Makroökonomie. Geplatzter Rekord-Deal — Galaxy muss 100 Millionen US-Dollar an BitGo zahlen. Das sorgt am Markt für spürbaren Rückenwind.",
+      "startSec": 21.12,
+      "endSec": 43.68,
+      "text": "Blicken wir zunächst auf Makroökonomie. Nach vier Jahren Rechtsstreit gibt ein US-Gericht dem Krypto-Verwahrer BitGo recht. Für Galaxy Digital wird das teuer. Das sorgt am Markt für spürbaren Rückenwind.",
       "headline": "Geplatzter Rekord-Deal: Galaxy muss 100 Millionen US-Dollar an BitGo zahlen",
       "topic": "macro",
       "sentiment": "positive",
@@ -29,20 +29,20 @@
       "imageUrl": "https://www.btc-echo.de/wp-content/uploads/2026/12/geplatzter-rekord-deal-galaxy-muss-100-millionen-us-dollar-an-bitgo-zahlen-scaled.jpg"
     },
     {
-      "startSec": 21.98,
-      "endSec": 36.53,
-      "text": "Weiter geht es im Bereich Aktien und Unternehmenszahlen. Dow, S&P 500, Nasdaq — US-Börsen im Minus – S&P stuft Nvidia wegen Governance-Risiken herab. Die Marktreaktion fällt bislang abwartend aus.",
-      "headline": "Dow, S&P 500, Nasdaq: US-Börsen im Minus – S&P stuft Nvidia wegen Governance-Risiken herab",
+      "startSec": 43.68,
+      "endSec": 71.74,
+      "text": "Auf Unternehmensseite sorgt Aktien und Unternehmenszahlen heute für Bewegung. Die Kryptowährung Hyperliquid kann sich weiter stabilisieren. Eine erfolgreiche bullishe Kursumkehr würde mit Blick auf den Chart die folgenden Kursziele aktivieren. Die Marktreaktion fällt bislang abwartend aus.",
+      "headline": "Hyperliquid: Wieso eine charttechnische Vorentscheidung droht",
       "topic": "equities",
       "sentiment": "neutral",
-      "source": "Handelsblatt",
-      "url": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/dow-sp-500-nasdaq-us-boersen-im-minus-sp-stuft-nvidia-wegen-governance-risiken-herab/100279719.html",
-      "imageUrl": "https://images.handelsblatt.com/P-73zvwpCO2y/cover/900/506/0/0/75/75/0.5/0.5/wall-street.jpeg"
+      "source": "BTC-ECHO",
+      "url": "https://www.btc-echo.de/news/hyperliquid-wieso-eine-charttechnische-vorentscheidung-droht-242885/",
+      "imageUrl": "https://www.btc-echo.de/wp-content/uploads/2026/11/hyperliquid-mit-starker-Kursperformance.jpg"
     },
     {
-      "startSec": 36.53,
-      "endSec": 47.76,
-      "text": "Und noch ein Blick auf Technologie und KI. Jahresendrallye an der Börse — Dax bleibt im Plus, Nasdaq unter Druck. Anleger reagieren darauf eher vorsichtig.",
+      "startSec": 71.74,
+      "endSec": 99.05,
+      "text": "Daneben bleibt auch Technologie und KI im Fokus. Der Dax steuert auf eine erfreuliche Jahresbilanz zu. Vor allem Autowerte sind gefragt. Der Goldpreis fällt. In den USA gerät der Tech-Index Nasdaq unter Druck. Anleger reagieren darauf eher vorsichtig.",
       "headline": "Jahresendrallye an der Börse: Dax bleibt im Plus, Nasdaq unter Druck",
       "topic": "tech_ai",
       "sentiment": "negative",
@@ -51,8 +51,8 @@
       "imageUrl": "https://cdn.prod.www.manager-magazin.de/images/dd9d7ac8-0638-4b61-9db7-b4a12eefd076_w520_r2.08_fpx37.5_fpy49.99.jpg"
     },
     {
-      "startSec": 47.76,
-      "endSec": 66.41,
+      "startSec": 99.05,
+      "endSec": 117.7,
       "text": "Zum Abschluss noch ein kurzer Blick auf die Gesamtstimmung — der Markt zeigt sich heute überwiegend ausgewogen, bei einem Stimmungs-Index von 50 aus 100. Im Fokus stehen Makroökonomie, Aktien und Unternehmenszahlen sowie Technologie und KI. Alle Artikel finden Sie direkt unterhalb.",
       "headline": "Einordnung & Ausblick",
       "topic": "summary",
