@@ -1524,3 +1524,417 @@ def test_mp3_frame_parser_and_supabase_upload() -> None:
     assert hdrs["Content-Type"] == "audio/mpeg"
     assert hdrs["cache-control"] == "300"
     assert captured["content"] == b"mp3data"
+
+
+def _make_synthetic_mp3(frame_count: int) -> bytes:
+    # MPEG-2 Layer III, 48 kbps, 24000 Hz: 144 bytes/frame, 0.024 s/frame.
+    header = bytes([0xFF, 0xF3, 0x64, 0xC4])
+    return (header + b"\xAA" * (144 - 4)) * frame_count
+
+
+def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings(
+    monkeypatch,
+    tmp_path,
+) -> None:
+    import asyncio
+    import base64
+    from datetime import datetime, timezone
+    import json
+    import shutil
+    import httpx
+    from scripts import generate_daily_briefing as gdb
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "0")
+    monkeypatch.delenv("GEMINI_TTS_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_TEXT_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_TTS_VOICE", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda cmd: "/usr/bin/ffmpeg" if cmd == "ffmpeg" else None)
+
+    synthetic_mp3 = _make_synthetic_mp3(1000)  # 24.00 s
+
+    class FakeProcess:
+        returncode = 0
+
+        async def communicate(self, input_bytes: bytes):
+            return synthetic_mp3, b""
+
+        def kill(self) -> None:
+            pass
+
+        async def wait(self) -> int:
+            return 0
+
+    async def fake_subprocess(*args, **kwargs):
+        return FakeProcess()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_subprocess)
+
+    # Confirm sanitization strips quotes, markdown, bullets, and stage-direction brackets
+    # while keeping inner apostrophes and German dates intact.
+    sanitized_sample = gdb._sanitize_spoken_tts_text(
+        '- [Pause] "Let\'s review" **22. Dezember** `updates` [links](https://example.com)!'
+    )
+    assert sanitized_sample == "Let's review 22. Dezember updates links!"
+
+    now = datetime(2026, 12, 22, 18, 30, tzinfo=timezone.utc)
+    expected_greetings = {
+        "de": "Guten Abend",
+        "en": "Good evening",
+        "ru": "Добрый вечер",
+    }
+    forbidden_substrings = (
+        "Lies den folgenden",
+        "Read the following",
+        "Прочитай следующий",
+        "Moderator",
+        "presenter",
+        "ведущий",
+    )
+
+    polished_map = {
+        "de": [
+            "Guten Abend und willkommen zum Markt-Briefing.",
+            (
+                "Blicken wir zunächst auf Makroökonomie. Die Europäische Zentralbank hält ihren "
+                "Leitzins heute unverändert und verweist auf spürbar nachlassenden Inflationsdruck "
+                "im gesamten Euroraum sowie robuste Beschäftigungszahlen. Marktteilnehmer nehmen "
+                "diese ruhige Einordnung insgesamt gelassen auf und bleiben vor weiteren Konjunkturdaten "
+                "weiterhin leicht konstruktiv positioniert."
+            ),
+            (
+                "Auf Unternehmensseite treibt ein deutliches Plus bei Cloud-Investitionen den "
+                "Technologiebereich weiter kräftig an, nachdem führende Halbleiterkonzerne über "
+                "stark steigende Nachfrage nach Rechenzentrumskapazitäten und spezialisierter "
+                "Unternehmenssoftware für das kommende Quartal berichteten. Das verleiht den "
+                "Aktienmärkten heute einen spürbaren Rückenwind."
+            ),
+            (
+                "Daneben stabilisieren sich die europäischen Gaspreise dank gut gefüllter Speicher "
+                "und verlässlicher Flüssiggaslieferungen weiter, was energieintensive Betriebe "
+                "entlastet und die Stimmung am Rohstoffmarkt aufhellt. Viele Anleger werten diese "
+                "Entwicklung als willkommenes Signal für geringere Preisrisiken im Winter."
+            ),
+            "Zum Abschluss bleibt die Marktlage heute ausgewogen. Alle Details finden Sie unterhalb.",
+        ],
+        "en": [
+            "Good evening, and welcome to your market brief.",
+            (
+                "Let's begin with macroeconomics. Central bank policymakers kept benchmark interest "
+                "rates steady today while highlighting moderating inflation trends across major "
+                "service categories and resilient household demand across regional economies. "
+                "Investors are taking a measured, wait-and-see stance ahead of next week's labor "
+                "and manufacturing releases."
+            ),
+            (
+                "On the corporate side, cloud infrastructure spending continues to climb briskly "
+                "as enterprise teams expand deployments of artificial intelligence tools and "
+                "specialized semiconductor clusters heading into the new fiscal year. Analysts "
+                "note that strong order backlogs are giving equity markets a clear tailwind today."
+            ),
+            (
+                "Meanwhile, European natural gas prices eased slightly on healthy storage levels "
+                "and steady liquefied natural gas arrivals, helping calm inflation concerns across "
+                "industrial sectors and transport networks. Market sentiment around energy supply "
+                "balances remains broadly constructive as winter progresses."
+            ),
+            "Wrapping up, overall sentiment feels balanced today. Full stories appear right below.",
+        ],
+        "ru": [
+            "Добрый вечер и добро пожаловать на рыночный брифинг.",
+            (
+                "Сначала обратим внимание на макроэкономику. Регуляторы сохранили ключевые ставки "
+                "на прежнем уровне, отметив постепенное замедление инфляционного давления в секторе "
+                "услуг и устойчивую динамику потребительского спроса в основных регионах мира. "
+                "Инвесторы пока сохраняют взвешенную и выжидательную позицию перед новыми публикациями "
+                "деловой статистики."
+            ),
+            (
+                "На корпоративном направлении заметный рост показывают инвестиции в облачную "
+                "инфраструктуру и решения на базе искусственного интеллекта, поскольку крупные "
+                "компании расширяют закупки вычислительных мощностей и специализированных процессоров "
+                "на следующий год. Эта тенденция формирует для фондового рынка устойчивый позитивный "
+                "импульс."
+            ),
+            (
+                "Кроме того, на энергетическом рынке цены на газ в Европе стабилизируются на фоне "
+                "высокой заполненности хранилищ и стабильных поставок сжиженного природного газа, "
+                "что заметно снижает опасения по поводу зимних перебоев. Участники рынка оценивают "
+                "такой баланс предложения как вполне комфортный."
+            ),
+            "В завершение общий настрой рынка остаётся сбалансированным. Подробности ждут вас ниже.",
+        ],
+    }
+
+    for lang in ("de", "en", "ru"):
+        sample_articles = [
+            NewsArticleItem(
+                id=f"{lang}-macro-1",
+                title=f"{lang} Macro headline",
+                summary="Central bank policymakers left rates unchanged amid cooling inflation and stable employment data.",
+                source="Source A",
+                published_at="2026-12-22T17:30:00+00:00",
+                category="politics",
+                category_label="Macro",
+                original_url="https://example.com/macro",
+                url="https://example.com/macro",
+                language=lang,  # type: ignore[arg-type]
+                topics=["macro"],
+                related_tickers=[],
+                sentiment_score=52.0,
+                sentiment_label="neutral",
+            ),
+            NewsArticleItem(
+                id=f"{lang}-tech-2",
+                title=f"{lang} Tech headline",
+                summary="Enterprise demand for cloud infrastructure and AI semiconductors expanded rapidly this quarter.",
+                source="Source B",
+                published_at="2026-12-22T16:30:00+00:00",
+                category="companies",
+                category_label="Tech",
+                original_url="https://example.com/tech",
+                url="https://example.com/tech",
+                language=lang,  # type: ignore[arg-type]
+                topics=["tech_ai"],
+                related_tickers=["NVDA"],
+                sentiment_score=74.0,
+                sentiment_label="positive",
+            ),
+            NewsArticleItem(
+                id=f"{lang}-energy-3",
+                title=f"{lang} Energy headline",
+                summary="European gas storage remains well supplied as liquefied natural gas shipments arrive steadily.",
+                source="Source C",
+                published_at="2026-12-22T15:30:00+00:00",
+                category="markets",
+                category_label="Energy",
+                original_url="https://example.com/energy",
+                url="https://example.com/energy",
+                language=lang,  # type: ignore[arg-type]
+                topics=["energy_commodities"],
+                related_tickers=[],
+                sentiment_score=60.0,
+                sentiment_label="positive",
+            ),
+        ]
+
+        recorded_calls: list[tuple[str, dict]] = []
+
+        async def fake_post(self, url, headers=None, json=None):  # noqa: A002
+            recorded_calls.append((url, json))
+            req = httpx.Request("POST", url)
+            if "tts" in url.lower():
+                pcm_b64 = base64.b64encode(b"\x00\x00" * 100).decode("ascii")
+                return httpx.Response(
+                    200,
+                    json={
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "inlineData": {
+                                                "mimeType": "audio/L16;rate=24000",
+                                                "data": pcm_b64,
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    request=req,
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {
+                            "content": {
+                                "parts": [{"text": __import__("json").dumps(polished_map[lang], ensure_ascii=False)}]
+                            }
+                        }
+                    ]
+                },
+                request=req,
+            )
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+        mp3_path, json_path, manifest = asyncio.run(
+            gdb.generate_for_language(
+                articles=sample_articles,
+                lang=lang,  # type: ignore[arg-type]
+                now=now,
+                output_dir=tmp_path / lang,
+            )
+        )
+        assert mp3_path.exists() and mp3_path.read_bytes() == synthetic_mp3
+        assert json_path.exists()
+
+        text_calls = [(u, p) for u, p in recorded_calls if "tts" not in u.lower()]
+        tts_calls = [(u, p) for u, p in recorded_calls if "tts" in u.lower()]
+        assert len(text_calls) == 1
+        assert len(tts_calls) == 1
+
+        tts_payload = tts_calls[0][1]
+        assert "systemInstruction" not in tts_payload
+        tts_text = tts_payload["contents"][0]["parts"][0]["text"]
+        assert tts_text.startswith(expected_greetings[lang])
+        for forbidden in forbidden_substrings:
+            assert forbidden not in tts_text
+        for ch in ('"', "«", "»", "„", "“", "”", "#", "*", "_", "~", "`", "^", "[", "]"):
+            assert ch not in tts_text
+
+        assert manifest["durationSec"] == 24.0
+        segs = manifest["segments"]
+        assert len(segs) == 5
+        assert segs[0]["startSec"] == 0.0
+        for i in range(1, len(segs)):
+            assert segs[i]["startSec"] == segs[i - 1]["endSec"]
+        assert segs[-1]["endSec"] == 24.0
+
+        intro_dur = segs[0]["endSec"] - segs[0]["startSec"]
+        story_dur = segs[1]["endSec"] - segs[1]["startSec"]
+        assert story_dur > intro_dur
+
+
+def test_gemini_pacing_and_429_retry_backoff_and_edge_fallback(
+    monkeypatch,
+    tmp_path,
+) -> None:
+    import asyncio
+    from datetime import datetime, timezone
+    import shutil
+    import time
+    import httpx
+    from scripts import generate_daily_briefing as gdb
+
+    # Env var parsing checks.
+    monkeypatch.delenv("GEMINI_CALL_DELAY_SEC", raising=False)
+    assert gdb._get_gemini_call_delay_sec() == 15.0
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "0")
+    assert gdb._get_gemini_call_delay_sec() == 0.0
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "not-a-number")
+    assert gdb._get_gemini_call_delay_sec() == 15.0
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "-5")
+    assert gdb._get_gemini_call_delay_sec() == 15.0
+
+    # GeminiCallPacer sleep behavior.
+    clock = [100.0]
+    pacer_sleeps: list[float] = []
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+
+    async def fake_sleep(seconds: float) -> None:
+        pacer_sleeps.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+    pacer = gdb.GeminiCallPacer(delay_sec=15.0)
+    asyncio.run(pacer.wait_before_call(purpose="text", lang="de"))
+    assert pacer_sleeps == []
+    pacer.mark_call_finished()
+    clock[0] += 2.5
+    asyncio.run(pacer.wait_before_call(purpose="TTS", lang="de"))
+    assert pacer_sleeps == [12.5]
+
+    # _post_gemini_with_retry: Retry-After header followed by HTTP 200.
+    retry_sleeps: list[float] = []
+
+    async def capture_sleep(seconds: float) -> None:
+        retry_sleeps.append(seconds)
+
+    monkeypatch.setattr(asyncio, "sleep", capture_sleep)
+
+    attempts_with_header = [0]
+
+    async def post_retry_after(self, url, headers=None, json=None):  # noqa: A002
+        attempts_with_header[0] += 1
+        req = httpx.Request("POST", url)
+        if attempts_with_header[0] == 1:
+            return httpx.Response(429, headers={"Retry-After": "25"}, text="rate limited", request=req)
+        return httpx.Response(200, json={"ok": True}, request=req)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post_retry_after)
+    resp = asyncio.run(
+        gdb._post_gemini_with_retry(
+            url="https://generativelanguage.googleapis.com/v1beta/models/test:generateContent",
+            api_key="test-key",
+            payload={"contents": []},
+            purpose="TTS",
+            lang="de",
+            timeout=10.0,
+        )
+    )
+    assert resp.status_code == 200
+    assert attempts_with_header[0] == 2
+    assert retry_sleeps == [25.0]
+
+    # _post_gemini_with_retry: persistent 429 without Retry-After -> 20s, 40s (max 2 retries).
+    retry_sleeps.clear()
+    attempts_persistent = [0]
+
+    async def post_always_429(self, url, headers=None, json=None):  # noqa: A002
+        attempts_persistent[0] += 1
+        req = httpx.Request("POST", url)
+        return httpx.Response(429, text="quota exceeded", request=req)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post_always_429)
+    resp_429 = asyncio.run(
+        gdb._post_gemini_with_retry(
+            url="https://generativelanguage.googleapis.com/v1beta/models/test:generateContent",
+            api_key="test-key",
+            payload={"contents": []},
+            purpose="TTS",
+            lang="en",
+            timeout=10.0,
+        )
+    )
+    assert resp_429.status_code == 429
+    assert attempts_persistent[0] == 3
+    assert retry_sleeps == [20.0, 40.0]
+
+    # generate_for_language falls back cleanly to edge-tts after Gemini TTS exhausts 429 retries.
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "0")
+    monkeypatch.setattr(shutil, "which", lambda cmd: "/usr/bin/ffmpeg" if cmd == "ffmpeg" else None)
+
+    tts_attempts = [0]
+
+    async def post_text_ok_tts_429(self, url, headers=None, json=None):  # noqa: A002
+        req = httpx.Request("POST", url)
+        if "tts" in url.lower():
+            tts_attempts[0] += 1
+            return httpx.Response(429, text="quota exceeded", request=req)
+        return httpx.Response(500, text="skip smoothing", request=req)
+
+    edge_calls: list[str] = []
+    synthetic_seg_mp3 = _make_synthetic_mp3(100)  # 2.40 s per segment
+
+    async def fake_edge_synth(text: str, voice: str, rate: str = "+4%", pitch: str = "+0Hz") -> bytes:
+        edge_calls.append(text)
+        return synthetic_seg_mp3
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post_text_ok_tts_429)
+    monkeypatch.setattr(gdb, "synthesize_segment_mp3", fake_edge_synth)
+
+    retry_sleeps.clear()
+    now = datetime(2026, 12, 22, 18, 30, tzinfo=timezone.utc)
+    mp3_path, json_path, manifest = asyncio.run(
+        gdb.generate_for_language(
+            articles=[],
+            lang="de",
+            now=now,
+            output_dir=tmp_path / "fallback",
+        )
+    )
+    assert tts_attempts[0] == 3
+    assert 20.0 in retry_sleeps and 40.0 in retry_sleeps
+    assert len(edge_calls) == len(manifest["segments"]) == 2
+    assert mp3_path.exists() and mp3_path.read_bytes() == synthetic_seg_mp3 * 2
+    assert json_path.exists()
+    assert manifest["durationSec"] == 4.8
+    assert manifest["segments"][0]["text"].startswith("Guten Abend")
+
