@@ -210,32 +210,35 @@ function ArticleCard({
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {article.related_tickers.slice(0, 4).map((ticker) => (
-                  <Link
-                    key={ticker}
-                    href={`/stock/${encodeURIComponent(ticker)}`}
-                    className={`rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-ink transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
-                  >
-                    {ticker}
-                  </Link>
-                ))}
-              </div>
+            <div className="mt-6">
+              <div className="hairline-divider" aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {article.related_tickers.slice(0, 4).map((ticker) => (
+                    <Link
+                      key={ticker}
+                      href={`/stock/${encodeURIComponent(ticker)}`}
+                      className={`rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-medium text-ink transition-colors duration-200 hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+                    >
+                      {ticker}
+                    </Link>
+                  ))}
+                </div>
 
-              <div className="flex items-center gap-3">
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${sentimentClass}`}
-                >
-                  {sentimentLabel}
-                </span>
-                <Link
-                  href={`/news/${encodeURIComponent(article.id)}`}
-                  className={`inline-flex items-center gap-1 rounded text-xs font-semibold text-brand transition hover:text-brand-hover ${FOCUS_RING}`}
-                >
-                  {t.news.readArticle}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${sentimentClass}`}
+                  >
+                    {sentimentLabel}
+                  </span>
+                  <Link
+                    href={`/news/${encodeURIComponent(article.id)}`}
+                    className={`inline-flex items-center gap-1 rounded text-xs font-semibold text-brand transition-colors duration-200 hover:text-brand-hover ${FOCUS_RING}`}
+                  >
+                    {t.news.readArticle}
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -312,32 +315,35 @@ function ArticleCard({
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
-          <div className="flex flex-wrap items-center gap-1">
-            {article.related_tickers.slice(0, 3).map((ticker) => (
-              <Link
-                key={ticker}
-                href={`/stock/${encodeURIComponent(ticker)}`}
-                className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary transition hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
-              >
-                {ticker}
-              </Link>
-            ))}
-          </div>
+        <div className="mt-4">
+          <div className="hairline-divider" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+            <div className="flex flex-wrap items-center gap-1">
+              {article.related_tickers.slice(0, 3).map((ticker) => (
+                <Link
+                  key={ticker}
+                  href={`/stock/${encodeURIComponent(ticker)}`}
+                  className={`rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary transition-colors duration-200 hover:bg-brand-soft hover:text-brand ${FOCUS_RING}`}
+                >
+                  {ticker}
+                </Link>
+              ))}
+            </div>
 
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
-            >
-              {sentimentLabel}
-            </span>
-            <Link
-              href={`/news/${encodeURIComponent(article.id)}`}
-              aria-label={`${t.news.readArticle}: ${article.title}`}
-              className={`rounded text-xs font-semibold text-brand transition hover:text-brand-hover ${FOCUS_RING}`}
-            >
-              {t.news.readShort}
-            </Link>
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${sentimentClass}`}
+              >
+                {sentimentLabel}
+              </span>
+              <Link
+                href={`/news/${encodeURIComponent(article.id)}`}
+                aria-label={`${t.news.readArticle}: ${article.title}`}
+                className={`rounded text-xs font-semibold text-brand transition-colors duration-200 hover:text-brand-hover ${FOCUS_RING}`}
+              >
+                {t.news.readShort}
+              </Link>
+            </div>
           </div>
         </div>
       </div>

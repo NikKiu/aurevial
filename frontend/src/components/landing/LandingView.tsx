@@ -309,20 +309,21 @@ export function LandingView() {
       masterTriggerRef.current = timeline.scrollTrigger ?? null;
 
       // Normalized 0.00 -> 1.00 choreography locked to the 5 chapters.
+      // Strict 0.02 zero-opacity gaps centered at 0.20, 0.40, 0.60, and 0.80 prevent any text overlap.
       timeline
-        // Station 0 out
-        .to(stations[0], { autoAlpha: 0, scale: 1.05, y: -18, duration: 0.07 }, 0.14)
-        // Station 1 in & out
-        .to(stations[1], { autoAlpha: 1, scale: 1, y: 0, duration: 0.06 }, 0.17)
-        .to(stations[1], { autoAlpha: 0, scale: 1.05, y: -18, duration: 0.06 }, 0.35)
-        // Station 2 in & out
-        .to(stations[2], { autoAlpha: 1, scale: 1, y: 0, duration: 0.06 }, 0.37)
-        .to(stations[2], { autoAlpha: 0, scale: 1.05, y: -18, duration: 0.06 }, 0.55)
-        // Station 3 in & out
-        .to(stations[3], { autoAlpha: 1, scale: 1, y: 0, duration: 0.06 }, 0.57)
-        .to(stations[3], { autoAlpha: 0, scale: 1.05, y: -18, duration: 0.06 }, 0.75)
-        // Station 4 in and hold through final camera reveal
-        .to(stations[4], { autoAlpha: 1, scale: 1, y: 0, duration: 0.07 }, 0.77)
+        // Station 0 out (0.145 -> 0.190), clean gap 0.190 -> 0.210
+        .to(stations[0], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.145)
+        // Station 1 in (0.210 -> 0.255) & out (0.345 -> 0.390), clean gap 0.390 -> 0.410
+        .to(stations[1], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.21)
+        .to(stations[1], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.345)
+        // Station 2 in (0.410 -> 0.455) & out (0.545 -> 0.590), clean gap 0.590 -> 0.610 (zero overlap with Station 3)
+        .to(stations[2], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.41)
+        .to(stations[2], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.545)
+        // Station 3 in (0.610 -> 0.655) & out (0.745 -> 0.790), clean gap 0.790 -> 0.810
+        .to(stations[3], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.61)
+        .to(stations[3], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.745)
+        // Station 4 in (0.810 -> 0.860) and hold through final camera reveal
+        .to(stations[4], { autoAlpha: 1, scale: 1, y: 0, duration: 0.05, ease: "power2.out" }, 0.81)
         .set({}, {}, 1.0);
 
       // Sync immediately in case the browser restored a non-zero scroll offset on reload.
@@ -456,9 +457,9 @@ export function LandingView() {
       : t.sentiment.neutral;
 
   const primaryCtaClass =
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink shadow-md shadow-brand/15 transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-11 sm:px-4 sm:text-[13px]";
+    "group inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_10px_24px_-10px_rgba(17,34,77,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_28px_-10px_rgba(17,34,77,0.52)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_10px_24px_-10px_rgba(212,175,55,0.36)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_14px_28px_-10px_rgba(229,199,107,0.46)] sm:min-h-11 sm:px-4 sm:text-[13px]";
   const secondaryCtaClass =
-    "landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition hover:-translate-y-0.5 hover:border-gold-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-11 sm:px-4 sm:text-[13px]";
+    "group landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A67C1E]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:border-[#E5C76B]/50 sm:min-h-11 sm:px-4 sm:text-[13px]";
 
   const watchlistPreview = tickers.length > 0 ? tickers.slice(0, 4) : ["NVDA", "SAP.DE", "AFX.DE"];
 
@@ -534,7 +535,7 @@ export function LandingView() {
             <div className="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
               <Link href="/market" className={primaryCtaClass}>
                 <span>{t.landing.ctaMarket}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
               <Link href="/news" className={secondaryCtaClass}>
                 <span>{t.landing.ctaNews}</span>
@@ -543,21 +544,35 @@ export function LandingView() {
 
             <HudGlassCard
               aria-label={t.landing.indexPillAria}
-              className="mt-6 inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5"
+              className="mt-6 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3.5 py-2.5"
             >
-              {displayIndices.slice(0, 3).map((idx) => (
-                <div key={idx.symbol} className="flex items-baseline gap-1.5">
-                  <span className="text-[11px] font-medium text-ink-secondary">{idx.name}</span>
-                  <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-                    {formatIndexPoints(idx.price, locale)}
-                  </span>
-                  <span
-                    className={`font-mono text-[10px] font-semibold tabular-nums ${
-                      (idx.change_percent ?? 0) >= 0 ? "text-positive" : "text-negative"
-                    }`}
-                  >
-                    {formatPercent(idx.change_percent, true, 2, locale)}
-                  </span>
+              {isLiveIndices && (
+                <span className="relative flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-55 motion-reduce:hidden" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
+                </span>
+              )}
+              {displayIndices.slice(0, 3).map((idx, i) => (
+                <div key={idx.symbol} className="flex items-center gap-3">
+                  {i > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-3.5 w-px bg-gradient-to-b from-transparent via-line-strong/80 to-transparent sm:block"
+                    />
+                  )}
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-[11px] font-medium text-ink-secondary">{idx.name}</span>
+                    <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
+                      {formatIndexPoints(idx.price, locale)}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] font-semibold tabular-nums ${
+                        (idx.change_percent ?? 0) >= 0 ? "text-positive" : "text-negative"
+                      }`}
+                    >
+                      {formatPercent(idx.change_percent, true, 2, locale)}
+                    </span>
+                  </div>
                 </div>
               ))}
               {!isLiveIndices && (
@@ -569,7 +584,7 @@ export function LandingView() {
           </div>
 
           {!reducedMotion && (
-            <div className="pointer-events-none inline-flex w-fit self-start items-center gap-2 rounded-full border border-[#11224D]/15 bg-white/88 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#11224D] shadow-sm backdrop-blur-md dark:border-[#E5C76B]/25 dark:bg-[#060913]/82 dark:text-[#F6F5F1] dark:shadow-md lg:absolute lg:bottom-8 lg:left-10">
+            <div className="pointer-events-none inline-flex w-fit self-start items-center gap-2 rounded-full border border-[#11224D]/15 bg-white/88 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#11224D] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_20px_-8px_rgba(17,34,77,0.16)] backdrop-blur-md dark:border-[#E5C76B]/25 dark:bg-[#060913]/82 dark:text-[#F6F5F1] dark:shadow-[inset_0_1px_0_rgba(229,199,107,0.2),0_10px_24px_-8px_rgba(0,0,0,0.55)] lg:absolute lg:bottom-8 lg:left-10">
               <ArrowDown className="h-3.5 w-3.5 shrink-0 text-[#A67C1E] dark:text-[#E5C76B]" aria-hidden="true" />
               <span>{t.landing.scrollCue}</span>
             </div>
@@ -591,13 +606,19 @@ export function LandingView() {
                 {t.landing.s1Eyebrow}
               </span>
               <span
-                className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ${
                   isLiveIndices
                     ? "border-positive/35 bg-positive-soft text-positive"
                     : "border-gold/30 bg-gold-soft text-gold-text"
                 }`}
               >
-                {isLiveIndices ? t.common.live : t.landing.simulatedBadge}
+                {isLiveIndices && (
+                  <span className="relative flex h-1.5 w-1.5 items-center justify-center" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-60 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
+                  </span>
+                )}
+                <span>{isLiveIndices ? t.common.live : t.landing.simulatedBadge}</span>
               </span>
             </div>
             <h2 className="mt-2 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
@@ -616,7 +637,7 @@ export function LandingView() {
               return (
                 <HudGlassCard
                   key={idx.symbol}
-                  className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 lg:flex-col lg:items-stretch lg:gap-1.5 lg:p-3"
+                  className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 lg:flex-col lg:items-stretch lg:gap-2 lg:p-3"
                 >
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -632,6 +653,8 @@ export function LandingView() {
                       className="hidden h-6 w-14 shrink-0 sm:block"
                     />
                   </div>
+
+                  <div className="hairline-divider hidden lg:block" aria-hidden="true" />
 
                   <div className="flex shrink-0 items-center gap-2 lg:justify-between">
                     <div className="text-right lg:text-left">
@@ -742,6 +765,7 @@ export function LandingView() {
                   <p className="mt-2 line-clamp-2 text-xs font-medium leading-snug text-ink sm:text-[13px]">
                     {card.title}
                   </p>
+                  <div className="hairline-divider mt-2.5" aria-hidden="true" />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-ink-muted">
                     <span className="truncate font-mono">
                       {card.isSample ? card.source : `${card.source} · ${card.topicLabel}`}
@@ -759,7 +783,7 @@ export function LandingView() {
             <div className="pt-1">
               <Link href="/news" className={secondaryCtaClass}>
                 <span>{t.landing.s3Cta}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
           </div>
@@ -792,7 +816,8 @@ export function LandingView() {
             </p>
 
             {/* 3D Curve Comparison Legend */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line/60 py-2.5 font-mono text-[11px]">
+            <div className="hairline-divider mt-3.5" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 font-mono text-[11px]">
               <span className="inline-flex items-center gap-1.5 text-ink">
                 <span
                   className="h-2 w-4 rounded-full"
@@ -818,6 +843,7 @@ export function LandingView() {
                 SAP.DE
               </span>
             </div>
+            <div className="hairline-divider" aria-hidden="true" />
 
             {/* Compact Watchlist Preview */}
             <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -833,13 +859,19 @@ export function LandingView() {
                 {watchlistPreview.map((symbol) => (
                   <span
                     key={symbol}
-                    className="rounded-lg border border-line/80 bg-elevated/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-ink tabular-nums"
+                    className="rounded-lg border border-line/80 bg-elevated/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-ink tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] transition-colors duration-200 hover:border-[#A67C1E]/40 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-[#E5C76B]/45"
                   >
                     {symbol}
                   </span>
                 ))}
               </div>
-              <span className="font-mono text-[10px] text-ink-muted">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-ink-muted">
+                {syncMode === "supabase" && (
+                  <span className="relative flex h-1.5 w-1.5 items-center justify-center" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-55 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
+                  </span>
+                )}
                 {syncMode === "supabase"
                   ? t.landing.watchlistSyncCloud
                   : t.landing.watchlistSyncLocal}
@@ -851,13 +883,13 @@ export function LandingView() {
               {user ? (
                 <Link href="/watchlist" className={primaryCtaClass}>
                   <span>{t.landing.s4ToWatchlist.replace(" →", "")}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               ) : (
                 <>
                   <Link href="/login?mode=signup" className={primaryCtaClass}>
                     <span>{t.landing.s4CreateAccount}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                   <Link href="/login" className={secondaryCtaClass}>
                     <span>{t.landing.s4SignIn}</span>

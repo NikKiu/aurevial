@@ -35,18 +35,42 @@ function getScoreColor(score: number): { stroke: string; text: string; bg: strin
 export function ScoreBadge({
   score,
   size = "md",
+  variant = "ring",
 }: {
   score: number;
   size?: "sm" | "md" | "lg";
+  variant?: "ring" | "bar";
 }) {
   const { t } = useTranslation();
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const color = getScoreColor(clamped);
 
+  if (variant === "bar") {
+    return (
+      <div
+        className="inline-flex items-center gap-2"
+        aria-label={interpolate(t.stock.scoreAria, { score: clamped })}
+      >
+        <span className={`w-7 text-right font-mono text-xs font-bold tabular-nums ${color.text}`}>
+          {clamped}
+        </span>
+        <div
+          className="h-1.5 w-14 overflow-hidden rounded-full bg-line/75 shadow-[inset_0_1px_2px_rgba(11,19,43,0.12)] dark:bg-white/10"
+          aria-hidden="true"
+        >
+          <div
+            className="h-full rounded-full transition-[width] duration-300 ease-out"
+            style={{ width: `${clamped}%`, backgroundColor: color.stroke }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (size === "sm") {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${color.bg} ${color.text}`}
+        className={`inline-flex items-center justify-center rounded-md border border-line/60 px-2 py-0.5 font-mono text-xs font-bold tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ${color.bg} ${color.text}`}
       >
         {clamped}
       </span>

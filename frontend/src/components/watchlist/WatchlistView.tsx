@@ -197,7 +197,7 @@ export function WatchlistView() {
         <button
           id="watchlist-add-submit"
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(17,34,77,0.38)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_6px_16px_-6px_rgba(212,175,55,0.35)]"
         >
           <Plus className="h-4 w-4" />
           {t.watchlist.addButton}
@@ -225,7 +225,7 @@ export function WatchlistView() {
                 key={symbol}
                 type="button"
                 onClick={() => void addTicker(symbol)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 font-mono text-xs font-semibold text-ink transition hover:bg-brand-soft hover:text-brand"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 font-mono text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-soft hover:text-brand"
               >
                 <Plus className="h-3 w-3" />
                 {symbol}
@@ -243,14 +243,14 @@ export function WatchlistView() {
               <SpotlightCard
                 as="article"
                 key={symbol}
-                className="flex flex-col justify-between rounded-2xl p-5"
+                className="group flex flex-col justify-between rounded-2xl p-5 transition-all duration-200"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/stock/${encodeURIComponent(symbol)}`}
-                        className="font-mono text-base font-semibold text-ink transition hover:text-brand"
+                        className="font-mono text-base font-semibold text-ink transition-colors duration-200 group-hover:text-brand hover:text-brand"
                       >
                         {symbol}
                       </Link>
@@ -270,48 +270,54 @@ export function WatchlistView() {
                 </div>
 
                 {detail ? (
-                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3.5">
-                    <div className="font-mono tabular-nums">
-                      <p className="text-lg font-semibold text-ink">
-                        {formatPrice(detail.price, detail.currency, locale)}{" "}
-                        <span className="text-[11px] font-medium text-ink-muted">
-                          {formatCurrencyCode(detail.currency)}
-                        </span>
-                      </p>
-                      <p
-                        className={`text-xs font-medium ${
-                          detail.change_percent === null
-                            ? "text-ink-muted"
-                            : isPos
-                            ? "text-positive"
-                            : "text-negative"
-                        }`}
-                      >
-                        {formatPercent(detail.change_percent, true, 2, locale)}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-1.5">
-                      <div className="flex items-center gap-2">
-                        <SignalBadge signal={detail.score.signal} />
-                        <ScoreBadge score={detail.score.total_score} size="sm" />
+                  <div className="mt-4">
+                    <div className="hairline-divider" aria-hidden="true" />
+                    <div className="flex flex-wrap items-end justify-between gap-3 pt-3.5">
+                      <div className="font-mono tabular-nums">
+                        <p className="text-lg font-semibold text-ink">
+                          {formatPrice(detail.price, detail.currency, locale)}{" "}
+                          <span className="text-[11px] font-medium text-ink-muted">
+                            {formatCurrencyCode(detail.currency)}
+                          </span>
+                        </p>
+                        <p
+                          className={`text-xs font-medium ${
+                            detail.change_percent === null
+                              ? "text-ink-muted"
+                              : isPos
+                              ? "text-positive"
+                              : "text-negative"
+                          }`}
+                        >
+                          {formatPercent(detail.change_percent, true, 2, locale)}
+                        </p>
                       </div>
-                      <p className="font-mono text-[10px] text-ink-muted tabular-nums">
-                        {t.common.asOf}: {formatTimestamp(detail.updated_at, locale)}
-                      </p>
+
+                      <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex items-center gap-2">
+                          <SignalBadge signal={detail.score.signal} />
+                          <ScoreBadge score={detail.score.total_score} size="sm" />
+                        </div>
+                        <p className="font-mono text-[10px] text-ink-muted tabular-nums">
+                          {t.common.asOf}: {formatTimestamp(detail.updated_at, locale)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5 text-xs text-ink-muted">
-                    <span>
-                      {detail === null ? t.watchlist.unavailable : t.watchlist.loadingQuote}
-                    </span>
-                    <Link
-                      href={`/stock/${encodeURIComponent(symbol)}`}
-                      className="font-medium text-brand hover:underline"
-                    >
-                      {t.watchlist.openDetails}
-                    </Link>
+                  <div className="mt-4">
+                    <div className="hairline-divider" aria-hidden="true" />
+                    <div className="flex items-center justify-between pt-3.5 text-xs text-ink-muted">
+                      <span>
+                        {detail === null ? t.watchlist.unavailable : t.watchlist.loadingQuote}
+                      </span>
+                      <Link
+                        href={`/stock/${encodeURIComponent(symbol)}`}
+                        className="font-medium text-brand hover:underline"
+                      >
+                        {t.watchlist.openDetails}
+                      </Link>
+                    </div>
                   </div>
                 )}
               </SpotlightCard>

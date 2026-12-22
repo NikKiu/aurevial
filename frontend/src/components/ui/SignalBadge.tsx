@@ -6,11 +6,18 @@ const SIGNAL_STYLES: Record<SignalCategory, string> = {
   "Strong Buy":
     "bg-positive-soft text-positive border-positive-border",
   Watch:
-    "bg-brand-soft text-brand border-brand/30",
+    "bg-brand-soft text-brand border-brand/35",
   Hold:
-    "bg-amber-500/10 text-amber-800 border-amber-500/25 dark:text-amber-300 dark:border-amber-400/25",
+    "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300 dark:border-amber-400/30",
   Avoid:
     "bg-negative-soft text-negative border-negative-border",
+};
+
+const SIGNAL_DOT_STYLES: Record<SignalCategory, string> = {
+  "Strong Buy": "bg-positive",
+  Watch: "bg-brand",
+  Hold: "bg-amber-500 dark:bg-amber-300",
+  Avoid: "bg-negative",
 };
 
 export function SignalBadge({
@@ -21,11 +28,13 @@ export function SignalBadge({
   className?: string;
 }) {
   const style = SIGNAL_STYLES[signal] || SIGNAL_STYLES.Hold;
+  const dot = SIGNAL_DOT_STYLES[signal] || SIGNAL_DOT_STYLES.Hold;
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${style} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(11,19,43,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.38)] ${style} ${className}`}
     >
-      {signal}
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+      <span>{signal}</span>
     </span>
   );
 }

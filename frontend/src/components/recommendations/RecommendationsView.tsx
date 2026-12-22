@@ -250,7 +250,7 @@ export function RecommendationsView() {
             <div className="editorial-surface hidden overflow-hidden rounded-2xl md:block">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-line/70 bg-elevated/45 text-xs font-medium uppercase tracking-wider text-ink-muted">
+                  <thead className="border-b border-line/70 bg-elevated/55 text-xs font-medium uppercase tracking-wider text-ink-muted">
                     <tr>
                       <th className="px-4 py-3.5 text-center" aria-label={t.recommendations.colWatch}>
                         ★
@@ -286,7 +286,7 @@ export function RecommendationsView() {
                               setPreviewItem(item);
                             }
                           }}
-                          className="group cursor-pointer transition hover:bg-elevated/55 focus-visible:bg-elevated/60 focus-visible:outline-none"
+                          className="group cursor-pointer transition-colors duration-200 hover:bg-[#B8923A]/[0.065] focus-visible:bg-[#B8923A]/[0.08] focus-visible:outline-none dark:hover:bg-[#E5C76B]/[0.06] dark:focus-visible:bg-[#E5C76B]/[0.08]"
                         >
                           <td
                             className="px-4 py-4 text-center align-middle"
@@ -336,7 +336,7 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 align-middle">
                             <div className="flex justify-center">
-                              <ScoreBadge score={item.score} size="md" />
+                              <ScoreBadge score={item.score} variant="bar" />
                             </div>
                           </td>
                           <td className="px-4 py-4 align-middle">
@@ -606,10 +606,10 @@ export function RecommendationsView() {
               <WatchlistButton ticker={previewItem.ticker} />
               <Link
                 href={`/stock/${encodeURIComponent(previewItem.ticker)}`}
-                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-hover ${FOCUS_RING}`}
+                className={`group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(17,34,77,0.38)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_6px_16px_-6px_rgba(212,175,55,0.35)] ${FOCUS_RING}`}
               >
                 <span>{t.recommendations.quickPreview.openFullAnalysis}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
           </aside>

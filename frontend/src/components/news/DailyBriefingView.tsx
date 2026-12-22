@@ -347,31 +347,34 @@ function FocusEventCard({
         </div>
 
         {/* Footer: source, time, editorial & original links */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-3.5 text-xs">
-          <div className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
-            <span className="truncate font-medium">{lead.source}</span>
-            {relTime && <span className="shrink-0 text-ink-muted">· {relTime}</span>}
-          </div>
+        <div className="mt-5">
+          <div className="hairline-divider" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 text-xs">
+            <div className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+              <span className="truncate font-medium">{lead.source}</span>
+              {relTime && <span className="shrink-0 text-ink-muted">· {relTime}</span>}
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={`/news/${encodeURIComponent(lead.id)}`}
-              className={`inline-flex items-center gap-1 rounded font-semibold text-brand transition hover:text-brand-hover ${FOCUS_RING}`}
-            >
-              <span>{t.news.briefing.readEditorial}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            {safeOriginalUrl && (
-              <a
-                href={safeOriginalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 rounded font-medium text-ink-secondary transition hover:text-gold-text ${FOCUS_RING}`}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/news/${encodeURIComponent(lead.id)}`}
+                className={`inline-flex items-center gap-1 rounded font-semibold text-brand transition-colors duration-200 hover:text-brand-hover ${FOCUS_RING}`}
               >
-                <span>{t.news.briefing.openOriginalSource}</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            )}
+                <span>{t.news.briefing.readEditorial}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+              {safeOriginalUrl && (
+                <a
+                  href={safeOriginalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 rounded font-medium text-ink-secondary transition-colors duration-200 hover:text-gold-text ${FOCUS_RING}`}
+                >
+                  <span>{t.news.briefing.openOriginalSource}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>

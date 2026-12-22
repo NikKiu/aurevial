@@ -85,7 +85,7 @@ export function ScoringSimulatorOverlay() {
 
   return (
     <HudGlassCard className="w-full rounded-2xl p-3.5 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2.5 sm:pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
             {t.landing.simulator.eyebrow}
@@ -94,10 +94,14 @@ export function ScoringSimulatorOverlay() {
             {t.landing.simulator.title}
           </h3>
         </div>
-        <span className="rounded-full border border-gold/25 bg-gold-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-gold-text">
+        <span className="rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-gold-text shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(229,199,107,0.16)]">
           {t.landing.simulatedBadge}
         </span>
       </div>
+      <div
+        className="h-px w-full bg-gradient-to-r from-gold/40 via-line-strong/65 to-transparent"
+        aria-hidden="true"
+      />
 
       <div
         role="group"
@@ -112,10 +116,10 @@ export function ScoringSimulatorOverlay() {
               type="button"
               aria-pressed={active}
               onClick={() => selectTicker(sample)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 active
-                  ? "border-brand bg-brand text-brand-ink"
-                  : "border-line bg-elevated/60 text-ink-secondary hover:border-gold-text hover:text-ink"
+                  ? "border-brand bg-brand text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_-4px_rgba(17,34,77,0.35)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(212,175,55,0.35)]"
+                  : "border-line bg-elevated/60 text-ink-secondary hover:-translate-y-0.5 hover:border-[#A67C1E]/40 hover:text-ink dark:hover:border-[#E5C76B]/45"
               }`}
             >
               {sample}
@@ -216,7 +220,7 @@ export function ScoringSimulatorOverlay() {
         </div>
       </div>
 
-      <div className="mt-3 rounded-xl border border-line/70 bg-elevated/55 px-3 py-2">
+      <div className="mt-3 rounded-xl border border-line/70 bg-elevated/55 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <p
           data-testid="simulator-formula"
           className="font-mono text-[10px] leading-relaxed text-ink tabular-nums sm:text-[11px]"
@@ -235,9 +239,9 @@ export function ScoringSimulatorOverlay() {
           return (
             <div
               key={key}
-              className={`flex flex-col rounded-lg border px-2 py-1 text-[10px] transition-colors ${
+              className={`flex flex-col rounded-lg border px-2 py-1 text-[10px] transition-all duration-200 ${
                 isCurrent
-                  ? RECOMMENDATION_STYLES[key]
+                  ? `${RECOMMENDATION_STYLES[key]} shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_6px_-2px_rgba(11,19,43,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_3px_8px_-2px_rgba(0,0,0,0.4)]`
                   : "border-line/60 bg-elevated/35 text-ink-muted"
               }`}
             >
