@@ -11,7 +11,8 @@ import os
 from pathlib import Path
 import re
 import sys
-from typing import Any
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 import edge_tts
@@ -293,26 +294,40 @@ def _format_spoken_date(now: datetime, lang: NewsLanguage) -> str:
     return f"{month_name} {now.day}"
 
 
+BERLIN_TZ = ZoneInfo("Europe/Berlin")
+BriefingEdition = Literal["morning", "noon", "evening"]
+
+
+def get_briefing_edition(now: datetime) -> BriefingEdition:
+    aware = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    berlin_hour = aware.astimezone(BERLIN_TZ).hour
+    if berlin_hour < 10:
+        return "morning"
+    if berlin_hour < 17:
+        return "noon"
+    return "evening"
+
+
 def _get_time_greeting(now: datetime, lang: NewsLanguage) -> str:
-    tz_offset_hours = 1 if lang == "de" else 3 if lang == "ru" else 0
-    local_hour = (now.astimezone(timezone.utc).hour + tz_offset_hours) % 24
-    if lang == "de":
-        if local_hour < 11:
-            return "Guten Morgen"
-        if local_hour < 17:
-            return "Guten Tag"
-        return "Guten Abend"
-    if lang == "ru":
-        if local_hour < 11:
-            return "Доброе утро"
-        if local_hour < 17:
-            return "Добрый день"
-        return "Добрый вечер"
-    if local_hour < 12:
-        return "Good morning"
-    if local_hour < 17:
-        return "Good afternoon"
-    return "Good evening"
+    edition = get_briefing_edition(now)
+    greetings: dict[NewsLanguage, dict[BriefingEdition, str]] = {
+        "de": {
+            "morning": "Guten Morgen",
+            "noon": "Guten Mittag",
+            "evening": "Guten Abend",
+        },
+        "en": {
+            "morning": "Good morning",
+            "noon": "Good afternoon",
+            "evening": "Good evening",
+        },
+        "ru": {
+            "morning": "Доброе утро",
+            "noon": "Добрый день",
+            "evening": "Добрый вечер",
+        },
+    }
+    return greetings[lang][edition]
 
 
 def _strip_noise_for_speech(text: str, lang: NewsLanguage) -> str:
@@ -516,7 +531,8 @@ def build_briefing_draft(
     pool = recent if len(recent) >= 6 else lang_articles
     pulse = compute_sentiment_pulse(pool)
     selected = select_top_articles(pool, now=now, count=3)
-    date_spoken = _format_spoken_date(now, lang)
+    now_berlin = now.astimezone(BERLIN_TZ)
+    date_spoken = _format_spoken_date(now_berlin, lang)
     greeting = _get_time_greeting(now, lang)
     labels = TOPIC_LABELS[lang]
     mood_phrase = MOOD_LABELS[lang][pulse.mood]
@@ -855,7 +871,7 @@ async def upload_to_supabase_storage(
         "apikey": service_role_key,
         "x-upsert": "true",
         "Content-Type": content_type,
-        "Cache-Control": "max-age=3600",
+        "cache-control": "300",
     }
     resp = await client.post(endpoint, headers=headers, content=content)
     if resp.status_code not in (200, 201):
@@ -943,8 +959,15 @@ async def generate_for_language(
     if manifest_segments:
         manifest_segments[-1]["endSec"] = duration_sec
 
+    now_utc = now.astimezone(timezone.utc)
+    now_berlin = now_utc.astimezone(BERLIN_TZ)
+    generated_at = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    edition = get_briefing_edition(now_utc)
+
     manifest: dict[str, Any] = {
-        "date": now.strftime("%Y-%m-%d"),
+        "date": now_berlin.strftime("%Y-%m-%d"),
+        "generatedAt": generated_at,
+        "edition": edition,
         "lang": lang,
         "durationSec": duration_sec,
         "mood": pulse.mood,

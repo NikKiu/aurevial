@@ -1445,6 +1445,29 @@ def test_daily_briefing_script_generation_and_schema() -> None:
     assert empty_pulse.mood == "neutral"
     assert len(empty_segments) == 2
 
+    # Europe/Berlin DST-safe edition and greeting checks (winter CET & summer CEST).
+    from scripts.generate_daily_briefing import _get_time_greeting, get_briefing_edition
+
+    assert get_briefing_edition(datetime(2026, 12, 22, 4, 50, tzinfo=timezone.utc)) == "morning"
+    assert get_briefing_edition(datetime(2026, 7, 15, 3, 50, tzinfo=timezone.utc)) == "morning"
+    assert get_briefing_edition(datetime(2026, 12, 22, 10, 50, tzinfo=timezone.utc)) == "noon"
+    assert get_briefing_edition(datetime(2026, 7, 15, 9, 50, tzinfo=timezone.utc)) == "noon"
+    assert get_briefing_edition(datetime(2026, 12, 22, 17, 50, tzinfo=timezone.utc)) == "evening"
+    assert get_briefing_edition(datetime(2026, 7, 15, 16, 50, tzinfo=timezone.utc)) == "evening"
+
+    morning_utc = datetime(2026, 12, 22, 4, 50, tzinfo=timezone.utc)
+    noon_utc = datetime(2026, 12, 22, 10, 50, tzinfo=timezone.utc)
+    evening_utc = datetime(2026, 12, 22, 17, 50, tzinfo=timezone.utc)
+    assert _get_time_greeting(morning_utc, "de") == "Guten Morgen"
+    assert _get_time_greeting(noon_utc, "de") == "Guten Mittag"
+    assert _get_time_greeting(evening_utc, "de") == "Guten Abend"
+    assert _get_time_greeting(morning_utc, "en") == "Good morning"
+    assert _get_time_greeting(noon_utc, "en") == "Good afternoon"
+    assert _get_time_greeting(evening_utc, "en") == "Good evening"
+    assert _get_time_greeting(morning_utc, "ru") == "Доброе утро"
+    assert _get_time_greeting(noon_utc, "ru") == "Добрый день"
+    assert _get_time_greeting(evening_utc, "ru") == "Добрый вечер"
+
 
 def test_mp3_frame_parser_and_supabase_upload() -> None:
     import asyncio
@@ -1499,4 +1522,5 @@ def test_mp3_frame_parser_and_supabase_upload() -> None:
     assert hdrs["Authorization"] == "Bearer fake-service-role-key"
     assert hdrs["apikey"] == "fake-service-role-key"
     assert hdrs["Content-Type"] == "audio/mpeg"
+    assert hdrs["cache-control"] == "300"
     assert captured["content"] == b"mp3data"

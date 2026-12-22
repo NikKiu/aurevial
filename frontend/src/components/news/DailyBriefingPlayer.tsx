@@ -28,6 +28,8 @@ interface BriefingSegment {
 
 interface BriefingManifest {
   date: string;
+  generatedAt?: string;
+  edition?: "morning" | "noon" | "evening";
   lang: NewsLanguage;
   durationSec: number;
   segments: BriefingSegment[];
@@ -144,8 +146,21 @@ function parseManifest(raw: unknown): BriefingManifest | null {
     });
   }
 
+  const generatedAt =
+    typeof candidate.generatedAt === "string" && candidate.generatedAt.trim()
+      ? candidate.generatedAt.trim()
+      : undefined;
+  const edition =
+    candidate.edition === "morning" ||
+    candidate.edition === "noon" ||
+    candidate.edition === "evening"
+      ? candidate.edition
+      : undefined;
+
   return {
     date: candidate.date,
+    generatedAt,
+    edition,
     lang: candidate.lang,
     durationSec: candidate.durationSec,
     segments,
@@ -208,11 +223,17 @@ export function DailyBriefingPlayer() {
     langOverride && langOverride.revision === localeRevision ? langOverride.value : locale;
   const requestKey = `${playerLang}:${reloadNonce}`;
   const manifestUrl = `${BRIEFING_BASE_URL}/briefing-${playerLang}.json`;
-  const audioUrl = `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3`;
 
   const isLoading = fetchState === null || fetchState.key !== requestKey;
   const activeManifest =
     fetchState && fetchState.key === requestKey ? fetchState.manifest : null;
+  const audioUrl = activeManifest
+    ? activeManifest.generatedAt
+      ? `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3?v=${encodeURIComponent(
+          activeManifest.generatedAt
+        )}`
+      : `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3`
+    : undefined;
   const hasManifestError =
     fetchState !== null && fetchState.key === requestKey && fetchState.error;
   const hasAudioError = audioErrorKey === requestKey;
@@ -236,7 +257,10 @@ export function DailyBriefingPlayer() {
   // Fetch briefing JSON manifest for edition date, duration, and live captions
   useEffect(() => {
     const controller = new AbortController();
-    fetch(manifestUrl, { signal: controller.signal, cache: "no-cache" })
+    fetch(`${manifestUrl}?t=${Date.now()}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
