@@ -233,11 +233,11 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
 
   const geometries = useMemo(() => {
     const smileCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.088, 0.008, -0.008),
-      new THREE.Vector3(-0.042, -0.012, 0.008),
-      new THREE.Vector3(0, -0.018, 0.012),
-      new THREE.Vector3(0.042, -0.012, 0.008),
-      new THREE.Vector3(0.088, 0.008, -0.008),
+      new THREE.Vector3(-0.061, 0.004, -0.008),
+      new THREE.Vector3(-0.032, -0.012, 0.008),
+      new THREE.Vector3(0, -0.016, 0.012),
+      new THREE.Vector3(0.032, -0.012, 0.008),
+      new THREE.Vector3(0.061, 0.004, -0.008),
     ]);
 
     const shirtVShape = new THREE.Shape();
@@ -274,9 +274,9 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
       eyeBall: new THREE.SphereGeometry(0.05, 24, 20),
       eyeGlint: new THREE.SphereGeometry(0.011, 12, 10),
       muzzleFlat: new THREE.SphereGeometry(0.23, 28, 20),
-      nose: new THREE.SphereGeometry(0.054, 24, 18),
-      smileArc: new THREE.TubeGeometry(smileCurve, 24, 0.0085, 10, false),
-      mouthGap: new THREE.SphereGeometry(0.052, 20, 14),
+      nose: new THREE.SphereGeometry(0.046, 24, 18),
+      smileArc: new THREE.TubeGeometry(smileCurve, 24, 0.007, 10, false),
+      mouthGap: new THREE.SphereGeometry(0.038, 20, 14),
       chinLine: new THREE.SphereGeometry(0.145, 20, 14),
       neck: new THREE.CylinderGeometry(0.22, 0.27, 0.26, 28),
       torso: new THREE.CapsuleGeometry(0.53, 0.42, 16, 32),
@@ -375,9 +375,9 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
 
     // Restrained, architectural lip-sync aperture (never gaping)
     if (mouthGapRef.current) {
-      const openWidth = 1.0 + mouth * 0.28;
-      const openHeight = 0.08 + mouth * 0.56;
-      mouthGapRef.current.scale.set(openWidth, openHeight, 0.32);
+      const openWidth = 1.0 + mouth * 0.12;
+      const openHeight = 0.35 + mouth * 0.8;
+      mouthGapRef.current.scale.set(openWidth, openHeight, 0.24);
       mouthGapRef.current.visible = mouth > 0.025;
       mouthGapRef.current.position.y = -0.148 - mouth * 0.008;
     }
@@ -598,7 +598,7 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
           geometry={geometries.nose}
           material={materials.anthraciteMatte}
           position={[0, -0.05, 0.556]}
-          scale={[1.22, 0.66, 0.52]}
+          scale={[1.12, 0.62, 0.48]}
         />
         {/* Calm slender resting smile curve */}
         <mesh
@@ -664,7 +664,7 @@ function PandaModeratorCanvasInner({
       <div className="h-full w-full" role="img" aria-label={canvasAriaLabel}>
         <Canvas
           dpr={[1, 1.5]}
-          camera={{ position: [0, 0.14, 3.05], fov: 32, near: 0.1, far: 30 }}
+          camera={{ position: [0, 0.12, 3.35], fov: 30, near: 0.1, far: 30 }}
           gl={{
             antialias: true,
             alpha: true,

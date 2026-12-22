@@ -23,7 +23,7 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from core.security import sanitize_external_url  # noqa: E402
+from core.security import sanitize_external_url, sanitize_image_url  # noqa: E402
 from models.schemas import (  # noqa: E402
     NewsArticleItem,
     NewsLanguage,
@@ -271,6 +271,7 @@ class DraftSegment:
     sentiment: SentimentLabel
     source: str
     url: str
+    image_url: str | None
 
 
 def _parse_iso(raw: str | None) -> datetime | None:
@@ -581,6 +582,7 @@ def build_briefing_draft(
             sentiment=pulse.mood,
             source="Aurevial Briefing",
             url="",
+            image_url=None,
         )
     )
 
@@ -632,6 +634,7 @@ def build_briefing_draft(
                 sentiment=article.sentiment_label,
                 source=article.source.strip() or "Aurevial",
                 url=sanitize_external_url(article.original_url),
+                image_url=sanitize_image_url(article.image_url),
             )
         )
 
@@ -668,6 +671,7 @@ def build_briefing_draft(
             sentiment=pulse.mood,
             source="Aurevial Briefing",
             url="",
+            image_url=None,
         )
     )
     return pulse, segments
@@ -676,6 +680,8 @@ def build_briefing_draft(
 async def smooth_segments_with_gemini(
     segments: list[DraftSegment],
     lang: NewsLanguage,
+    edition: BriefingEdition,
+    pulse: SentimentPulse,
 ) -> list[DraftSegment]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or not segments:
@@ -683,15 +689,19 @@ async def smooth_segments_with_gemini(
 
     lang_name = {"de": "German", "en": "English", "ru": "Russian"}[lang]
     model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-    original_texts = [seg.text for seg in segments]
+    segment_context = [
+        {"headline": seg.headline, "topic": seg.topic, "sentiment": seg.sentiment,
+         "source": seg.source, "draft": seg.text}
+        for seg in segments
+    ]
     prompt = (
         f"You are a warm, calm financial radio anchor writing in {lang_name}. "
-        f"Polish the following {len(original_texts)} spoken briefing segments so they flow effortlessly "
-        "when read aloud. Avoid colons, bullet prefixes, stiff headlines, and robotic ordinals "
-        "(like 'First:', 'Erstens:', 'Во-первых:'). Keep every fact and number accurate, preserve pacing "
-        "for a calm 45 to 60 second audio briefing, use natural commas and dashes for pauses, and return "
-        f"ONLY a JSON array of exactly {len(original_texts)} strings.\n\n"
-        + json.dumps(original_texts, ensure_ascii=False)
+        f"Write a fluent, idiomatic {edition} radio briefing from the supplied {len(segments)} segments "
+        f"in their existing order. Overall market mood is {pulse.mood}, with an average sentiment score "
+        f"of {pulse.avg_score} out of 100. Keep every supplied fact and number accurate. Use natural spoken "
+        "transitions, no colons, markdown, bullet prefixes, or ordinal framing. Do not add unsupported facts. "
+        f"Return only a JSON array of exactly {len(segments)} spoken strings, one per input segment.\n\n"
+        + json.dumps(segment_context, ensure_ascii=False)
     )
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -735,6 +745,7 @@ async def smooth_segments_with_gemini(
                     sentiment=seg.sentiment,
                     source=seg.source,
                     url=seg.url,
+                    image_url=seg.image_url,
                 )
             )
         logger.info("Gemini smoothing applied for %s via %s", lang, model)
@@ -887,7 +898,10 @@ async def generate_for_language(
     output_dir: Path,
 ) -> tuple[Path, Path, dict[str, Any]]:
     pulse, draft_segments = build_briefing_draft(articles, lang=lang, now=now)
-    polished_segments = await smooth_segments_with_gemini(draft_segments, lang=lang)
+    edition = get_briefing_edition(now)
+    polished_segments = await smooth_segments_with_gemini(
+        draft_segments, lang=lang, edition=edition, pulse=pulse
+    )
     rate, base_pitch = VOICE_PROSODY[lang]
 
     candidates = VOICE_CANDIDATES[lang]
@@ -933,6 +947,7 @@ async def generate_for_language(
                         "sentiment": seg.sentiment,
                         "source": seg.source,
                         "url": seg.url,
+                        "imageUrl": seg.image_url,
                     }
                 )
             chosen_voice = candidate_voice
@@ -1003,6 +1018,7 @@ async def run_pipeline(
     bucket: str,
     skip_upload: bool,
 ) -> int:
+    load_dotenv(REPO_ROOT / ".env")
     load_dotenv(BACKEND_DIR / ".env")
     now = datetime.now(timezone.utc)
 

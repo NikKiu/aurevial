@@ -666,6 +666,27 @@ html.dark .editorial-surface-interactive:hover {
   }
 }
 
+@keyframes briefing-slide-image {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+@keyframes briefing-image-crossfade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes briefing-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.briefing-slide-image {
+  animation-name: briefing-slide-image, briefing-image-crossfade;
+  animation-timing-function: linear, ease-out;
+  animation-fill-mode: both, both;
+}
+
 .briefing-eq-bar {
   transform-origin: bottom;
   animation: mp-briefing-eq 0.9s ease-in-out infinite;
@@ -695,6 +716,9 @@ html.dark .editorial-surface-interactive:hover {
     overflow-x: auto;
   }
   .market-ticker-track {
+    animation: none;
+  }
+  .briefing-slide-image {
     animation: none;
   }
 }

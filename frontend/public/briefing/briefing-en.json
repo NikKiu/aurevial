@@ -1,9 +1,9 @@
 {
   "date": "2026-12-22",
-  "generatedAt": "2026-12-22T20:34:05Z",
+  "generatedAt": "2026-12-22T21:03:05Z",
   "edition": "evening",
   "lang": "en",
-  "durationSec": 53.5,
+  "durationSec": 54.41,
   "mood": "neutral",
   "segments": [
     {
@@ -14,47 +14,52 @@
       "topic": "overview",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     },
     {
       "startSec": 9.43,
-      "endSec": 19.15,
+      "endSec": 19.06,
       "text": "Starting with macroeconomics. FTC sues Roblox for allegedly deceiving parents about child safety. Market sentiment around this remains cautious.",
       "headline": "FTC sues Roblox for allegedly deceiving parents about child safety",
       "topic": "macro",
       "sentiment": "negative",
       "source": "TechCrunch",
-      "url": "https://techcrunch.com/2026/12/22/ftc-sues-roblox-for-allegedly-deceiving-parents-about-child-safety/"
+      "url": "https://techcrunch.com/2026/12/22/ftc-sues-roblox-for-allegedly-deceiving-parents-about-child-safety/",
+      "imageUrl": null
     },
     {
-      "startSec": 19.15,
-      "endSec": 28.92,
+      "startSec": 19.06,
+      "endSec": 29.38,
       "text": "Moving on to equities and earnings. Why Jim Cramer is warming up to the idea of owning Elon Musk's SpaceX. That is giving markets a noticeable tailwind.",
       "headline": "Why Jim Cramer is warming up to the idea of owning Elon Musk’s SpaceX",
       "topic": "equities",
       "sentiment": "positive",
       "source": "CNBC Tech",
-      "url": "https://www.cnbc.com/investingclub/2026/12/22/why-jim-cramer-is-warming-up-to-the-idea-of-owning-elon-musks-spacex-.html"
+      "url": "https://www.cnbc.com/investingclub/2026/12/22/why-jim-cramer-is-warming-up-to-the-idea-of-owning-elon-musks-spacex-.html",
+      "imageUrl": null
     },
     {
-      "startSec": 28.92,
-      "endSec": 38.95,
+      "startSec": 29.38,
+      "endSec": 39.29,
       "text": "Finally, turning to tech and AI. Uber and WeRide expand self-driving vehicle partnership to London. That is giving markets a noticeable tailwind.",
       "headline": "Uber and WeRide expand self-driving vehicle partnership to London",
       "topic": "tech_ai",
       "sentiment": "positive",
       "source": "TechCrunch",
-      "url": "https://techcrunch.com/2026/12/22/uber-and-weride-expand-self-driving-vehicle-partnership-to-london/"
+      "url": "https://techcrunch.com/2026/12/22/uber-and-weride-expand-self-driving-vehicle-partnership-to-london/",
+      "imageUrl": null
     },
     {
-      "startSec": 38.95,
-      "endSec": 53.5,
+      "startSec": 39.29,
+      "endSec": 54.41,
       "text": "Wrapping up with the broader market mood — overall sentiment feels largely balanced today, holding at 49 out of 100, with macroeconomics, equities and earnings and tech and AI setting the pace. You can explore the full stories right below.",
       "headline": "Key Takeaway",
       "topic": "summary",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     }
   ]
 }

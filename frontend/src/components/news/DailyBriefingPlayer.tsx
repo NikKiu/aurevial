@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Captions,
   CaptionsOff,
+  CircleDollarSign,
   Headphones,
-  Loader2,
+  Newspaper,
   Pause,
   Play,
   RotateCcw,
@@ -19,11 +21,18 @@ import { useTranslation } from "@/components/i18n/LocaleProvider";
 import { NEWS_LANGUAGES } from "@/lib/newsConfig";
 import type { NewsLanguage } from "@/lib/types";
 import { getIntlLocale, interpolate } from "@/locales";
+import { getSafeExternalUrl, getSafeImageUrl } from "@/lib/security";
 
 interface BriefingSegment {
   startSec: number;
   endSec: number;
   text: string;
+  headline: string;
+  topic: string;
+  sentiment: "positive" | "neutral" | "negative";
+  source: string;
+  url: string | null;
+  imageUrl: string | null;
 }
 
 interface BriefingManifest {
@@ -143,6 +152,13 @@ function parseManifest(raw: unknown): BriefingManifest | null {
       startSec: seg.startSec,
       endSec: seg.endSec,
       text: seg.text,
+      headline: typeof seg.headline === "string" ? seg.headline : seg.text,
+      topic: typeof seg.topic === "string" ? seg.topic : "macro",
+      sentiment:
+        seg.sentiment === "positive" || seg.sentiment === "negative" ? seg.sentiment : "neutral",
+      source: typeof seg.source === "string" ? seg.source : "Aurevial",
+      url: getSafeExternalUrl(typeof seg.url === "string" ? seg.url : null),
+      imageUrl: getSafeImageUrl(typeof seg.imageUrl === "string" ? seg.imageUrl : null),
     });
   }
 
@@ -179,6 +195,13 @@ function getActiveSegmentText(segments: BriefingSegment[], currentTime: number):
     : segments[0].text;
 }
 
+function getActiveSegmentIndex(segments: BriefingSegment[], currentTime: number): number {
+  const index = segments.findIndex(
+    (segment) => currentTime >= segment.startSec && currentTime < segment.endSec
+  );
+  return index < 0 ? Math.max(0, segments.length - 1) : index;
+}
+
 export function DailyBriefingPlayer() {
   const { locale, localeRevision, t } = useTranslation();
   const { resolvedTheme } = useTheme();
@@ -206,6 +229,7 @@ export function DailyBriefingPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
+  const [failedSlideImage, setFailedSlideImage] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.25>(1);
   const [timeState, setTimeState] = useState<{ key: string; time: number; duration: number }>({
     key: "",
@@ -253,6 +277,19 @@ export function DailyBriefingPlayer() {
     () => (activeManifest ? getActiveSegmentText(activeManifest.segments, currentTime) : ""),
     [activeManifest, currentTime]
   );
+  const activeSegmentIndex = activeManifest
+    ? getActiveSegmentIndex(activeManifest.segments, currentTime)
+    : 0;
+  const activeSegment = activeManifest?.segments[activeSegmentIndex] ?? null;
+  const activeImageUrl = activeSegment?.imageUrl ?? null;
+  const topicKey = activeSegment?.topic as keyof typeof t.news.topics | undefined;
+  const topicLabel = topicKey && t.news.topics[topicKey] ? t.news.topics[topicKey].label : activeSegment?.topic;
+  const sentimentStyle =
+    activeSegment?.sentiment === "positive"
+      ? "bg-positive-soft text-positive"
+      : activeSegment?.sentiment === "negative"
+        ? "bg-negative-soft text-negative"
+        : "bg-elevated/90 text-ink-secondary";
 
   // Fetch briefing JSON manifest for edition date, duration, and live captions
   useEffect(() => {
@@ -587,7 +624,7 @@ export function DailyBriefingPlayer() {
           </div>
         </div>
       ) : (
-        <div className="relative flex flex-col md:flex-row md:items-center">
+        <div className="relative flex flex-col">
           {/* Ambient studio glow behind the frameless Panda portrait */}
           <div
             className="pointer-events-none absolute -left-8 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full opacity-80 blur-2xl"
@@ -600,7 +637,7 @@ export function DailyBriefingPlayer() {
           />
 
           {/* Left: Frameless 3D Panda Studio Portrait */}
-          <div className="relative h-[196px] w-full shrink-0 sm:h-[208px] md:h-[200px] md:w-[224px] lg:w-[248px]">
+          <div className="relative mx-auto aspect-[4/3] min-h-[220px] w-full max-w-[420px] shrink-0 sm:min-h-[250px] md:absolute md:left-0 md:top-0 md:mx-0 md:h-[340px] md:min-h-0 md:w-[35%] md:max-w-none md:aspect-auto lg:w-[34%]">
             {/* Quiet floating ON AIR badge */}
             <span
               className={`pointer-events-none absolute left-4 top-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase backdrop-blur-md transition-colors ${
@@ -640,8 +677,88 @@ export function DailyBriefingPlayer() {
             />
           </div>
 
-          {/* Right: Quiet Title, Optional 2-Line Caption Strip & Clean Audio Controls */}
-          <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-3.5 px-5 pb-5 pt-1 md:py-5 md:pl-2 md:pr-7">
+          {/* Story stage beside the host, followed by the compact audio desk. */}
+          <div className="relative flex min-w-0 flex-col gap-3.5 px-4 pb-5 pt-1 sm:px-5 md:ml-[35%] md:min-h-[340px] md:py-5 md:pr-7 lg:ml-[34%]">
+            <div className="relative isolate aspect-[4/3] min-h-[230px] w-full overflow-hidden rounded-2xl border border-line/70 bg-gradient-to-br from-[#11224D] via-[#172C60] to-[#302644] shadow-inner sm:min-h-[280px] md:min-h-0">
+              {activeImageUrl && activeImageUrl !== failedSlideImage ? (
+                <Image
+                  key={activeImageUrl}
+                  src={activeImageUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(min-width: 768px) 55vw, 100vw"
+                  onError={() => setFailedSlideImage(activeImageUrl)}
+                  style={{
+                    animationDuration: `${Math.max(4, (activeSegment?.endSec ?? 12) - (activeSegment?.startSec ?? 0))}s, 600ms`,
+                  }}
+                  className={`absolute inset-0 h-full w-full object-cover ${reducedMotion ? "" : "briefing-slide-image"}`}
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_78%_22%,rgba(229,199,107,0.28),transparent_35%),linear-gradient(135deg,#10214a,#1b315e_55%,#332744)]">
+                  <div className="absolute -right-10 -top-14 h-56 w-56 rounded-full border border-gold/20" aria-hidden="true" />
+                  <div className="absolute -right-2 -top-6 h-40 w-40 rounded-full border border-gold/15" aria-hidden="true" />
+                  {activeSegment?.topic === "crypto" ? (
+                    <CircleDollarSign className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32" strokeWidth={0.8} aria-hidden="true" />
+                  ) : (
+                    <Newspaper className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32" strokeWidth={0.8} aria-hidden="true" />
+                  )}
+                </div>
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090d18]/95 via-[#090d18]/35 to-transparent" aria-hidden="true" />
+              <div key={activeSegmentIndex} className={`absolute inset-x-0 bottom-0 p-4 sm:p-5 ${reducedMotion ? "" : "animate-[briefing-slide-in_500ms_ease-out_both]"}`}>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
+                    <Newspaper className="h-3 w-3 text-gold" aria-hidden="true" />
+                    {topicLabel || playerCopy.eyebrow}
+                  </span>
+                  {activeSegment && (
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${sentimentStyle}`}>
+                      {t.sentiment[activeSegment.sentiment]}
+                    </span>
+                  )}
+                </div>
+                <h3 className="line-clamp-2 max-w-2xl text-lg font-semibold leading-snug tracking-tight text-white drop-shadow sm:text-xl">
+                  {activeSegment?.headline || playerCopy.title}
+                </h3>
+                {activeSegment && (
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    {activeSegment.url ? (
+                      <a href={activeSegment.url} target="_blank" rel="noopener noreferrer" className="truncate text-xs font-medium text-white/75 underline decoration-white/35 underline-offset-2 hover:text-white">
+                        {activeSegment.source} ↗
+                      </a>
+                    ) : (
+                      <span className="truncate text-xs text-white/70">{activeSegment.source}</span>
+                    )}
+                    <span className="shrink-0 font-mono text-[10px] text-white/55">{activeSegmentIndex + 1} / {activeManifest?.segments.length ?? 0}</span>
+                  </div>
+                )}
+                {showCaptions && activeCaptionText && (
+                  <p aria-live="polite" className="mt-3 line-clamp-2 border-l-2 border-gold/70 pl-3 text-xs leading-relaxed text-white/85 sm:text-[13px]">
+                    {activeCaptionText}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {activeManifest && (
+              <div className="flex gap-1.5" role="group" aria-label={playerCopy.progressAria}>
+                {activeManifest.segments.map((segment, index) => {
+                  const active = index === activeSegmentIndex;
+                  const fill = active && segment.endSec > segment.startSec
+                    ? Math.min(100, Math.max(0, ((currentTime - segment.startSec) / (segment.endSec - segment.startSec)) * 100))
+                    : index < activeSegmentIndex ? 100 : 0;
+                  return (
+                    <button key={`${segment.startSec}-${index}`} type="button" onClick={() => handleSeekTo(segment.startSec)} aria-label={`${formatClock(segment.startSec)} ${segment.headline}`} className={`group h-5 min-w-0 flex-1 rounded-full py-2 ${FOCUS_RING}`}>
+                      <span className="block h-1 overflow-hidden rounded-full bg-line/70 transition-colors group-hover:bg-line-strong">
+                        <span className="block h-full rounded-full bg-gradient-to-r from-brand to-gold" style={{ width: `${fill}%` }} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Eyebrow + edition date */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-gold-text uppercase">
@@ -663,25 +780,6 @@ export function DailyBriefingPlayer() {
             <h2 className="text-lg font-semibold leading-snug tracking-tight text-ink sm:text-[1.22rem]">
               {playerCopy.title}
             </h2>
-
-            {/* Optional subtle live subtitle strip (no big box, max 2 lines) */}
-            {showCaptions && (
-              <div className="min-h-[2.55rem]">
-                {isLoading ? (
-                  <div className="flex items-center gap-2 text-xs text-ink-muted">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-gold-text" aria-hidden="true" />
-                    <span>{playerCopy.loadingLabel}</span>
-                  </div>
-                ) : (
-                  <p
-                    aria-live="polite"
-                    className="line-clamp-2 border-l-2 border-gold/45 pl-3 text-xs leading-relaxed text-ink-secondary sm:text-[13px]"
-                  >
-                    {activeCaptionText}
-                  </p>
-                )}
-              </div>
-            )}
 
             {/* Clean Audio Controls Bar */}
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:gap-4">

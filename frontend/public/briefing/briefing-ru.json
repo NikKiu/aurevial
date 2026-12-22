@@ -1,9 +1,9 @@
 {
   "date": "2026-12-22",
-  "generatedAt": "2026-12-22T20:34:05Z",
+  "generatedAt": "2026-12-22T21:03:05Z",
   "edition": "evening",
   "lang": "ru",
-  "durationSec": 63.58,
+  "durationSec": 61.63,
   "mood": "neutral",
   "segments": [
     {
@@ -14,47 +14,52 @@
       "topic": "overview",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     },
     {
       "startSec": 8.66,
-      "endSec": 20.54,
-      "text": "Начнём с темы макроэкономики. Население запасается скидками — Замедление роста потребления сопровождается изменением покупательских привычек. Участники рынка воспринимают это скорее осторожно.",
-      "headline": "Население запасается скидками // Замедление роста потребления сопровождается изменением покупательских привычек",
+      "endSec": 18.6,
+      "text": "Начнём с темы макроэкономики. Под Самарой вооруженный мужчина забаррикадировался в квартире с детьми. Реакция инвесторов пока остаётся сдержанной и выжидательной.",
+      "headline": "Под Самарой вооруженный мужчина забаррикадировался в квартире с детьми",
       "topic": "macro",
-      "sentiment": "negative",
-      "source": "Коммерсантъ Экономика",
-      "url": "https://www.kommersant.ru/doc/9206199"
+      "sentiment": "neutral",
+      "source": "РБК",
+      "url": "https://www.rbc.ru/society/22/12/2026/6b2adfec24f222afed921b04",
+      "imageUrl": null
     },
     {
-      "startSec": 20.54,
-      "endSec": 32.52,
+      "startSec": 18.6,
+      "endSec": 30.58,
       "text": "Далее перейдём к разделу акций и отчётности. Газпром повысил прогноз EBITDA по итогам 2026 года до 4 трлн рублей. Эта новость добавляет рынку заметный позитивный импульс.",
       "headline": "«Газпром» повысил прогноз EBITDA по итогам 2026 года до 4 трлн рублей",
       "topic": "equities",
       "sentiment": "positive",
       "source": "Коммерсантъ Бизнес",
-      "url": "https://www.kommersant.ru/doc/9206262"
+      "url": "https://www.kommersant.ru/doc/9206262",
+      "imageUrl": null
     },
     {
-      "startSec": 32.52,
-      "endSec": 44.95,
+      "startSec": 30.58,
+      "endSec": 43.01,
       "text": "И ещё одна заметная новость из сферы технологий и искусственного интеллекта. В США рухнул дата-центр Anthropic и Microsoft стоимостью $45 млрд. Участники рынка воспринимают это скорее осторожно.",
       "headline": "В США рухнул дата-центр Anthropic и Microsoft стоимостью $45 млрд",
       "topic": "tech_ai",
       "sentiment": "negative",
       "source": "CNews",
-      "url": "https://www.cnews.ru/news/top/2026-12-22_uragan_v_ssha_obrushil_stroyashchijsya"
+      "url": "https://www.cnews.ru/news/top/2026-12-22_uragan_v_ssha_obrushil_stroyashchijsya",
+      "imageUrl": null
     },
     {
-      "startSec": 44.95,
-      "endSec": 63.58,
+      "startSec": 43.01,
+      "endSec": 61.63,
       "text": "В завершение коротко об общем настроении — рынок сегодня остаётся в целом сбалансированным, а индекс сентимента держится на отметке 50 из 100. Главная повестка дня связана с темами макроэкономики, акций и отчётности и технологий и искусственного интеллекта. Подробности ждут вас ниже в дневном брифинге.",
       "headline": "Итоги и фокус дня",
       "topic": "summary",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     }
   ]
 }

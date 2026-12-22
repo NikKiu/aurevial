@@ -1,6 +1,6 @@
 {
   "date": "2026-12-22",
-  "generatedAt": "2026-12-22T20:34:05Z",
+  "generatedAt": "2026-12-22T21:03:05Z",
   "edition": "evening",
   "lang": "de",
   "durationSec": 66.41,
@@ -14,7 +14,8 @@
       "topic": "overview",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     },
     {
       "startSec": 10.32,
@@ -24,7 +25,8 @@
       "topic": "macro",
       "sentiment": "positive",
       "source": "BTC-ECHO",
-      "url": "https://www.btc-echo.de/news/geplatzter-rekord-deal-galaxy-muss-100-millionen-us-dollar-an-bitgo-zahlen-242923/"
+      "url": "https://www.btc-echo.de/news/geplatzter-rekord-deal-galaxy-muss-100-millionen-us-dollar-an-bitgo-zahlen-242923/",
+      "imageUrl": "https://www.btc-echo.de/wp-content/uploads/2026/12/geplatzter-rekord-deal-galaxy-muss-100-millionen-us-dollar-an-bitgo-zahlen-scaled.jpg"
     },
     {
       "startSec": 21.98,
@@ -34,7 +36,8 @@
       "topic": "equities",
       "sentiment": "neutral",
       "source": "Handelsblatt",
-      "url": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/dow-sp-500-nasdaq-us-boersen-im-minus-sp-stuft-nvidia-wegen-governance-risiken-herab/100279719.html"
+      "url": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/dow-sp-500-nasdaq-us-boersen-im-minus-sp-stuft-nvidia-wegen-governance-risiken-herab/100279719.html",
+      "imageUrl": "https://images.handelsblatt.com/P-73zvwpCO2y/cover/900/506/0/0/75/75/0.5/0.5/wall-street.jpeg"
     },
     {
       "startSec": 36.53,
@@ -44,7 +47,8 @@
       "topic": "tech_ai",
       "sentiment": "negative",
       "source": "manager magazin",
-      "url": "https://www.manager-magazin.de/finanzen/boerse/jahresendrallye-an-der-boerse-dax-mit-kursgewinnen-a-e9ca9e73-88fa-4c9e-9fbf-fe6237fac71d#ref=rss"
+      "url": "https://www.manager-magazin.de/finanzen/boerse/jahresendrallye-an-der-boerse-dax-mit-kursgewinnen-a-e9ca9e73-88fa-4c9e-9fbf-fe6237fac71d#ref=rss",
+      "imageUrl": "https://cdn.prod.www.manager-magazin.de/images/dd9d7ac8-0638-4b61-9db7-b4a12eefd076_w520_r2.08_fpx37.5_fpy49.99.jpg"
     },
     {
       "startSec": 47.76,
@@ -54,7 +58,8 @@
       "topic": "summary",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
-      "url": ""
+      "url": "",
+      "imageUrl": null
     }
   ]
 }
