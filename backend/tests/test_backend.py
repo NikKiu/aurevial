@@ -1270,19 +1270,19 @@ def test_daily_briefing_script_generation_and_schema() -> None:
     )
 
     assert VOICE_MAP == {
-        "de": "de-DE-ConradNeural",
-        "en": "en-US-AndrewNeural",
-        "ru": "ru-RU-DmitryNeural",
+        "de": "de-DE-FlorianMultilingualNeural",
+        "en": "en-US-AndrewMultilingualNeural",
+        "ru": "ru-RU-SvetlanaNeural",
     }
 
-    now = datetime(2026, 12, 22, 6, 30, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 22, 18, 30, tzinfo=timezone.utc)
     sample_articles = [
         NewsArticleItem(
             id="de-macro-1",
-            title="EZB belässt Leitzins unverändert",
+            title="Liveblog: EZB belässt Leitzins unverändert (dpa)",
             summary="Die Europäische Zentralbank sieht nachlassenden Inflationsdruck im Euroraum und bleibt abwartend.",
             source="Tagesschau Wirtschaft",
-            published_at="2026-12-22T05:30:00+00:00",
+            published_at="2026-12-22T17:30:00+00:00",
             category="politics",
             category_label="Politik & Wirtschaft",
             original_url="https://example.com/ezb",
@@ -1295,10 +1295,10 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
         NewsArticleItem(
             id="de-tech-2",
-            title="KI-Chips treiben Cloud-Investitionen weiter an",
+            title="KI-Chips treiben Cloud-Investitionen weiter an [Update]",
             summary="Halbleiterhersteller melden starkes Wachstum bei Rechenzentren und Unternehmenssoftware.",
             source="Handelsblatt Tech",
-            published_at="2026-12-22T04:00:00+00:00",
+            published_at="2026-12-22T16:00:00+00:00",
             category="companies",
             category_label="Unternehmen",
             original_url="https://example.com/ai-chips",
@@ -1311,10 +1311,10 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
         NewsArticleItem(
             id="de-energy-3",
-            title="Gaspreise stabilisieren sich bei milderer Prognose",
+            title="Energie & Rohstoffe: Gaspreise stabilisieren sich",
             summary="Volle Speicher und stabile LNG-Lieferungen entspannen den europäischen Energiemarkt.",
             source="Süddeutsche Wirtschaft",
-            published_at="2026-12-22T03:30:00+00:00",
+            published_at="2026-12-22T15:30:00+00:00",
             category="markets",
             category_label="Märkte",
             original_url="https://example.com/gas",
@@ -1327,10 +1327,10 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
         NewsArticleItem(
             id="en-energy-3",
-            title="Oil prices edge higher amid tight LNG supply",
+            title="Breaking: Oil prices edge higher amid tight LNG supply (Reuters)",
             summary="Global crude benchmarks firmed as winter demand tightened European natural gas balances.",
             source="OilPrice.com",
-            published_at="2026-12-22T03:00:00+00:00",
+            published_at="2026-12-22T15:00:00+00:00",
             category="markets",
             category_label="Märkte",
             original_url="https://example.com/oil",
@@ -1346,7 +1346,7 @@ def test_daily_briefing_script_generation_and_schema() -> None:
             title="Fed signals patience on interest rate cuts",
             summary="Policymakers emphasized incoming inflation data before making further rate adjustments.",
             source="CNBC Economy",
-            published_at="2026-12-22T02:30:00+00:00",
+            published_at="2026-12-22T14:30:00+00:00",
             category="politics",
             category_label="Politik & Wirtschaft",
             original_url="https://example.com/fed",
@@ -1359,10 +1359,10 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
         NewsArticleItem(
             id="en-tech-5",
-            title="Cloud AI spending accelerates across enterprise teams",
+            title="Cloud AI spending accelerates across enterprise teams (NVDA)",
             summary="New infrastructure deals pushed semiconductor demand to fresh quarterly highs.",
             source="TechCrunch",
-            published_at="2026-12-22T02:15:00+00:00",
+            published_at="2026-12-22T14:15:00+00:00",
             category="companies",
             category_label="Unternehmen",
             original_url="https://example.com/cloud-ai",
@@ -1375,10 +1375,10 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
         NewsArticleItem(
             id="ru-equities-4",
-            title="Мосбиржа обновила правила торгов корпоративными облигациями",
+            title="Главное: Мосбиржа обновила правила торгов // Детали для инвесторов",
             summary="Новый регламент повысит ликвидность долгового рынка и упростит доступ частных инвесторов.",
             source="Коммерсантъ Финансы",
-            published_at="2026-12-22T02:00:00+00:00",
+            published_at="2026-12-22T14:00:00+00:00",
             category="markets",
             category_label="Märkte",
             original_url="https://example.com/moex",
@@ -1394,7 +1394,7 @@ def test_daily_briefing_script_generation_and_schema() -> None:
             title="ИТ-компании увеличивают инвестиции в облачные решения",
             summary="Корпоративный спрос на инфраструктуру искусственного интеллекта продолжает расти.",
             source="CNews",
-            published_at="2026-12-22T01:30:00+00:00",
+            published_at="2026-12-22T13:30:00+00:00",
             category="companies",
             category_label="Unternehmen",
             original_url="https://example.com/ru-ai",
@@ -1410,7 +1410,7 @@ def test_daily_briefing_script_generation_and_schema() -> None:
             title="Регуляторы обсуждают новые стандарты для цифровых активов",
             summary="Новые требования безопасности должны снизить риски на рынке криптовалют.",
             source="ForkLog",
-            published_at="2026-12-22T01:00:00+00:00",
+            published_at="2026-12-22T13:00:00+00:00",
             category="markets",
             category_label="Märkte",
             original_url="https://example.com/ru-crypto",
@@ -1423,6 +1423,7 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         ),
     ]
 
+    forbidden_prefixes = ("Erstens,", "Zweitens,", "Drittens,", "First,", "Second,", "Third,", "Во-первых,", "Во-вторых,", "В-третьих,")
     for lang in ("de", "en", "ru"):
         pulse, segments = build_briefing_draft(sample_articles, lang=lang, now=now)  # type: ignore[arg-type]
         assert pulse.total == 3
@@ -1432,6 +1433,8 @@ def test_daily_briefing_script_generation_and_schema() -> None:
         assert segments[-1].topic == "summary"
         for seg in segments:
             assert seg.text.strip()
+            assert ":" not in seg.text
+            assert not any(seg.text.startswith(prefix) for prefix in forbidden_prefixes)
             assert seg.headline.strip()
             assert seg.sentiment in ("positive", "neutral", "negative")
             assert seg.source.strip()

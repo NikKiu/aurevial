@@ -41,9 +41,34 @@ logging.basicConfig(
 logger = logging.getLogger("daily_briefing")
 
 VOICE_MAP: dict[NewsLanguage, str] = {
-    "de": "de-DE-ConradNeural",
-    "en": "en-US-AndrewNeural",
-    "ru": "ru-RU-DmitryNeural",
+    "de": "de-DE-FlorianMultilingualNeural",
+    "en": "en-US-AndrewMultilingualNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+}
+
+VOICE_CANDIDATES: dict[NewsLanguage, tuple[str, ...]] = {
+    "de": (
+        "de-DE-FlorianMultilingualNeural",
+        "de-DE-SeraphinaMultilingualNeural",
+        "de-DE-ChristophNeural",
+        "de-DE-ConradNeural",
+    ),
+    "en": (
+        "en-US-AndrewMultilingualNeural",
+        "en-US-AvaMultilingualNeural",
+        "en-US-AndrewNeural",
+    ),
+    "ru": (
+        "ru-RU-SvetlanaNeural",
+        "ru-RU-DmitryNeural",
+        "en-US-AvaMultilingualNeural",
+    ),
+}
+
+VOICE_PROSODY: dict[NewsLanguage, tuple[str, str]] = {
+    "de": ("+4%", "+0Hz"),
+    "en": ("+4%", "+0Hz"),
+    "ru": ("+4%", "+0Hz"),
 }
 
 TOPIC_PRIORITY_ORDER: tuple[NewsTopic, ...] = (
@@ -60,76 +85,82 @@ TOPIC_PRIORITY_ORDER: tuple[NewsTopic, ...] = (
 TOPIC_LABELS: dict[NewsLanguage, dict[str, str]] = {
     "de": {
         "macro": "Makroökonomie",
-        "equities": "Aktien und Ergebnisse",
-        "tech_ai": "Tech und KI",
+        "equities": "Aktien und Unternehmenszahlen",
+        "tech_ai": "Technologie und KI",
         "energy_commodities": "Energie und Rohstoffe",
         "geopolitics": "Geopolitik",
         "dach_eu": "DACH und Europa",
         "us_markets": "US-Märkte",
-        "crypto": "Krypto",
+        "crypto": "Kryptomärkte",
         "overview": "Marktüberblick",
-        "summary": "Fazit",
+        "summary": "Einordnung",
     },
     "en": {
-        "macro": "Macroeconomics",
-        "equities": "Equities and Earnings",
-        "tech_ai": "Tech and AI",
-        "energy_commodities": "Energy and Commodities",
-        "geopolitics": "Geopolitics",
-        "dach_eu": "Europe",
-        "us_markets": "US Markets",
-        "crypto": "Crypto",
-        "overview": "Market Overview",
-        "summary": "Takeaway",
+        "macro": "macroeconomics",
+        "equities": "equities and earnings",
+        "tech_ai": "tech and AI",
+        "energy_commodities": "energy and commodities",
+        "geopolitics": "geopolitics",
+        "dach_eu": "European markets",
+        "us_markets": "US markets",
+        "crypto": "digital assets",
+        "overview": "market overview",
+        "summary": "takeaway",
     },
     "ru": {
-        "macro": "Макроэкономика",
-        "equities": "Акции и отчёты",
-        "tech_ai": "Технологии и ИИ",
-        "energy_commodities": "Энергетика и сырьё",
-        "geopolitics": "Геополитика",
-        "dach_eu": "Европа",
-        "us_markets": "Рынки США",
-        "crypto": "Криптовалюты",
-        "overview": "Обзор рынка",
-        "summary": "Итог",
+        "macro": "макроэкономики",
+        "equities": "акций и отчётности",
+        "tech_ai": "технологий и искусственного интеллекта",
+        "energy_commodities": "энергетики и сырья",
+        "geopolitics": "геополитики",
+        "dach_eu": "европейских рынков",
+        "us_markets": "рынков США",
+        "crypto": "криптовалют",
+        "overview": "обзора рынка",
+        "summary": "итогов",
     },
 }
 
 MOOD_LABELS: dict[NewsLanguage, dict[SentimentLabel, str]] = {
     "de": {
-        "positive": "konstruktiv und überwiegend positiv",
-        "neutral": "ausgewogen und abwartend",
-        "negative": "vorsichtig und eher belastet",
+        "positive": "überwiegend konstruktiv",
+        "neutral": "überwiegend ausgewogen",
+        "negative": "eher vorsichtig",
     },
     "en": {
-        "positive": "constructive and broadly positive",
-        "neutral": "balanced and wait-and-see",
-        "negative": "cautious and tilted lower",
+        "positive": "broadly constructive",
+        "neutral": "largely balanced",
+        "negative": "rather cautious",
     },
     "ru": {
-        "positive": "конструктивным и преимущественно позитивным",
-        "neutral": "сбалансированным и выжидательным",
-        "negative": "осторожным и сдержанным",
+        "positive": "преимущественно позитивным",
+        "neutral": "в целом сбалансированным",
+        "negative": "скорее осторожным",
     },
 }
 
 SENTIMENT_NOTE: dict[NewsLanguage, dict[SentimentLabel, str]] = {
     "de": {
-        "positive": "Die Tendenz ist positiv.",
-        "neutral": "Die Stimmung bleibt neutral.",
-        "negative": "Der Ton ist eher verhalten.",
+        "positive": "Das sorgt am Markt für spürbaren Rückenwind.",
+        "neutral": "Die Marktreaktion fällt bislang abwartend aus.",
+        "negative": "Anleger reagieren darauf eher vorsichtig.",
     },
     "en": {
-        "positive": "The tone is positive.",
-        "neutral": "Sentiment remains neutral.",
-        "negative": "The tone leans cautious.",
+        "positive": "That is giving markets a noticeable tailwind.",
+        "neutral": "Investors are taking a wait-and-see stance so far.",
+        "negative": "Market sentiment around this remains cautious.",
     },
     "ru": {
-        "positive": "Тон новости позитивный.",
-        "neutral": "Оценка остаётся нейтральной.",
-        "negative": "Тон новости скорее сдержанный.",
+        "positive": "Эта новость добавляет рынку заметный позитивный импульс.",
+        "neutral": "Реакция инвесторов пока остаётся сдержанной и выжидательной.",
+        "negative": "Участники рынка воспринимают это скорее осторожно.",
     },
+}
+
+COUNT_WORDS: dict[NewsLanguage, dict[int, str]] = {
+    "de": {1: "ein wichtiges Thema", 2: "zwei wichtige Themen", 3: "drei wichtige Themen"},
+    "en": {1: "one key story", 2: "two key stories", 3: "three key stories"},
+    "ru": {1: "одну ключевую тему", 2: "две ключевые темы", 3: "три ключевые темы"},
 }
 
 BOILERPLATE_PREFIXES = (
@@ -140,8 +171,57 @@ BOILERPLATE_PREFIXES = (
 
 _URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 _WHITESPACE_RE = re.compile(r"\s+")
-_QUOTES_RE = re.compile(r"[«»„“”\"]+")
+_INNER_APOSTROPHE_RE = re.compile(r"(?<=\w)[’‘'](?=\w)")
+_QUOTES_RE = re.compile(r"[«»„“”\"‚‘’']+")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_EDITORIAL_PREFIX_RE = re.compile(
+    r"^(?:liveblog|analyse|analysis|kommentar|commentary|exklusiv|exclusive|"
+    r"update|eilmeldung|breaking|opinion|watch|video|podcast|ticker|newsflash|"
+    r"видео|главное|срочно|колонка|разбор|мнение|обновление)\s*[:\-–—]\s*",
+    re.IGNORECASE,
+)
+_BRACKET_TAG_RE = re.compile(r"\[[^\]]{1,28}\]")
+_PARENS_NOISE_RE = re.compile(
+    r"\(\s*(?:[A-Z]{1,6}(?:\.[A-Z]{1,3})?|dpa|afp|reuters|bloomberg|rtr|afx|dow jones|wsj|ft|cnbc|live|video|update|bild|foto|anzeige|werbung)\s*\)",
+    re.IGNORECASE,
+)
+_COLON_RE = re.compile(r"\s*:\s*")
+_SPACED_AMP_RE = re.compile(r"\s+&\s+")
+_DUAL_SEP_RE = re.compile(r"\s*(?://+|\|)\s*")
+_STRAY_SYMBOLS_RE = re.compile(r"[#*_~`^]+")
+_TRAILING_PUNCT_RE = re.compile(r"[,;:\-–—]+$")
+_LATIN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9&.\-]*")
+
+_RU_TERM_TRANSLIT: tuple[tuple[str, str], ...] = (
+    ("Aurevial", "Ауревиаль"),
+    ("S&P", "Эс энд Пи"),
+    ("EBITDA", "эбитда"),
+    ("Microsoft", "Майкрософт"),
+    ("Apple", "Эппл"),
+    ("Nvidia", "Энвидиа"),
+    ("NVIDIA", "Энвидиа"),
+    ("Google", "Гугл"),
+    ("Tesla", "Тесла"),
+    ("Anthropic", "Антропик"),
+    ("OpenAI", "Оупен Эй Ай"),
+    ("AI", "ИИ"),
+    ("IT", "Ай Ти"),
+    ("IPO", "Ай Пи О"),
+    ("ETF", "И Ти Эф"),
+    ("LNG", "СПГ"),
+    ("CEO", "глава"),
+    ("GDP", "ВВП"),
+    ("FED", "ФРС"),
+    ("Fed", "ФРС"),
+    ("ECB", "ЕЦБ"),
+)
+_RU_TERM_MAP: dict[str, str] = {k.lower(): v for k, v in _RU_TERM_TRANSLIT}
+_ASCII_TO_CYRILLIC: dict[str, str] = {
+    "a": "а", "b": "б", "c": "к", "d": "д", "e": "е", "f": "ф", "g": "г",
+    "h": "х", "i": "и", "j": "дж", "k": "к", "l": "л", "m": "м", "n": "н",
+    "o": "о", "p": "п", "q": "к", "r": "р", "s": "с", "t": "т", "u": "у",
+    "v": "в", "w": "в", "x": "кс", "y": "и", "z": "з",
+}
 
 # MPEG Layer III bitrate & sample-rate tables (kbps / Hz).
 _BITRATE_MPEG1_L3 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0)
@@ -213,21 +293,102 @@ def _format_spoken_date(now: datetime, lang: NewsLanguage) -> str:
     return f"{month_name} {now.day}"
 
 
-def _clean_for_speech(raw: str | None, max_words: int = 20) -> str:
+def _get_time_greeting(now: datetime, lang: NewsLanguage) -> str:
+    tz_offset_hours = 1 if lang == "de" else 3 if lang == "ru" else 0
+    local_hour = (now.astimezone(timezone.utc).hour + tz_offset_hours) % 24
+    if lang == "de":
+        if local_hour < 11:
+            return "Guten Morgen"
+        if local_hour < 17:
+            return "Guten Tag"
+        return "Guten Abend"
+    if lang == "ru":
+        if local_hour < 11:
+            return "Доброе утро"
+        if local_hour < 17:
+            return "Добрый день"
+        return "Добрый вечер"
+    if local_hour < 12:
+        return "Good morning"
+    if local_hour < 17:
+        return "Good afternoon"
+    return "Good evening"
+
+
+def _strip_noise_for_speech(text: str, lang: NewsLanguage) -> str:
+    amp_word = " und " if lang == "de" else " и " if lang == "ru" else " and "
+    cleaned = _URL_RE.sub("", text)
+    cleaned = _BRACKET_TAG_RE.sub(" ", cleaned)
+    cleaned = _PARENS_NOISE_RE.sub(" ", cleaned)
+    cleaned = _STRAY_SYMBOLS_RE.sub("", cleaned)
+    cleaned = _INNER_APOSTROPHE_RE.sub("\x00", cleaned)
+    cleaned = _QUOTES_RE.sub("", cleaned)
+    cleaned = cleaned.replace("\x00", "'")
+    cleaned = _SPACED_AMP_RE.sub(amp_word, cleaned)
+    cleaned = _COLON_RE.sub(" — ", cleaned)
+    cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
+    return cleaned
+
+
+def _transliterate_latin_token(token: str) -> str:
+    lower = token.lower()
+    if lower in _RU_TERM_MAP:
+        return _RU_TERM_MAP[lower]
+    stripped = lower.rstrip(".,-")
+    if stripped in _RU_TERM_MAP:
+        return _RU_TERM_MAP[stripped] + token[len(stripped):]
+    out: list[str] = []
+    for ch in lower:
+        if ch in _ASCII_TO_CYRILLIC:
+            out.append(_ASCII_TO_CYRILLIC[ch])
+        elif ch == "&":
+            out.append(" энд ")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _prepare_tts_text(text: str, lang: NewsLanguage, voice: str) -> str:
+    if lang != "ru" or "Multilingual" in voice:
+        return text
+    return _WHITESPACE_RE.sub(
+        " ",
+        _LATIN_WORD_RE.sub(lambda m: _transliterate_latin_token(m.group(0)), text),
+    ).strip()
+
+
+def _clean_for_speech(raw: str | None, max_words: int = 20, lang: NewsLanguage = "de") -> str:
     if not raw:
         return ""
-    text = _URL_RE.sub("", str(raw))
-    text = text.replace("//", " — ").replace("|", " ")
-    text = _QUOTES_RE.sub("", text)
-    text = _WHITESPACE_RE.sub(" ", text).strip()
+    text = _DUAL_SEP_RE.sub(" — ", str(raw))
+    text = _strip_noise_for_speech(text, lang=lang)
     if not text:
         return ""
     words = text.split()
     if len(words) > max_words:
-        text = " ".join(words[:max_words]).rstrip(",;:-") + "."
-    elif text[-1] not in ".!?":
+        text = " ".join(words[:max_words])
+    text = _TRAILING_PUNCT_RE.sub("", text).strip()
+    if not text:
+        return ""
+    if text[-1] not in ".!?":
         text += "."
     return text
+
+
+def _clean_headline_for_speech(raw: str | None, lang: NewsLanguage, max_words: int = 18) -> str:
+    if not raw:
+        return ""
+    text = str(raw).strip()
+    # Keep concise lead clause when feed concatenates dual headlines with // or |.
+    clauses = [c.strip() for c in _DUAL_SEP_RE.split(text) if c.strip()]
+    if clauses:
+        text = clauses[0] if len(clauses[0].split()) >= 4 or len(clauses) == 1 else f"{clauses[0]} — {clauses[1]}"
+    # Drop editorial tags such as "Liveblog:", "Analyse:", "Breaking:", "Главное:".
+    prev = None
+    while prev != text:
+        prev = text
+        text = _EDITORIAL_PREFIX_RE.sub("", text).strip()
+    return _clean_for_speech(text, max_words=max_words, lang=lang)
 
 
 def _is_boilerplate_summary(summary: str | None) -> bool:
@@ -237,16 +398,18 @@ def _is_boilerplate_summary(summary: str | None) -> bool:
     return any(norm.startswith(prefix) for prefix in BOILERPLATE_PREFIXES)
 
 
-def _extract_lead_sentence(summary: str | None, max_words: int = 16) -> str:
+def _extract_lead_sentence(
+    summary: str | None,
+    max_words: int = 14,
+    lang: NewsLanguage = "de",
+) -> str:
     if _is_boilerplate_summary(summary):
         return ""
-    cleaned = _URL_RE.sub("", str(summary or ""))
-    cleaned = _QUOTES_RE.sub("", cleaned)
-    cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
+    cleaned = _strip_noise_for_speech(str(summary or ""), lang=lang)
     if not cleaned:
         return ""
     first_sentence = _SENTENCE_SPLIT_RE.split(cleaned, maxsplit=1)[0].strip()
-    return _clean_for_speech(first_sentence, max_words=max_words)
+    return _clean_for_speech(first_sentence, max_words=max_words, lang=lang)
 
 
 def compute_sentiment_pulse(articles: list[NewsArticleItem]) -> SentimentPulse:
@@ -354,35 +517,49 @@ def build_briefing_draft(
     pulse = compute_sentiment_pulse(pool)
     selected = select_top_articles(pool, now=now, count=3)
     date_spoken = _format_spoken_date(now, lang)
+    greeting = _get_time_greeting(now, lang)
     labels = TOPIC_LABELS[lang]
     mood_phrase = MOOD_LABELS[lang][pulse.mood]
+    count_phrase = COUNT_WORDS[lang].get(len(selected), str(len(selected)))
     segments: list[DraftSegment] = []
 
     if lang == "de":
         intro_text = (
-            f"Guten Morgen zum Aurevial Tages-Briefing vom {date_spoken}. "
-            f"Aus {pulse.total} Meldungen wirkt der Markt heute {mood_phrase}."
+            f"{greeting} und willkommen zum Aurevial Markt-Briefing vom {date_spoken}. "
+            + (
+                f"Heute blicken wir auf {count_phrase} aus {pulse.total} aktuellen Meldungen."
+                if selected
+                else "Aktuell liegen noch keine neuen Meldungen für diesen Durchlauf vor."
+            )
         )
-        intro_headline = f"Tages-Briefing · {date_spoken}"
+        intro_headline = f"Markt-Briefing · {date_spoken}"
         outro_headline = "Einordnung & Ausblick"
     elif lang == "ru":
         intro_text = (
-            f"Доброе утро, дневной брифинг Aurevial на {date_spoken}. "
-            f"По {pulse.total} материалам фон рынка сегодня остаётся {mood_phrase}."
+            f"{greeting} и добро пожаловать на рыночный брифинг Aurevial за {date_spoken}. "
+            + (
+                f"Сегодня разберём {count_phrase} из {pulse.total} свежих публикаций."
+                if selected
+                else "Пока новых публикаций для этого выпуска нет."
+            )
         )
-        intro_headline = f"Дневной брифинг · {date_spoken}"
+        intro_headline = f"Рыночный брифинг · {date_spoken}"
         outro_headline = "Итоги и фокус дня"
     else:
         intro_text = (
-            f"Good morning, this is the Aurevial Daily Brief for {date_spoken}. "
-            f"Across {pulse.total} stories, market sentiment looks {mood_phrase}."
+            f"{greeting}, and welcome to your Aurevial market brief for {date_spoken}. "
+            + (
+                f"Today we are looking at {count_phrase} drawn from {pulse.total} recent reports."
+                if selected
+                else "There are no new market stories available for this edition yet."
+            )
         )
-        intro_headline = f"Daily Brief · {date_spoken}"
+        intro_headline = f"Market Brief · {date_spoken}"
         outro_headline = "Key Takeaway"
 
     segments.append(
         DraftSegment(
-            text=intro_text,
+            text=intro_text.replace(":", ""),
             headline=intro_headline,
             topic="overview",
             sentiment=pulse.mood,
@@ -395,31 +572,45 @@ def build_briefing_draft(
     for idx, (topic, article) in enumerate(selected, start=1):
         topic_label = labels.get(topic, topic)
         topic_names_used.append(topic_label)
-        headline_spoken = _clean_for_speech(article.title, max_words=22)
+        headline_spoken = _clean_headline_for_speech(article.title, lang=lang, max_words=18)
         lead_spoken = (
-            _extract_lead_sentence(article.summary, max_words=7)
+            _extract_lead_sentence(article.summary, max_words=8, lang=lang)
             if len(headline_spoken.split()) < 7
             else ""
         )
         tone_note = SENTIMENT_NOTE[lang][article.sentiment_label]
 
         if lang == "de":
-            lead_in = "Erstens" if idx == 1 else "Zweitens" if idx == 2 else "Drittens"
-            parts = [f"{lead_in}, {topic_label}: {headline_spoken}"]
+            if idx == 1:
+                transition = f"Zunächst aus dem Bereich {topic_label}."
+            elif idx == 2:
+                transition = f"Weiter geht es im Bereich {topic_label}."
+            else:
+                transition = f"Und noch ein Blick auf {topic_label}."
         elif lang == "ru":
-            lead_in = "Во-первых" if idx == 1 else "Во-вторых" if idx == 2 else "В-третьих"
-            parts = [f"{lead_in}, {topic_label}: {headline_spoken}"]
+            if idx == 1:
+                transition = f"Начнём с темы {topic_label}."
+            elif idx == 2:
+                transition = f"Далее перейдём к разделу {topic_label}."
+            else:
+                transition = f"И ещё одна заметная новость из сферы {topic_label}."
         else:
-            lead_in = "First" if idx == 1 else "Second" if idx == 2 else "Third"
-            parts = [f"{lead_in}, {topic_label}: {headline_spoken}"]
+            if idx == 1:
+                transition = f"Starting with {topic_label}."
+            elif idx == 2:
+                transition = f"Moving on to {topic_label}."
+            else:
+                transition = f"Finally, turning to {topic_label}."
 
+        parts = [transition, headline_spoken]
         if lead_spoken and lead_spoken.lower() != headline_spoken.lower():
             parts.append(lead_spoken)
         parts.append(tone_note)
+        spoken_text = _WHITESPACE_RE.sub(" ", " ".join(p for p in parts if p)).strip().replace(":", "")
 
         segments.append(
             DraftSegment(
-                text=" ".join(parts),
+                text=spoken_text,
                 headline=article.title.strip(),
                 topic=topic,
                 sentiment=article.sentiment_label,
@@ -428,26 +619,34 @@ def build_briefing_draft(
             )
         )
 
-    topics_joined = ", ".join(topic_names_used) if topic_names_used else labels["macro"]
+    if len(topic_names_used) >= 2:
+        sep_last = " sowie " if lang == "de" else " и " if lang == "ru" else " and "
+        topics_joined = ", ".join(topic_names_used[:-1]) + sep_last + topic_names_used[-1]
+    else:
+        topics_joined = topic_names_used[0] if topic_names_used else labels["macro"]
+
     if lang == "de":
         outro_text = (
-            f"Fazit: {topics_joined} prägen den Tag, Stimmungs-Index {pulse.avg_score} von 100. "
-            "Mehr dazu im Aurevial News-Hub."
+            f"Zum Abschluss noch ein kurzer Blick auf die Gesamtstimmung — "
+            f"der Markt zeigt sich heute {mood_phrase}, bei einem Stimmungs-Index von {pulse.avg_score} aus 100. "
+            f"Im Fokus stehen {topics_joined}. Alle Artikel finden Sie direkt unterhalb."
         )
     elif lang == "ru":
         outro_text = (
-            f"Итог: в фокусе {topics_joined}, индекс настроений {pulse.avg_score} из 100. "
-            "Подробности в центре новостей Aurevial."
+            f"В завершение коротко об общем настроении — рынок сегодня остаётся {mood_phrase}, "
+            f"а индекс сентимента держится на отметке {pulse.avg_score} из 100. "
+            f"Главная повестка дня связана с темами {topics_joined}. Подробности ждут вас ниже в дневном брифинге."
         )
     else:
         outro_text = (
-            f"Bottom line: {topics_joined} lead today, with sentiment at {pulse.avg_score} out of 100. "
-            "Read more in the Aurevial News Hub."
+            f"Wrapping up with the broader market mood — overall sentiment feels {mood_phrase} today, "
+            f"holding at {pulse.avg_score} out of 100, with {topics_joined} setting the pace. "
+            "You can explore the full stories right below."
         )
 
     segments.append(
         DraftSegment(
-            text=outro_text,
+            text=outro_text.replace(":", ""),
             headline=outro_headline,
             topic="summary",
             sentiment=pulse.mood,
@@ -467,23 +666,25 @@ async def smooth_segments_with_gemini(
         return segments
 
     lang_name = {"de": "German", "en": "English", "ru": "Russian"}[lang]
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     original_texts = [seg.text for seg in segments]
     prompt = (
-        f"You are a concise financial radio anchor writing in {lang_name}. "
-        f"Lightly polish the following {len(original_texts)} spoken briefing segments "
-        "so they sound natural aloud, keep every fact/number accurate, preserve total pacing "
-        "for a 45 to 60 second broadcast, and return ONLY a JSON array of exactly "
-        f"{len(original_texts)} strings.\n\n"
+        f"You are a warm, calm financial radio anchor writing in {lang_name}. "
+        f"Polish the following {len(original_texts)} spoken briefing segments so they flow effortlessly "
+        "when read aloud. Avoid colons, bullet prefixes, stiff headlines, and robotic ordinals "
+        "(like 'First:', 'Erstens:', 'Во-первых:'). Keep every fact and number accurate, preserve pacing "
+        "for a calm 45 to 60 second audio briefing, use natural commas and dashes for pauses, and return "
+        f"ONLY a JSON array of exactly {len(original_texts)} strings.\n\n"
         + json.dumps(original_texts, ensure_ascii=False)
     )
 
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
+        "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
     }
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 url,
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
@@ -504,10 +705,11 @@ async def smooth_segments_with_gemini(
         for seg, candidate in zip(segments, polished):
             if not isinstance(candidate, str):
                 return segments
-            cleaned = _WHITESPACE_RE.sub(" ", candidate).strip()
+            cleaned = _COLON_RE.sub(" — ", candidate)
+            cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
             orig_words = max(1, len(seg.text.split()))
             new_words = len(cleaned.split())
-            if not cleaned or new_words < max(5, int(orig_words * 0.5)) or new_words > int(orig_words * 1.6) + 8:
+            if not cleaned or new_words < max(5, int(orig_words * 0.5)) or new_words > int(orig_words * 1.6) + 10:
                 return segments
             updated.append(
                 DraftSegment(
@@ -519,7 +721,7 @@ async def smooth_segments_with_gemini(
                     url=seg.url,
                 )
             )
-        logger.info("Gemini smoothing applied for %s", lang)
+        logger.info("Gemini smoothing applied for %s via %s", lang, model)
         return updated
     except Exception as exc:
         logger.warning("Gemini smoothing fallback for %s (%s)", lang, exc.__class__.__name__)
@@ -596,16 +798,30 @@ def extract_mp3_frames_and_duration(raw_bytes: bytes) -> tuple[bytes, float]:
     return b"".join(chunks), duration
 
 
-async def synthesize_segment_mp3(text: str, voice: str) -> bytes:
+async def synthesize_segment_mp3(
+    text: str,
+    voice: str,
+    rate: str = "+4%",
+    pitch: str = "+0Hz",
+) -> bytes:
     last_exc: Exception | None = None
-    backoffs = (1.5, 3.0, 5.0)
-    for attempt in range(4):
+    backoffs = (1.0, 2.0)
+    for attempt in range(3):
         try:
-            communicate = edge_tts.Communicate(text=text, voice=voice)
+            communicate = edge_tts.Communicate(
+                text=text,
+                voice=voice,
+                rate=rate,
+                pitch=pitch,
+            )
             buf = bytearray()
-            async for chunk in communicate.stream():
-                if chunk.get("type") == "audio":
-                    buf.extend(chunk["data"])
+
+            async def _stream_all() -> None:
+                async for chunk in communicate.stream():
+                    if chunk.get("type") == "audio":
+                        buf.extend(chunk["data"])
+
+            await asyncio.wait_for(_stream_all(), timeout=25.0)
             if buf:
                 return bytes(buf)
             last_exc = RuntimeError("Empty audio stream from edge-tts")
@@ -656,35 +872,72 @@ async def generate_for_language(
 ) -> tuple[Path, Path, dict[str, Any]]:
     pulse, draft_segments = build_briefing_draft(articles, lang=lang, now=now)
     polished_segments = await smooth_segments_with_gemini(draft_segments, lang=lang)
-    voice = VOICE_MAP[lang]
+    rate, base_pitch = VOICE_PROSODY[lang]
 
+    candidates = VOICE_CANDIDATES[lang]
+    chosen_voice = ""
+    chosen_pitch = base_pitch
     mp3_parts: list[bytes] = []
     manifest_segments: list[dict[str, Any]] = []
     cursor = 0.0
+    last_voice_exc: Exception | None = None
 
-    for seg_idx, seg in enumerate(polished_segments):
-        if seg_idx > 0:
-            await asyncio.sleep(0.6)
-        raw_mp3 = await synthesize_segment_mp3(seg.text, voice=voice)
-        clean_frames, seg_duration = extract_mp3_frames_and_duration(raw_mp3)
-        if not clean_frames or seg_duration <= 0:
-            raise RuntimeError(f"Invalid MP3 frames generated for {lang} segment '{seg.topic}'")
-        start_sec = round(cursor, 2)
-        cursor += seg_duration
-        end_sec = round(cursor, 2)
-        mp3_parts.append(clean_frames)
-        manifest_segments.append(
-            {
-                "startSec": start_sec,
-                "endSec": end_sec,
-                "text": seg.text,
-                "headline": seg.headline,
-                "topic": seg.topic,
-                "sentiment": seg.sentiment,
-                "source": seg.source,
-                "url": seg.url,
-            }
-        )
+    for candidate_voice in candidates:
+        voice_pitch = "+0Hz" if "Multilingual" in candidate_voice else base_pitch
+        attempt_parts: list[bytes] = []
+        attempt_segments: list[dict[str, Any]] = []
+        attempt_cursor = 0.0
+        try:
+            for seg_idx, seg in enumerate(polished_segments):
+                if seg_idx > 0:
+                    await asyncio.sleep(0.5)
+                tts_text = _prepare_tts_text(seg.text, lang=lang, voice=candidate_voice)
+                raw_mp3 = await synthesize_segment_mp3(
+                    tts_text,
+                    voice=candidate_voice,
+                    rate=rate,
+                    pitch=voice_pitch,
+                )
+                clean_frames, seg_duration = extract_mp3_frames_and_duration(raw_mp3)
+                if not clean_frames or seg_duration <= 0:
+                    raise RuntimeError(
+                        f"Invalid MP3 frames generated for {lang} segment '{seg.topic}'"
+                    )
+                start_sec = round(attempt_cursor, 2)
+                attempt_cursor += seg_duration
+                end_sec = round(attempt_cursor, 2)
+                attempt_parts.append(clean_frames)
+                attempt_segments.append(
+                    {
+                        "startSec": start_sec,
+                        "endSec": end_sec,
+                        "text": seg.text,
+                        "headline": seg.headline,
+                        "topic": seg.topic,
+                        "sentiment": seg.sentiment,
+                        "source": seg.source,
+                        "url": seg.url,
+                    }
+                )
+            chosen_voice = candidate_voice
+            chosen_pitch = voice_pitch
+            mp3_parts = attempt_parts
+            manifest_segments = attempt_segments
+            cursor = attempt_cursor
+            break
+        except Exception as exc:
+            last_voice_exc = exc
+            logger.warning(
+                "Voice %s failed for %s (%s); trying next fallback voice.",
+                candidate_voice,
+                lang.upper(),
+                exc.__class__.__name__,
+            )
+
+    if not chosen_voice:
+        raise RuntimeError(
+            f"All candidate voices failed for {lang.upper()}: {last_voice_exc}"
+        ) from last_voice_exc
 
     duration_sec = round(cursor, 2)
     if manifest_segments:
@@ -708,8 +961,11 @@ async def generate_for_language(
     json_path.write_bytes(json_bytes)
 
     logger.info(
-        "Generated %s briefing: %.2fs (%d bytes mp3, %d segments, mood=%s)",
+        "Generated %s briefing: voice=%s, rate=%s, pitch=%s, %.2fs (%d bytes mp3, %d segments, mood=%s)",
         lang.upper(),
+        chosen_voice,
+        rate,
+        chosen_pitch,
         duration_sec,
         len(mp3_bytes),
         len(manifest_segments),

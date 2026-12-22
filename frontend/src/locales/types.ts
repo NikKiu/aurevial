@@ -416,7 +416,8 @@ export interface TranslationDictionary {
       emptyBriefing: string;
       showAllLanguages: string;
       player: {
-        studioBadge: string;
+        eyebrow: string;
+        title: string;
         hostTitle: string;
         statusOnAir: string;
         statusReady: string;
@@ -427,10 +428,8 @@ export interface TranslationDictionary {
         speedAria: string;
         languageGroupAria: string;
         progressAria: string;
-        segmentCounter: string;
-        segmentJumpAria: string;
-        subtitleLabel: string;
-        sourceOpen: string;
+        captionsShowAria: string;
+        captionsHideAria: string;
         dateLabel: string;
         loadingLabel: string;
         unavailableTitle: string;
@@ -438,10 +437,6 @@ export interface TranslationDictionary {
         retryButton: string;
         webglFallback: string;
         canvasAria: string;
-        topics: {
-          overview: string;
-          summary: string;
-        };
       };
     };
     guestBanner: string;

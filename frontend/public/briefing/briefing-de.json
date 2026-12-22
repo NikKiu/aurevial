@@ -1,23 +1,23 @@
 {
   "date": "2026-12-22",
   "lang": "de",
-  "durationSec": 53.11,
+  "durationSec": 66.41,
   "mood": "neutral",
   "segments": [
     {
       "startSec": 0.0,
-      "endSec": 9.96,
-      "text": "Guten Morgen zum Aurevial Tages-Briefing vom 22. Dezember. Aus 100 Meldungen wirkt der Markt heute ausgewogen und abwartend.",
-      "headline": "Tages-Briefing · 22. Dezember",
+      "endSec": 10.32,
+      "text": "Guten Abend und willkommen zum Aurevial Markt-Briefing vom 22. Dezember. Heute blicken wir auf drei wichtige Themen aus 100 aktuellen Meldungen.",
+      "headline": "Markt-Briefing · 22. Dezember",
       "topic": "overview",
       "sentiment": "neutral",
       "source": "Aurevial Briefing",
       "url": ""
     },
     {
-      "startSec": 9.96,
-      "endSec": 20.09,
-      "text": "Erstens, Makroökonomie: Geplatzter Rekord-Deal: Galaxy muss 100 Millionen US-Dollar an BitGo zahlen. Die Tendenz ist positiv.",
+      "startSec": 10.32,
+      "endSec": 21.98,
+      "text": "Zunächst aus dem Bereich Makroökonomie. Geplatzter Rekord-Deal — Galaxy muss 100 Millionen US-Dollar an BitGo zahlen. Das sorgt am Markt für spürbaren Rückenwind.",
       "headline": "Geplatzter Rekord-Deal: Galaxy muss 100 Millionen US-Dollar an BitGo zahlen",
       "topic": "macro",
       "sentiment": "positive",
@@ -25,9 +25,9 @@
       "url": "https://www.btc-echo.de/news/geplatzter-rekord-deal-galaxy-muss-100-millionen-us-dollar-an-bitgo-zahlen-242923/"
     },
     {
-      "startSec": 20.09,
-      "endSec": 32.54,
-      "text": "Zweitens, Aktien und Ergebnisse: Dow, S&P 500, Nasdaq: US-Börsen im Minus – S&P stuft Nvidia wegen Governance-Risiken herab. Die Stimmung bleibt neutral.",
+      "startSec": 21.98,
+      "endSec": 36.53,
+      "text": "Weiter geht es im Bereich Aktien und Unternehmenszahlen. Dow, S&P 500, Nasdaq — US-Börsen im Minus – S&P stuft Nvidia wegen Governance-Risiken herab. Die Marktreaktion fällt bislang abwartend aus.",
       "headline": "Dow, S&P 500, Nasdaq: US-Börsen im Minus – S&P stuft Nvidia wegen Governance-Risiken herab",
       "topic": "equities",
       "sentiment": "neutral",
@@ -35,9 +35,9 @@
       "url": "https://www.handelsblatt.com/finanzen/maerkte/marktberichte/dow-sp-500-nasdaq-us-boersen-im-minus-sp-stuft-nvidia-wegen-governance-risiken-herab/100279719.html"
     },
     {
-      "startSec": 32.54,
-      "endSec": 41.86,
-      "text": "Drittens, Tech und KI: Jahresendrallye an der Börse: Dax bleibt im Plus, Nasdaq unter Druck. Der Ton ist eher verhalten.",
+      "startSec": 36.53,
+      "endSec": 47.76,
+      "text": "Und noch ein Blick auf Technologie und KI. Jahresendrallye an der Börse — Dax bleibt im Plus, Nasdaq unter Druck. Anleger reagieren darauf eher vorsichtig.",
       "headline": "Jahresendrallye an der Börse: Dax bleibt im Plus, Nasdaq unter Druck",
       "topic": "tech_ai",
       "sentiment": "negative",
@@ -45,9 +45,9 @@
       "url": "https://www.manager-magazin.de/finanzen/boerse/jahresendrallye-an-der-boerse-dax-mit-kursgewinnen-a-e9ca9e73-88fa-4c9e-9fbf-fe6237fac71d#ref=rss"
     },
     {
-      "startSec": 41.86,
-      "endSec": 53.11,
-      "text": "Fazit: Makroökonomie, Aktien und Ergebnisse, Tech und KI prägen den Tag, Stimmungs-Index 50 von 100. Mehr dazu im Aurevial News-Hub.",
+      "startSec": 47.76,
+      "endSec": 66.41,
+      "text": "Zum Abschluss noch ein kurzer Blick auf die Gesamtstimmung — der Markt zeigt sich heute überwiegend ausgewogen, bei einem Stimmungs-Index von 50 aus 100. Im Fokus stehen Makroökonomie, Aktien und Unternehmenszahlen sowie Technologie und KI. Alle Artikel finden Sie direkt unterhalb.",
       "headline": "Einordnung & Ausblick",
       "topic": "summary",
       "sentiment": "neutral",
