@@ -17,6 +17,7 @@ import {
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
+import { DailyBriefingPlayer } from "@/components/news/DailyBriefingPlayer";
 import {
   DailyBriefingView,
   type BriefingScope,
@@ -1103,6 +1104,8 @@ export function NewsHubView() {
           </div>
         </div>
       )}
+
+      {activeTab === "briefing" && <DailyBriefingPlayer />}
 
       {/* Results grid / Daily Briefing */}
       {loading || waitForPrefs ? (

@@ -415,6 +415,34 @@ export interface TranslationDictionary {
       sectorOpenAria: string;
       emptyBriefing: string;
       showAllLanguages: string;
+      player: {
+        studioBadge: string;
+        hostTitle: string;
+        statusOnAir: string;
+        statusReady: string;
+        playAria: string;
+        pauseAria: string;
+        muteAria: string;
+        unmuteAria: string;
+        speedAria: string;
+        languageGroupAria: string;
+        progressAria: string;
+        segmentCounter: string;
+        segmentJumpAria: string;
+        subtitleLabel: string;
+        sourceOpen: string;
+        dateLabel: string;
+        loadingLabel: string;
+        unavailableTitle: string;
+        unavailableBody: string;
+        retryButton: string;
+        webglFallback: string;
+        canvasAria: string;
+        topics: {
+          overview: string;
+          summary: string;
+        };
+      };
     };
     guestBanner: string;
     guestSignIn: string;

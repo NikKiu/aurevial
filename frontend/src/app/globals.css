@@ -656,6 +656,21 @@ html.dark .editorial-surface-interactive:hover {
   animation-play-state: paused;
 }
 
+@keyframes mp-briefing-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.briefing-eq-bar {
+  transform-origin: bottom;
+  animation: mp-briefing-eq 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mp-number-swap,
   .mp-chart-data {
@@ -671,6 +686,9 @@ html.dark .editorial-surface-interactive:hover {
     display: none;
   }
   .editorial-fade-in {
+    animation: none;
+  }
+  .briefing-eq-bar {
     animation: none;
   }
   .market-ticker-wrap {

@@ -18,13 +18,40 @@ function resolveApiOrigin(rawUrl: string | undefined): string {
   return "";
 }
 
+function resolveOptionalOrigin(rawUrl: string | undefined): string {
+  const candidate = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!candidate || candidate.startsWith("/")) {
+    return "";
+  }
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:" || (!isProduction && parsed.protocol === "http:")) {
+      return parsed.origin;
+    }
+  } catch {
+    // Ignore malformed optional build-time URL.
+  }
+  return "";
+}
+
 const apiOrigin = resolveApiOrigin(process.env.NEXT_PUBLIC_API_URL);
+const briefingOrigin = resolveOptionalOrigin(process.env.NEXT_PUBLIC_BRIEFING_BASE_URL);
+
+function isCoveredBySupabaseWildcard(origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
 
 const connectSrcParts = ["'self'"];
 if (apiOrigin) {
   connectSrcParts.push(apiOrigin);
 }
 connectSrcParts.push("https://*.supabase.co", "wss://*.supabase.co");
+const mediaSrcParts = ["'self'", "blob:", "https://*.supabase.co"];
 const rawSupabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
 if (rawSupabaseUrl) {
   try {
@@ -34,11 +61,20 @@ if (rawSupabaseUrl) {
       !parsedSupabase.hostname.endsWith(".supabase.co")
     ) {
       connectSrcParts.push(parsedSupabase.origin);
+      mediaSrcParts.push(parsedSupabase.origin);
       const wsOrigin = parsedSupabase.origin.replace(/^http/, "ws");
       connectSrcParts.push(wsOrigin);
     }
   } catch {
     // Ignore malformed optional Supabase build-time URL.
+  }
+}
+if (briefingOrigin && !isCoveredBySupabaseWildcard(briefingOrigin)) {
+  if (!connectSrcParts.includes(briefingOrigin)) {
+    connectSrcParts.push(briefingOrigin);
+  }
+  if (!mediaSrcParts.includes(briefingOrigin)) {
+    mediaSrcParts.push(briefingOrigin);
   }
 }
 if (!isProduction) {
@@ -52,6 +88,7 @@ const cspDirectives = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "img-src 'self' data: blob: https:",
+  "media-src " + mediaSrcParts.join(" "),
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   isProduction
