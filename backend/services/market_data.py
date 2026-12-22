@@ -1648,7 +1648,7 @@ def get_news_hub(
         ]
 
     filtered_count = len(filtered)
-    safe_limit = max(1, min(120, limit))
+    safe_limit = max(1, min(300, limit))
     applied_languages: list[NewsLanguage] = list(languages) if languages else list(ALLOWED_LANGUAGES)
     applied_topics: list[NewsTopic] = list(topics) if topics else []
 

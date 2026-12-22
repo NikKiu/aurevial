@@ -92,6 +92,6 @@ market_cache = TTLCache(
 
 news_article_cache = TTLCache(
     default_ttl=1800,
-    max_entries=512,
+    max_entries=1024,
     max_stale_age=7200,
 )

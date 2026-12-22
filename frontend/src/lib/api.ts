@@ -205,7 +205,7 @@ export interface NewsHubQuery {
 
 export const FULL_NEWS_HUB_QUERY: NewsHubQuery = {
   category: "all",
-  limit: 120,
+  limit: 280,
 };
 
 function buildNewsHubPath(options?: NewsCategory | NewsHubQuery): string {
@@ -226,7 +226,7 @@ function buildNewsHubPath(options?: NewsCategory | NewsHubQuery): string {
     params.set("languages", sortedLangs.join(","));
   }
   if (opts.limit && opts.limit > 0) {
-    params.set("limit", String(Math.min(120, Math.max(1, Math.round(opts.limit)))));
+    params.set("limit", String(Math.min(300, Math.max(1, Math.round(opts.limit)))));
   }
   return `/api/news?${params.toString()}`;
 }

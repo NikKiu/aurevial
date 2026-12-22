@@ -1224,3 +1224,39 @@ def test_symbol_search_endpoint_and_fallback(monkeypatch) -> None:
     symbol_search._SEARCH_CACHE.clear()
 
 
+def test_expanded_rss_portfolio_and_cache_limits() -> None:
+    from collections import Counter
+    from services import news_aggregator
+    from services.cache import news_article_cache
+
+    sources = news_aggregator.RSS_FEED_SOURCES
+    assert len(sources) == 30
+    assert len(sources) >= 28
+
+    lang_counts = Counter(s.language for s in sources)
+    assert lang_counts["de"] == 10
+    assert lang_counts["en"] == 10
+    assert lang_counts["ru"] == 10
+
+    assert len({s.key for s in sources}) == len(sources)
+    assert len({s.name for s in sources}) == len(sources)
+    assert len({s.url for s in sources}) == len(sources)
+
+    for src in sources:
+        assert src.url.startswith("https://")
+        assert src.language in news_aggregator.ALLOWED_LANGUAGES
+        assert src.default_topics
+        for topic in src.default_topics:
+            assert topic in news_aggregator.ALLOWED_TOPICS
+
+    assert 250 <= news_aggregator.MAX_CURATED_ARTICLES <= 300
+    assert news_aggregator.MAX_PER_LANGUAGE >= 90
+    assert news_article_cache.max_entries >= 1024
+
+    client = TestClient(app)
+    with patch(
+        "services.market_data._load_news_hub_articles",
+        return_value=([], "2026-12-22T12:00:00+00:00"),
+    ):
+        assert client.get("/api/news?limit=280").status_code == 200
+    assert client.get("/api/news?limit=500").status_code == 422

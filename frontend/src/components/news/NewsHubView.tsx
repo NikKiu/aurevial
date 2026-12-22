@@ -4,16 +4,22 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   Globe,
   Lock,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Sunrise,
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
+import {
+  DailyBriefingView,
+  type BriefingScope,
+} from "@/components/news/DailyBriefingView";
 import { useNewsPreferences } from "@/components/news/NewsPreferencesProvider";
 import { NewsPreferencesDrawer } from "@/components/news/NewsPreferencesDrawer";
 import { NewsHubSkeleton } from "@/components/ui/Skeletons";
@@ -32,8 +38,9 @@ import type {
 } from "@/lib/types";
 import { interpolate } from "@/locales";
 
-type FeedTab = "for_you" | "all";
+type FeedTab = "for_you" | "all" | "briefing";
 type DiscoverLanguageFilter = "all" | NewsLanguage;
+const MASONRY_PAGE_SIZE = 18;
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -357,9 +364,17 @@ export function NewsHubView() {
     revision: number;
     value: DiscoverLanguageFilter;
   } | null>(null);
+  const [briefingScopeOverride, setBriefingScopeOverride] = useState<{
+    revision: number;
+    value: BriefingScope;
+  } | null>(null);
   const [discoverTopics, setDiscoverTopics] = useState<NewsTopic[]>([]);
   const [forYouLanguage, setForYouLanguage] = useState<DiscoverLanguageFilter>("all");
   const [forYouTopics, setForYouTopics] = useState<NewsTopic[]>([]);
+  const [paginationState, setPaginationState] = useState<{ key: string; count: number }>({
+    key: "",
+    count: MASONRY_PAGE_SIZE,
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [feedData, setFeedData] = useState<NewsHubResponse | null>(null);
@@ -373,6 +388,16 @@ export function NewsHubView() {
     languageOverride && languageOverride.revision === localeRevision
       ? languageOverride.value
       : locale;
+
+  const effectiveBriefingScope: BriefingScope = (() => {
+    if (briefingScopeOverride && briefingScopeOverride.revision === localeRevision) {
+      if (briefingScopeOverride.value === "subscribed" && !user) {
+        return locale;
+      }
+      return briefingScopeOverride.value;
+    }
+    return user ? "subscribed" : locale;
+  })();
 
   const effectiveForYouLanguage: DiscoverLanguageFilter =
     forYouLanguage !== "all" && subscribedLanguages.includes(forYouLanguage)
@@ -390,7 +415,11 @@ export function NewsHubView() {
   const error = feedError;
   const loading = !data && !error;
 
-  const waitForPrefs = activeTab === "for_you" && Boolean(user) && prefsLoading;
+  const waitForPrefs =
+    Boolean(user) &&
+    prefsLoading &&
+    (activeTab === "for_you" ||
+      (activeTab === "briefing" && effectiveBriefingScope === "subscribed"));
 
   useEffect(() => {
     if (authLoading) return;
@@ -437,19 +466,47 @@ export function NewsHubView() {
 
   const handleSelectTab = (nextTab: FeedTab) => {
     if (nextTab === activeTab) return;
+    if (nextTab === "briefing") {
+      setTabChoice("briefing");
+      return;
+    }
     if (nextTab === "for_you") {
       if (!user) return;
-      setForYouLanguage(
-        discoverLanguage !== "all" && subscribedLanguages.includes(discoverLanguage)
-          ? discoverLanguage
-          : "all"
-      );
-      setForYouTopics(discoverTopics.filter((slug) => subscribedTopics.includes(slug)));
+      if (activeTab === "all") {
+        setForYouLanguage(
+          discoverLanguage !== "all" && subscribedLanguages.includes(discoverLanguage)
+            ? discoverLanguage
+            : "all"
+        );
+        setForYouTopics(discoverTopics.filter((slug) => subscribedTopics.includes(slug)));
+      }
       setTabChoice("for_you");
       return;
     }
-    setLanguageOverride({ revision: localeRevision, value: effectiveForYouLanguage });
-    setDiscoverTopics(effectiveForYouTopics);
+    if (activeTab === "for_you") {
+      setLanguageOverride({ revision: localeRevision, value: effectiveForYouLanguage });
+      setDiscoverTopics(effectiveForYouTopics);
+    }
+    setTabChoice("all");
+  };
+
+  const handleSelectSectorFromBriefing = (topic: NewsTopic) => {
+    if (
+      user &&
+      effectiveBriefingScope === "subscribed" &&
+      subscribedTopics.includes(topic)
+    ) {
+      setForYouLanguage("all");
+      setForYouTopics([topic]);
+      setTabChoice("for_you");
+      return;
+    }
+    const nextLang: DiscoverLanguageFilter =
+      effectiveBriefingScope === "subscribed" || effectiveBriefingScope === "all"
+        ? "all"
+        : effectiveBriefingScope;
+    setLanguageOverride({ revision: localeRevision, value: nextLang });
+    setDiscoverTopics([topic]);
     setTabChoice("all");
   };
 
@@ -550,8 +607,27 @@ export function NewsHubView() {
   const masonryArticles = filteredItems.slice(1);
   const transitionKey =
     activeTab === "for_you"
-      ? `for_you-${effectiveForYouLanguage}-${effectiveForYouTopics.join(",")}`
-      : `all-${discoverLanguage}-${discoverTopics.join(",")}`;
+      ? `for_you-${effectiveForYouLanguage}-${effectiveForYouTopics.join(",")}-${subscribedLanguages.join(",")}-${subscribedTopics.join(",")}`
+      : activeTab === "all"
+      ? `all-${discoverLanguage}-${discoverTopics.join(",")}`
+      : `briefing-${effectiveBriefingScope}`;
+
+  const visibleMasonryCount =
+    paginationState.key === transitionKey
+      ? paginationState.count
+      : MASONRY_PAGE_SIZE;
+  const visibleMasonryArticles = masonryArticles.slice(0, visibleMasonryCount);
+  const remainingMasonryCount = Math.max(
+    0,
+    masonryArticles.length - visibleMasonryArticles.length
+  );
+  const nextBatchCount = Math.min(MASONRY_PAGE_SIZE, remainingMasonryCount);
+  const shownTotalCount =
+    (featuredArticle ? 1 : 0) + visibleMasonryArticles.length;
+  const progressPct =
+    filteredItems.length > 0
+      ? Math.min(100, Math.round((shownTotalCount / filteredItems.length) * 100))
+      : 100;
 
   return (
     <div className="space-y-5">
@@ -606,7 +682,7 @@ export function NewsHubView() {
         aria-label={t.news.tabListAria}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl bg-elevated/85 p-1">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-elevated/85 p-1">
             <button
               id="news-tab-for-you"
               type="button"
@@ -655,6 +731,27 @@ export function NewsHubView() {
                   {data.total_count}
                 </span>
               )}
+            </button>
+
+            <button
+              id="news-tab-briefing"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "briefing"}
+              onClick={() => handleSelectTab("briefing")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS_RING} ${
+                activeTab === "briefing"
+                  ? "bg-surface text-gold-text shadow-xs ring-1 ring-gold/30"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              <Sunrise
+                className={`h-3.5 w-3.5 ${
+                  activeTab === "briefing" ? "text-gold-text" : "text-gold"
+                }`}
+                aria-hidden="true"
+              />
+              <span>{t.news.tabBriefing}</span>
             </button>
           </div>
 
@@ -713,7 +810,7 @@ export function NewsHubView() {
       )}
 
       {/* Wrapping news filter bar */}
-      {activeTab === "for_you" && user ? (
+      {activeTab === "briefing" ? null : activeTab === "for_you" && user ? (
         <div
           className="flex flex-wrap items-center gap-2"
           aria-label={t.news.scopedFilterAria}
@@ -968,13 +1065,28 @@ export function NewsHubView() {
         </div>
       )}
 
-      {/* Results grid */}
+      {/* Results grid / Daily Briefing */}
       {loading || waitForPrefs ? (
         <NewsHubSkeleton />
       ) : error && !data ? (
         <StateFeedback error={error} onRetry={() => void handleRefresh()} />
       ) : data ? (
-        filteredItems.length === 0 ? (
+        activeTab === "briefing" ? (
+          <DailyBriefingView
+            articles={data.items}
+            updatedAt={data.updated_at}
+            isAuthenticated={Boolean(user)}
+            subscribedLanguages={subscribedLanguages}
+            scope={effectiveBriefingScope}
+            onScopeChange={(nextScope) =>
+              setBriefingScopeOverride({
+                revision: localeRevision,
+                value: nextScope,
+              })
+            }
+            onSelectSector={handleSelectSectorFromBriefing}
+          />
+        ) : filteredItems.length === 0 ? (
           <div className="editorial-surface rounded-2xl p-10 text-center">
             <p className="text-sm text-ink-secondary">{t.news.emptyFiltered}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -1028,13 +1140,62 @@ export function NewsHubView() {
         ) : (
           <div key={transitionKey} className="editorial-fade-in space-y-5">
             {featuredArticle && <ArticleCard article={featuredArticle} featured />}
-            {masonryArticles.length > 0 && (
+            {visibleMasonryArticles.length > 0 && (
               <div className="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3">
-                {masonryArticles.map((article) => (
+                {visibleMasonryArticles.map((article) => (
                   <ArticleCard key={article.id} article={article} />
                 ))}
               </div>
             )}
+
+            {remainingMasonryCount > 0 ? (
+              <div className="flex flex-col items-center gap-3 pt-4 pb-2">
+                <div className="flex w-full max-w-xs flex-col items-center gap-2">
+                  <p className="font-mono text-xs text-ink-muted tabular-nums">
+                    {interpolate(t.news.showingProgress, {
+                      shown: shownTotalCount,
+                      total: filteredItems.length,
+                    })}
+                  </p>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-elevated">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-brand to-gold transition-all duration-300"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  id="news-load-more"
+                  type="button"
+                  onClick={() =>
+                    setPaginationState({
+                      key: transitionKey,
+                      count: visibleMasonryCount + MASONRY_PAGE_SIZE,
+                    })
+                  }
+                  className={`editorial-surface editorial-surface-interactive inline-flex items-center gap-2 rounded-full border-gold/30 px-6 py-2.5 text-sm font-semibold text-ink transition hover:border-gold/55 hover:text-brand ${FOCUS_RING}`}
+                >
+                  <span>
+                    {remainingMasonryCount > nextBatchCount
+                      ? interpolate(t.news.loadMoreButton, {
+                          next: nextBatchCount,
+                          remaining: remainingMasonryCount,
+                        })
+                      : interpolate(t.news.loadMoreRemaining, {
+                          remaining: remainingMasonryCount,
+                        })}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-gold-text" aria-hidden="true" />
+                </button>
+              </div>
+            ) : masonryArticles.length > MASONRY_PAGE_SIZE ? (
+              <p className="pt-4 pb-2 text-center font-mono text-xs text-ink-muted tabular-nums">
+                {interpolate(t.news.allArticlesLoaded, {
+                  total: filteredItems.length,
+                })}
+              </p>
+            ) : null}
           </div>
         )
       ) : null}

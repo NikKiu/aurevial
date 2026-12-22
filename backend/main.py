@@ -239,8 +239,8 @@ def create_app(
         limit: int = Query(
             default=60,
             ge=1,
-            le=120,
-            description="Maximale Anzahl zurückgegebener Artikel (1–120)",
+            le=300,
+            description="Maximale Anzahl zurückgegebener Artikel (1–300)",
         ),
     ) -> NewsHubResponse:
         from services.news_aggregator import ALLOWED_LANGUAGES, ALLOWED_TOPICS

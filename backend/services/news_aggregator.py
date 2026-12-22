@@ -66,8 +66,8 @@ NEWS_CACHE_TTL_SECONDS = _read_news_ttl()
 FINNHUB_NEWS_TTL_SECONDS = 900
 OPTIONAL_API_NEWS_TTL_SECONDS = 1800
 ARTICLE_DETAIL_CACHE_TTL_SECONDS = 1800
-MAX_CURATED_ARTICLES = 120
-MAX_PER_LANGUAGE = 45
+MAX_CURATED_ARTICLES = 280
+MAX_PER_LANGUAGE = 100
 RSS_BLOCK_COOLDOWN_SECONDS = 30 * 60
 _rss_blocked_until: dict[str, float] = {}
 
@@ -117,6 +117,55 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
         default_topics=("macro", "dach_eu"),
         default_category="politics",
     ),
+    RssFeedSource(
+        key="de_spiegel_wirtschaft",
+        name="SPIEGEL Wirtschaft",
+        url="https://www.spiegel.de/wirtschaft/index.rss",
+        language="de",
+        default_topics=("macro", "dach_eu"),
+        default_category="politics",
+    ),
+    RssFeedSource(
+        key="de_manager_magazin",
+        name="manager magazin",
+        url="https://www.manager-magazin.de/news/index.rss",
+        language="de",
+        default_topics=("equities", "dach_eu"),
+        default_category="companies",
+    ),
+    RssFeedSource(
+        key="de_sz_wirtschaft",
+        name="Süddeutsche Wirtschaft",
+        url="https://rss.sueddeutsche.de/rss/Wirtschaft",
+        language="de",
+        default_topics=("macro", "energy_commodities"),
+        default_category="politics",
+    ),
+    RssFeedSource(
+        key="de_nzz_wirtschaft",
+        name="NZZ Wirtschaft",
+        url="https://www.nzz.ch/wirtschaft.rss",
+        language="de",
+        default_topics=("dach_eu", "geopolitics"),
+        default_category="politics",
+    ),
+    RssFeedSource(
+        key="de_handelsblatt_tech",
+        name="Handelsblatt Tech",
+        url="https://feeds.cms.handelsblatt.com/technologie",
+        language="de",
+        default_topics=("tech_ai", "dach_eu"),
+        default_category="companies",
+    ),
+    RssFeedSource(
+        key="de_btc_echo",
+        name="BTC-ECHO",
+        url="https://www.btc-echo.de/feed/",
+        language="de",
+        default_topics=("crypto",),
+        default_category="markets",
+        max_items=12,
+    ),
     # Englisch (EN)
     RssFeedSource(
         key="en_cnbc_business",
@@ -159,6 +208,48 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
         default_category="markets",
         max_items=12,
     ),
+    RssFeedSource(
+        key="en_cnbc_tech",
+        name="CNBC Tech",
+        url="https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910",
+        language="en",
+        default_topics=("tech_ai", "us_markets"),
+        default_category="companies",
+    ),
+    RssFeedSource(
+        key="en_cnbc_economy",
+        name="CNBC Economy",
+        url="https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+        language="en",
+        default_topics=("macro", "us_markets"),
+        default_category="politics",
+    ),
+    RssFeedSource(
+        key="en_guardian_business",
+        name="The Guardian Business",
+        url="https://www.theguardian.com/uk/business/rss",
+        language="en",
+        default_topics=("macro", "geopolitics"),
+        default_category="politics",
+    ),
+    RssFeedSource(
+        key="en_techcrunch",
+        name="TechCrunch",
+        url="https://techcrunch.com/feed/",
+        language="en",
+        default_topics=("tech_ai", "equities"),
+        default_category="companies",
+        max_items=14,
+    ),
+    RssFeedSource(
+        key="en_oilprice",
+        name="OilPrice.com",
+        url="https://oilprice.com/rss/main",
+        language="en",
+        default_topics=("energy_commodities", "geopolitics"),
+        default_category="markets",
+        max_items=14,
+    ),
     # Russisch (RU)
     RssFeedSource(
         key="ru_rbc",
@@ -198,6 +289,48 @@ RSS_FEED_SOURCES: tuple[RssFeedSource, ...] = (
         url="https://ru.investing.com/rss/news.rss",
         language="ru",
         default_topics=("equities", "macro"),
+        default_category="markets",
+    ),
+    RssFeedSource(
+        key="ru_kommersant_finance",
+        name="Коммерсантъ Финансы",
+        url="https://www.kommersant.ru/rss/section-finance.xml",
+        language="ru",
+        default_topics=("equities", "macro"),
+        default_category="markets",
+    ),
+    RssFeedSource(
+        key="ru_frankmedia",
+        name="Frank Media",
+        url="https://frankmedia.ru/feed",
+        language="ru",
+        default_topics=("equities", "macro"),
+        default_category="markets",
+    ),
+    RssFeedSource(
+        key="ru_cnews",
+        name="CNews",
+        url="https://www.cnews.ru/inc/rss/news.xml",
+        language="ru",
+        default_topics=("tech_ai", "equities"),
+        default_category="companies",
+        max_items=14,
+    ),
+    RssFeedSource(
+        key="ru_forklog",
+        name="ForkLog",
+        url="https://forklog.com/feed",
+        language="ru",
+        default_topics=("crypto", "tech_ai"),
+        default_category="markets",
+        max_items=12,
+    ),
+    RssFeedSource(
+        key="ru_euronews_business",
+        name="Euronews Бизнес",
+        url="https://ru.euronews.com/rss?format=mrss&level=theme&name=business",
+        language="ru",
+        default_topics=("macro", "energy_commodities"),
         default_category="markets",
     ),
 )
@@ -884,7 +1017,7 @@ async def fetch_aggregated_news_async(
     extra_items: list[tuple[NewsArticleItem, list[str]]] | None = None,
 ) -> list[tuple[NewsArticleItem, list[str]]]:
     """Fetch all free RSS feeds and optional free-tier APIs concurrently with error isolation."""
-    timeout = httpx.Timeout(8.0, connect=4.0)
+    timeout = httpx.Timeout(7.0, connect=3.5)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         tasks = [_fetch_rss_source(client, source) for source in RSS_FEED_SOURCES]
         tasks.append(_fetch_finnhub_general_news(client))
