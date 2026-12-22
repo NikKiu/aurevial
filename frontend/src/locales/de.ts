@@ -31,6 +31,7 @@ export const de: TranslationDictionary = {
     mobileAria: "Mobile Navigation",
     market: "Markt-Report",
     news: "News",
+    briefing: "Briefing",
     recommendations: "Empfehlungen",
     watchlist: "Watchlist",
     stockSearch: "Suche",
@@ -217,6 +218,7 @@ export const de: TranslationDictionary = {
     s4Body:
       "Öffne den tagesaktuellen Markt-Report, prüfe transparente Signale oder synchronisiere deine persönliche Watchlist sicher über Supabase Auth & Row Level Security.",
     s4CtaMarket: "Markt-Report öffnen",
+    s4CtaBriefing: "Tages-Briefing",
     s4CtaSignals: "Signale ansehen",
     s4ToWatchlist: "Zur Watchlist →",
     s4ToLogin: "Anmelden →",

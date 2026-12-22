@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { NewsHubView } from "@/components/news/NewsHubView";
+import { NewsHubSkeleton } from "@/components/ui/Skeletons";
 
 export const metadata: Metadata = {
   title: "News Hub",
@@ -9,5 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function NewsHubPage() {
-  return <NewsHubView />;
+  return (
+    <Suspense fallback={<NewsHubSkeleton />}>
+      <NewsHubView />
+    </Suspense>
+  );
 }

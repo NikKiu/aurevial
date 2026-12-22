@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogIn, LogOut, Menu, Search, User, X } from "lucide-react";
 
@@ -17,6 +17,7 @@ const emptySubscribe = () => () => {};
 
 export function Navbar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, profile, signOut, loading: authLoading } = useAuth();
   const { tickers } = useWatchlist();
   const { t } = useTranslation();
@@ -51,16 +52,25 @@ export function Navbar() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [desktopSearchOpen]);
 
+  const isBriefingTab =
+    pathname === "/news" && searchParams.get("tab") === "briefing";
+
   const navItems = [
     { href: "/market", label: t.nav.market },
     { href: "/news", label: t.nav.news },
+    { href: "/news?tab=briefing", label: t.nav.briefing },
     { href: "/recommendations", label: t.nav.recommendations },
     { href: "/watchlist", label: t.nav.watchlist },
     { href: "/stock", label: t.nav.stockSearch },
   ];
 
-  const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => {
+    if (href === "/news?tab=briefing") return isBriefingTab;
+    if (href === "/news") {
+      return (pathname === "/news" && !isBriefingTab) || pathname.startsWith("/news/");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   const accountLabel =
     profile?.display_name ||
@@ -97,21 +107,24 @@ export function Navbar() {
         {/* Zone 2: Navigation */}
         <nav
           aria-label={t.nav.mainAria}
-          className="hidden shrink-0 items-center gap-3 lg:flex xl:gap-5"
+          className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2.5 2xl:gap-4"
         >
           {navItems
             .filter((item) => item.href !== "/watchlist" || showAuthUi)
             .map((item) => {
               const active = isActive(item.href);
+              const isBriefingLink = item.href === "/news?tab=briefing";
               const showCount = item.href === "/watchlist" && tickers.length > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-2 xl:text-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-2.5 2xl:text-sm ${
                     active
-                      ? "bg-brand-soft text-brand"
+                      ? isBriefingLink
+                        ? "bg-gold-soft text-gold-text"
+                        : "bg-brand-soft text-brand"
                       : "text-ink-secondary hover:bg-elevated hover:text-ink"
                   }`}
                 >
@@ -133,7 +146,7 @@ export function Navbar() {
         {/* Zone 3: Flexible Search + Compact Utility Zone */}
         <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 lg:flex xl:gap-2.5">
           {/* Inline search for xl+ (>= 1280px) */}
-          <div className="hidden min-w-0 max-w-56 flex-1 shrink transition-[width] duration-200 xl:block 2xl:max-w-64">
+          <div className="hidden min-w-0 max-w-44 flex-1 shrink transition-[width] duration-200 xl:block 2xl:max-w-60">
             <TickerAutocomplete
               id="nav-ticker-search"
               variant="navbar"
@@ -249,6 +262,7 @@ export function Navbar() {
               .filter((item) => item.href !== "/watchlist" || showAuthUi)
               .map((item) => {
                 const active = isActive(item.href);
+                const isBriefingLink = item.href === "/news?tab=briefing";
                 const showCount = item.href === "/watchlist" && tickers.length > 0;
                 return (
                   <Link
@@ -258,7 +272,9 @@ export function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
                       active
-                        ? "bg-brand-soft text-brand"
+                        ? isBriefingLink
+                          ? "bg-gold-soft text-gold-text"
+                          : "bg-brand-soft text-brand"
                         : "text-ink-secondary hover:bg-elevated hover:text-ink"
                     }`}
                   >

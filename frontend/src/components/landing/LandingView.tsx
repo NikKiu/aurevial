@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useTheme } from "next-themes";
-import { ArrowDown, ArrowRight, Cloud, HardDrive, Layers } from "lucide-react";
+import { ArrowDown, ArrowRight, Cloud, HardDrive, Layers, Sunrise } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
@@ -898,6 +898,10 @@ export function LandingView() {
               )}
               <Link href="/market" className={secondaryCtaClass}>
                 <span>{t.landing.s4CtaMarket}</span>
+              </Link>
+              <Link href="/news?tab=briefing" className={secondaryCtaClass}>
+                <Sunrise className="h-3.5 w-3.5 text-gold-text" aria-hidden="true" />
+                <span>{t.landing.s4CtaBriefing}</span>
               </Link>
             </div>
           </HudGlassCard>

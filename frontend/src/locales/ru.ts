@@ -31,6 +31,7 @@ export const ru: TranslationDictionary = {
     mobileAria: "Мобильная навигация",
     market: "Обзор рынка",
     news: "Новости",
+    briefing: "Брифинг",
     recommendations: "Сигналы",
     watchlist: "Избранное",
     stockSearch: "Поиск",
@@ -217,6 +218,7 @@ export const ru: TranslationDictionary = {
     s4Body:
       "Откройте свежий обзор рынка, изучите прозрачные сигналы или синхронизируйте личный список через Supabase Auth и Row Level Security.",
     s4CtaMarket: "Открыть обзор рынка",
+    s4CtaBriefing: "Дневной брифинг",
     s4CtaSignals: "Смотреть сигналы",
     s4ToWatchlist: "К избранному →",
     s4ToLogin: "Войти →",

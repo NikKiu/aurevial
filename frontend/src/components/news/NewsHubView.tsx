@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -352,6 +353,15 @@ function ArticleCard({
 }
 
 export function NewsHubView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const queryTab: FeedTab | null =
+    tabParam === "briefing" || tabParam === "all" || tabParam === "for_you"
+      ? tabParam
+      : null;
+  const queryKey = tabParam ?? "";
+
   const { user, loading: authLoading } = useAuth();
   const { locale, localeRevision, t } = useTranslation();
   const {
@@ -365,7 +375,10 @@ export function NewsHubView() {
     clearFeedback,
   } = useNewsPreferences();
 
-  const [tabChoice, setTabChoice] = useState<FeedTab | null>(null);
+  const [tabChoiceState, setTabChoiceState] = useState<{
+    queryKey: string;
+    tab: FeedTab;
+  } | null>(null);
   const [languageOverride, setLanguageOverride] = useState<{
     revision: number;
     value: DiscoverLanguageFilter;
@@ -387,8 +400,11 @@ export function NewsHubView() {
   const [feedError, setFeedError] = useState<Error | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const activeTab: FeedTab =
-    tabChoice === "for_you" && !user ? "all" : tabChoice ?? (user ? "for_you" : "all");
+  const rawTab: FeedTab =
+    tabChoiceState && tabChoiceState.queryKey === queryKey
+      ? tabChoiceState.tab
+      : queryTab ?? (user ? "for_you" : "all");
+  const activeTab: FeedTab = rawTab === "for_you" && !user ? "all" : rawTab;
 
   const discoverLanguage: DiscoverLanguageFilter =
     languageOverride && languageOverride.revision === localeRevision
@@ -470,10 +486,27 @@ export function NewsHubView() {
     }
   }, []);
 
+  const syncTabUrl = useCallback(
+    (nextTab: FeedTab) => {
+      if (nextTab === "briefing") {
+        setTabChoiceState({ queryKey: "briefing", tab: "briefing" });
+        router.replace("/news?tab=briefing", { scroll: false });
+        return;
+      }
+      if (tabParam !== null) {
+        setTabChoiceState({ queryKey: nextTab, tab: nextTab });
+        router.replace(`/news?tab=${nextTab}`, { scroll: false });
+        return;
+      }
+      setTabChoiceState({ queryKey: "", tab: nextTab });
+    },
+    [router, tabParam]
+  );
+
   const handleSelectTab = (nextTab: FeedTab) => {
     if (nextTab === activeTab) return;
     if (nextTab === "briefing") {
-      setTabChoice("briefing");
+      syncTabUrl("briefing");
       return;
     }
     if (nextTab === "for_you") {
@@ -486,14 +519,14 @@ export function NewsHubView() {
         );
         setForYouTopics(discoverTopics.filter((slug) => subscribedTopics.includes(slug)));
       }
-      setTabChoice("for_you");
+      syncTabUrl("for_you");
       return;
     }
     if (activeTab === "for_you") {
       setLanguageOverride({ revision: localeRevision, value: effectiveForYouLanguage });
       setDiscoverTopics(effectiveForYouTopics);
     }
-    setTabChoice("all");
+    syncTabUrl("all");
   };
 
   const handleSelectSectorFromBriefing = (topic: NewsTopic) => {
@@ -504,7 +537,7 @@ export function NewsHubView() {
     ) {
       setForYouLanguage("all");
       setForYouTopics([topic]);
-      setTabChoice("for_you");
+      syncTabUrl("for_you");
       return;
     }
     const nextLang: DiscoverLanguageFilter =
@@ -513,7 +546,7 @@ export function NewsHubView() {
         : effectiveBriefingScope;
     setLanguageOverride({ revision: localeRevision, value: nextLang });
     setDiscoverTopics([topic]);
-    setTabChoice("all");
+    syncTabUrl("all");
   };
 
   const toggleForYouLanguage = (code: NewsLanguage) => {

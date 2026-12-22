@@ -39,6 +39,7 @@ export interface TranslationDictionary {
     mobileAria: string;
     market: string;
     news: string;
+    briefing: string;
     recommendations: string;
     watchlist: string;
     stockSearch: string;
@@ -204,6 +205,7 @@ export interface TranslationDictionary {
     s4Title: string;
     s4Body: string;
     s4CtaMarket: string;
+    s4CtaBriefing: string;
     s4CtaSignals: string;
     s4ToWatchlist: string;
     s4ToLogin: string;
