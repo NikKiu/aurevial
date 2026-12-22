@@ -1260,3 +1260,240 @@ def test_expanded_rss_portfolio_and_cache_limits() -> None:
     ):
         assert client.get("/api/news?limit=280").status_code == 200
     assert client.get("/api/news?limit=500").status_code == 422
+
+
+def test_daily_briefing_script_generation_and_schema() -> None:
+    from datetime import datetime, timezone
+    from scripts.generate_daily_briefing import (
+        VOICE_MAP,
+        build_briefing_draft,
+    )
+
+    assert VOICE_MAP == {
+        "de": "de-DE-ConradNeural",
+        "en": "en-US-AndrewNeural",
+        "ru": "ru-RU-DmitryNeural",
+    }
+
+    now = datetime(2026, 12, 22, 6, 30, tzinfo=timezone.utc)
+    sample_articles = [
+        NewsArticleItem(
+            id="de-macro-1",
+            title="EZB belässt Leitzins unverändert",
+            summary="Die Europäische Zentralbank sieht nachlassenden Inflationsdruck im Euroraum und bleibt abwartend.",
+            source="Tagesschau Wirtschaft",
+            published_at="2026-12-22T05:30:00+00:00",
+            category="politics",
+            category_label="Politik & Wirtschaft",
+            original_url="https://example.com/ezb",
+            url="https://example.com/ezb",
+            language="de",
+            topics=["macro", "dach_eu"],
+            related_tickers=["SAP.DE"],
+            sentiment_score=58.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="de-tech-2",
+            title="KI-Chips treiben Cloud-Investitionen weiter an",
+            summary="Halbleiterhersteller melden starkes Wachstum bei Rechenzentren und Unternehmenssoftware.",
+            source="Handelsblatt Tech",
+            published_at="2026-12-22T04:00:00+00:00",
+            category="companies",
+            category_label="Unternehmen",
+            original_url="https://example.com/ai-chips",
+            url="https://example.com/ai-chips",
+            language="de",
+            topics=["tech_ai", "equities"],
+            related_tickers=["NVDA"],
+            sentiment_score=74.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="de-energy-3",
+            title="Gaspreise stabilisieren sich bei milderer Prognose",
+            summary="Volle Speicher und stabile LNG-Lieferungen entspannen den europäischen Energiemarkt.",
+            source="Süddeutsche Wirtschaft",
+            published_at="2026-12-22T03:30:00+00:00",
+            category="markets",
+            category_label="Märkte",
+            original_url="https://example.com/gas",
+            url="https://example.com/gas",
+            language="de",
+            topics=["energy_commodities"],
+            related_tickers=[],
+            sentiment_score=55.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="en-energy-3",
+            title="Oil prices edge higher amid tight LNG supply",
+            summary="Global crude benchmarks firmed as winter demand tightened European natural gas balances.",
+            source="OilPrice.com",
+            published_at="2026-12-22T03:00:00+00:00",
+            category="markets",
+            category_label="Märkte",
+            original_url="https://example.com/oil",
+            url="https://example.com/oil",
+            language="en",
+            topics=["energy_commodities", "geopolitics"],
+            related_tickers=[],
+            sentiment_score=44.0,
+            sentiment_label="negative",
+        ),
+        NewsArticleItem(
+            id="en-macro-4",
+            title="Fed signals patience on interest rate cuts",
+            summary="Policymakers emphasized incoming inflation data before making further rate adjustments.",
+            source="CNBC Economy",
+            published_at="2026-12-22T02:30:00+00:00",
+            category="politics",
+            category_label="Politik & Wirtschaft",
+            original_url="https://example.com/fed",
+            url="https://example.com/fed",
+            language="en",
+            topics=["macro", "us_markets"],
+            related_tickers=[],
+            sentiment_score=50.0,
+            sentiment_label="neutral",
+        ),
+        NewsArticleItem(
+            id="en-tech-5",
+            title="Cloud AI spending accelerates across enterprise teams",
+            summary="New infrastructure deals pushed semiconductor demand to fresh quarterly highs.",
+            source="TechCrunch",
+            published_at="2026-12-22T02:15:00+00:00",
+            category="companies",
+            category_label="Unternehmen",
+            original_url="https://example.com/cloud-ai",
+            url="https://example.com/cloud-ai",
+            language="en",
+            topics=["tech_ai", "equities"],
+            related_tickers=["NVDA"],
+            sentiment_score=76.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="ru-equities-4",
+            title="Мосбиржа обновила правила торгов корпоративными облигациями",
+            summary="Новый регламент повысит ликвидность долгового рынка и упростит доступ частных инвесторов.",
+            source="Коммерсантъ Финансы",
+            published_at="2026-12-22T02:00:00+00:00",
+            category="markets",
+            category_label="Märkte",
+            original_url="https://example.com/moex",
+            url="https://example.com/moex",
+            language="ru",
+            topics=["equities", "macro"],
+            related_tickers=[],
+            sentiment_score=62.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="ru-tech-5",
+            title="ИТ-компании увеличивают инвестиции в облачные решения",
+            summary="Корпоративный спрос на инфраструктуру искусственного интеллекта продолжает расти.",
+            source="CNews",
+            published_at="2026-12-22T01:30:00+00:00",
+            category="companies",
+            category_label="Unternehmen",
+            original_url="https://example.com/ru-ai",
+            url="https://example.com/ru-ai",
+            language="ru",
+            topics=["tech_ai"],
+            related_tickers=[],
+            sentiment_score=68.0,
+            sentiment_label="positive",
+        ),
+        NewsArticleItem(
+            id="ru-crypto-6",
+            title="Регуляторы обсуждают новые стандарты для цифровых активов",
+            summary="Новые требования безопасности должны снизить риски на рынке криптовалют.",
+            source="ForkLog",
+            published_at="2026-12-22T01:00:00+00:00",
+            category="markets",
+            category_label="Märkte",
+            original_url="https://example.com/ru-crypto",
+            url="https://example.com/ru-crypto",
+            language="ru",
+            topics=["crypto"],
+            related_tickers=[],
+            sentiment_score=50.0,
+            sentiment_label="neutral",
+        ),
+    ]
+
+    for lang in ("de", "en", "ru"):
+        pulse, segments = build_briefing_draft(sample_articles, lang=lang, now=now)  # type: ignore[arg-type]
+        assert pulse.total == 3
+        assert pulse.mood in ("positive", "neutral", "negative")
+        assert len(segments) == 5
+        assert segments[0].topic == "overview"
+        assert segments[-1].topic == "summary"
+        for seg in segments:
+            assert seg.text.strip()
+            assert seg.headline.strip()
+            assert seg.sentiment in ("positive", "neutral", "negative")
+            assert seg.source.strip()
+
+    # Empty input must degrade gracefully without raising.
+    empty_pulse, empty_segments = build_briefing_draft([], lang="de", now=now)
+    assert empty_pulse.total == 0
+    assert empty_pulse.mood == "neutral"
+    assert len(empty_segments) == 2
+
+
+def test_mp3_frame_parser_and_supabase_upload() -> None:
+    import asyncio
+    from scripts.generate_daily_briefing import (
+        extract_mp3_frames_and_duration,
+        upload_to_supabase_storage,
+    )
+
+    # MPEG-2 Layer III, 48 kbps (idx=6), 24000 Hz (sr_idx=1 -> 0x64), no padding:
+    # frame_len = (72000 * 48) // 24000 = 144 bytes, 576 samples / 24000 Hz = 0.024 s/frame.
+    header = bytes([0xFF, 0xF3, 0x64, 0xC4])
+    audio_frame = header + b"\xAA" * (144 - 4)
+    # VBR Info header frame (must be skipped so concatenated duration stays accurate).
+    info_frame = header + b"\x00" * 17 + b"Info" + b"\x00" * (144 - 25)
+    # Fake ID3v2.3 tag with 10-byte payload (syncsafe size 10).
+    id3v2 = b"ID3\x03\x00\x00\x00\x00\x00\x0a" + (b"\x00" * 10)
+    # Fake ID3v1 tag at EOF.
+    id3v1 = b"TAG" + b"\x00" * 125
+
+    raw = id3v2 + info_frame + (audio_frame * 10) + id3v1
+    cleaned, duration = extract_mp3_frames_and_duration(raw)
+    assert len(cleaned) == 144 * 10
+    assert abs(duration - 0.24) < 1e-6
+
+    captured: dict[str, object] = {}
+
+    class FakeResponse:
+        status_code = 200
+
+    class FakeClient:
+        async def post(self, url, headers=None, content=None):
+            captured["url"] = url
+            captured["headers"] = headers
+            captured["content"] = content
+            return FakeResponse()
+
+    asyncio.run(
+        upload_to_supabase_storage(
+            client=FakeClient(),  # type: ignore[arg-type]
+            supabase_url="https://demo.supabase.co/",
+            service_role_key="fake-service-role-key",
+            bucket="briefings",
+            object_name="briefing-de.mp3",
+            content=b"mp3data",
+            content_type="audio/mpeg",
+        )
+    )
+    assert captured["url"] == "https://demo.supabase.co/storage/v1/object/briefings/briefing-de.mp3"
+    hdrs = captured["headers"]
+    assert isinstance(hdrs, dict)
+    assert hdrs["x-upsert"] == "true"
+    assert hdrs["Authorization"] == "Bearer fake-service-role-key"
+    assert hdrs["apikey"] == "fake-service-role-key"
+    assert hdrs["Content-Type"] == "audio/mpeg"
+    assert captured["content"] == b"mp3data"

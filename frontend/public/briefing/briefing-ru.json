@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-22",
+  "lang": "ru",
+  "durationSec": 54.24,
+  "mood": "neutral",
+  "segments": [
+    {
+      "startSec": 0.0,
+      "endSec": 10.46,
+      "text": "Доброе утро, дневной брифинг Aurevial на 22 декабря. По 100 материалам фон рынка сегодня остаётся сбалансированным и выжидательным.",
+      "headline": "Дневной брифинг · 22 декабря",
+      "topic": "overview",
+      "sentiment": "neutral",
+      "source": "Aurevial Briefing",
+      "url": ""
+    },
+    {
+      "startSec": 10.46,
+      "endSec": 22.37,
+      "text": "Во-первых, Макроэкономика: Население запасается скидками — Замедление роста потребления сопровождается изменением покупательских привычек. Тон новости скорее сдержанный.",
+      "headline": "Население запасается скидками // Замедление роста потребления сопровождается изменением покупательских привычек",
+      "topic": "macro",
+      "sentiment": "negative",
+      "source": "Коммерсантъ Экономика",
+      "url": "https://www.kommersant.ru/doc/9206199"
+    },
+    {
+      "startSec": 22.37,
+      "endSec": 33.34,
+      "text": "Во-вторых, Акции и отчёты: Газпром повысил прогноз EBITDA по итогам 2026 года до 4 трлн рублей. Тон новости позитивный.",
+      "headline": "«Газпром» повысил прогноз EBITDA по итогам 2026 года до 4 трлн рублей",
+      "topic": "equities",
+      "sentiment": "positive",
+      "source": "Коммерсантъ Бизнес",
+      "url": "https://www.kommersant.ru/doc/9206262"
+    },
+    {
+      "startSec": 33.34,
+      "endSec": 42.65,
+      "text": "В-третьих, Технологии и ИИ: В США рухнул дата-центр Anthropic и Microsoft стоимостью $45 млрд. Тон новости скорее сдержанный.",
+      "headline": "В США рухнул дата-центр Anthropic и Microsoft стоимостью $45 млрд",
+      "topic": "tech_ai",
+      "sentiment": "negative",
+      "source": "CNews",
+      "url": "https://www.cnews.ru/news/top/2026-12-22_uragan_v_ssha_obrushil_stroyashchijsya"
+    },
+    {
+      "startSec": 42.65,
+      "endSec": 54.24,
+      "text": "Итог: в фокусе Макроэкономика, Акции и отчёты, Технологии и ИИ, индекс настроений 50 из 100. Подробности в центре новостей Aurevial.",
+      "headline": "Итоги и фокус дня",
+      "topic": "summary",
+      "sentiment": "neutral",
+      "source": "Aurevial Briefing",
+      "url": ""
+    }
+  ]
+}
