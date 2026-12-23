@@ -16,6 +16,7 @@ import shutil
 import sys
 import time
 from typing import Any, Literal
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -210,6 +211,7 @@ _MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\((?:https?://[^)\s]+)\)")
 _ANY_BRACKET_RE = re.compile(r"\[[^\]]*\]")
 _BULLET_PREFIX_RE = re.compile(r"(?m)^\s*(?:[-*•>]+|#{1,6})\s+")
 _TRAILING_PUNCT_RE = re.compile(r"[,;:\-–—]+$")
+_SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([,.;!?])")
 _LATIN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9&.\-]*")
 _META_PREAMBLE_RE = re.compile(
     r"^\s*(?:here\s+(?:is|comes)\s+(?:the\s+)?(?:script|briefing)|"
@@ -234,6 +236,30 @@ _STAGE_DIRECTION_RE = re.compile(
     r"\[[^\]]{0,80}\]|\(\s*(?:pause|beat|laughs?|sighs?|пауза|смех)\s*\)|"
     r"[*_`]{1,3}[^*_`\n]+[*_`]{1,3}",
     re.IGNORECASE,
+)
+_TTS_PARENTHESES_RE = re.compile(r"\([^()\n]{1,160}\)")
+_TTS_MARKED_DIRECTION_RE = re.compile(
+    r"(?i)\*(?:\s*(?:pause|beat|laughs?|sighs?|speak\s+slowly|whisper|"
+    r"read\s+aloud|sprich\s+(?:langsam|leise)|lies\s+(?:langsam|leise)|"
+    r"lächelt|lacht|seufzt|пауза|смех|шёпотом|шепотом|говори\s+(?:медленно|тихо))[^*]*)\*"
+)
+_TTS_PROMPT_LINE_RE = re.compile(
+    r"(?im)^\s*(?:moderator(?:in)?|presenter|host|speaker|sprecher(?:in)?|"
+    r"ведущий|ведущая|диктор|модератор|skript|script)\s*[:：].*$"
+)
+_TTS_PROMPT_PREFIX_RE = re.compile(
+    r"(?i)^\s*(?:here\s+(?:is|comes)\s+(?:the\s+)?(?:script|briefing)|"
+    r"here['’]s\s+(?:the\s+)?(?:script|briefing)|hier\s+(?:ist|kommt|folgt)\s+"
+    r"(?:das\s+)?(?:skript|briefing)|lies\s+(?:den\s+)?folgenden\s+text|"
+    r"sprich\s+wie|read\s+the\s+following|speak\s+like|"
+    r"прочитай\s+следующий|говори\s+как)\s*[:：—–-]?\s*"
+)
+_TTS_PROMPT_KEYWORDS_RE = re.compile(
+    r"(?i)(?:\b(?:read\s+the\s+following|speak\s+like|lies\s+(?:den\s+)?folgenden|"
+    r"sprich\s+wie|прочитай\s+следующий|говори\s+как|"
+    r"(?:hier\s+ist|here\s+is)\s+(?:das\s+|the\s+)?(?:skript|script|briefing))\b|"
+    r"\b(?:moderator(?:in)?|presenter|host|speaker|sprecher(?:in)?|ведущий|"
+    r"ведущая|диктор|модератор|skript|script)\s*[:：])"
 )
 
 _RU_TERM_TRANSLIT: tuple[tuple[str, str], ...] = (
@@ -403,6 +429,46 @@ def _contains_generated_meta(text: str) -> bool:
             _STAGE_DIRECTION_RE,
         )
     )
+
+
+def sanitize_for_tts(text: str) -> str:
+    """Keep only spoken prose and reject any remaining prompt or stage direction."""
+    lines = [
+        line
+        for line in text.splitlines()
+        if not any(
+            pattern.search(line)
+            for pattern in (_SPEAKER_LABEL_RE, _META_INSTRUCTION_RE)
+        )
+        and not _TTS_PROMPT_LINE_RE.match(line)
+    ]
+    cleaned = "\n".join(lines)
+    cleaned = _TTS_PROMPT_PREFIX_RE.sub("", cleaned)
+    cleaned = re.sub(r"\[[^\]\n]*\]", " ", cleaned)
+    cleaned = _TTS_PARENTHESES_RE.sub(" ", cleaned)
+    cleaned = _TTS_MARKED_DIRECTION_RE.sub(" ", cleaned)
+    cleaned = _sanitize_spoken_tts_text(cleaned)
+    cleaned = _SPACE_BEFORE_PUNCT_RE.sub(r"\1", cleaned)
+    assert not _contains_generated_meta(cleaned), "TTS text contains meta instructions or stage directions"
+    assert not _TTS_PROMPT_KEYWORDS_RE.search(cleaned), "TTS text contains prompt keywords"
+    if not cleaned:
+        raise ValueError("Cannot synthesize empty or instruction-only TTS text")
+    return cleaned
+
+
+def _first_spoken_sentence(text: str) -> str:
+    for match in re.finditer(r"[.!?](?=\s|$)", text):
+        if match.group() == "." and match.start() > 0 and text[match.start() - 1].isdigit():
+            next_word = re.match(r"\s*([^\s,.!?]+)", text[match.end() :])
+            month_names = {
+                month.casefold()
+                for names in MONTH_NAMES.values()
+                for month in names
+            }
+            if next_word and next_word.group(1).casefold() in month_names:
+                continue
+        return text[: match.end()].strip()
+    return text.strip()
 
 
 def build_full_briefing_tts_text(segments: list[DraftSegment]) -> str:
@@ -1080,7 +1146,16 @@ async def synthesize_segment_mp3(
     voice: str,
     rate: str = "+4%",
     pitch: str = "+0Hz",
+    lang: NewsLanguage | None = None,
+    segment_index: int | None = None,
 ) -> bytes:
+    text = sanitize_for_tts(text)
+    logger.info(
+        "edge-tts first sentence for %s segment %s: %s",
+        lang.upper() if lang else "UNKNOWN",
+        segment_index if segment_index is not None else "?",
+        _first_spoken_sentence(text),
+    )
     last_exc: Exception | None = None
     backoffs = (1.0, 2.0)
     for attempt in range(3):
@@ -1167,14 +1242,8 @@ async def synthesize_gemini_briefing_mp3(
     if not ffmpeg:
         raise RuntimeError("ffmpeg is not installed")
 
-    paragraphs = [
-        cleaned
-        for part in re.split(r"\n+", text)
-        if (cleaned := _sanitize_spoken_tts_text(part))
-    ]
-    spoken_text = "\n\n".join(paragraphs)
-    if not spoken_text:
-        raise RuntimeError("Cannot synthesize empty briefing text")
+    spoken_text = sanitize_for_tts(text)
+    assert not _TTS_PROMPT_KEYWORDS_RE.search(spoken_text)
 
     model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
     voice_name = os.getenv("GEMINI_TTS_VOICE", "Charon").strip() or "Charon"
@@ -1195,7 +1264,7 @@ async def synthesize_gemini_briefing_mp3(
         voice_name,
         len(spoken_text),
     )
-    logger.info("Gemini TTS payload opening (first 160 chars): %s", spoken_text[:160])
+    logger.info("Gemini TTS first sentence for %s: %s", lang.upper(), _first_spoken_sentence(spoken_text))
     response = await _post_gemini_with_retry(
         url=url,
         api_key=api_key,
@@ -1277,20 +1346,26 @@ async def upload_to_supabase_storage(
     object_name: str,
     content: bytes,
     content_type: str,
-) -> None:
+    cache_control: str = "31536000",
+) -> tuple[str, int]:
     endpoint = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{object_name}"
     headers = {
         "Authorization": f"Bearer {service_role_key}",
         "apikey": service_role_key,
         "x-upsert": "true",
         "Content-Type": content_type,
-        "cache-control": "300",
+        "cache-control": cache_control,
     }
     resp = await client.post(endpoint, headers=headers, content=content)
     if resp.status_code not in (200, 201):
         raise RuntimeError(
             f"Supabase upload failed for {bucket}/{object_name} (HTTP {resp.status_code})"
         )
+    public_url = (
+        f"{supabase_url.rstrip('/')}/storage/v1/object/public/"
+        f"{quote(bucket, safe='')}/{quote(object_name, safe='/')}"
+    )
+    return public_url, resp.status_code
 
 
 async def generate_for_language(
@@ -1382,20 +1457,17 @@ async def generate_for_language(
                     if seg_idx > 0:
                         await asyncio.sleep(0.5)
                     tts_text = _prepare_tts_text(
-                        _sanitize_spoken_tts_text(seg.text),
+                        sanitize_for_tts(seg.text),
                         lang=lang,
                         voice=candidate_voice,
-                    )
-                    logger.info(
-                        "edge-tts payload for segment %d (first 160 chars): %s",
-                        seg_idx + 1,
-                        tts_text[:160],
                     )
                     raw_mp3 = await synthesize_segment_mp3(
                         tts_text,
                         voice=candidate_voice,
                         rate=rate,
                         pitch=voice_pitch,
+                        lang=lang,
+                        segment_index=seg_idx + 1,
                     )
                     clean_frames, seg_duration = extract_mp3_frames_and_duration(raw_mp3)
                     if not clean_frames or seg_duration <= 0:
@@ -1446,6 +1518,7 @@ async def generate_for_language(
     now_utc = now.astimezone(timezone.utc)
     now_berlin = now_utc.astimezone(BERLIN_TZ)
     generated_at = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    audio_file = f"briefing-{lang}-{now_utc.strftime('%Y%m%dT%H%M%S%fZ')}.mp3"
     edition = get_briefing_edition(now_utc)
 
     manifest: dict[str, Any] = {
@@ -1453,17 +1526,19 @@ async def generate_for_language(
         "generatedAt": generated_at,
         "edition": edition,
         "lang": lang,
+        "audioFile": audio_file,
         "durationSec": duration_sec,
         "mood": pulse.mood,
         "segments": manifest_segments,
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    mp3_path = output_dir / f"briefing-{lang}.mp3"
+    mp3_path = output_dir / audio_file
     json_path = output_dir / f"briefing-{lang}.json"
     json_bytes = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
 
     mp3_path.write_bytes(mp3_bytes)
+    (output_dir / f"briefing-{lang}.mp3").write_bytes(mp3_bytes)
     json_path.write_bytes(json_bytes)
 
     opening_preview = manifest_segments[0]["text"][:100] if manifest_segments else ""
@@ -1490,6 +1565,16 @@ async def run_pipeline(
 ) -> int:
     load_dotenv(REPO_ROOT / ".env")
     load_dotenv(BACKEND_DIR / ".env")
+    github_actions = os.getenv("GITHUB_ACTIONS", "").lower() == "true"
+    supabase_url = os.getenv("SUPABASE_URL", "").strip()
+    service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if github_actions and skip_upload:
+        logger.error("Refusing to skip Supabase upload inside GitHub Actions.")
+        return 1
+    if github_actions and (not supabase_url or not service_role_key):
+        logger.error("GitHub Actions requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.")
+        return 1
+
     now = datetime.now(timezone.utc)
     pacer = GeminiCallPacer()
 
@@ -1502,7 +1587,7 @@ async def run_pipeline(
         logger.error("No news articles fetched; aborting briefing generation.")
         return 1
 
-    generated_files: list[tuple[Path, str]] = []
+    generated_files: list[tuple[Path, str, str]] = []
     for lang in langs:
         mp3_path, json_path, _manifest = await generate_for_language(
             articles=articles,
@@ -1511,26 +1596,38 @@ async def run_pipeline(
             output_dir=output_dir,
             pacer=pacer,
         )
-        generated_files.append((mp3_path, "audio/mpeg"))
-        generated_files.append((json_path, "application/json; charset=utf-8"))
-
-    supabase_url = os.getenv("SUPABASE_URL", "").strip()
-    service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        generated_files.append((mp3_path, "audio/mpeg", "31536000"))
+        generated_files.append(
+            (json_path, "application/json; charset=utf-8", "no-cache, no-store, max-age=0")
+        )
 
     if skip_upload:
         logger.info("Skipping Supabase upload (--skip-upload).")
     elif supabase_url and service_role_key:
         logger.info("Uploading %d files to Supabase bucket '%s'", len(generated_files), bucket)
         async with httpx.AsyncClient(timeout=20.0) as client:
-            for file_path, content_type in generated_files:
-                await upload_to_supabase_storage(
-                    client=client,
-                    supabase_url=supabase_url,
-                    service_role_key=service_role_key,
-                    bucket=bucket,
-                    object_name=file_path.name,
-                    content=file_path.read_bytes(),
-                    content_type=content_type,
+            for file_path, content_type, cache_control in generated_files:
+                try:
+                    public_url, status_code = await upload_to_supabase_storage(
+                        client=client,
+                        supabase_url=supabase_url,
+                        service_role_key=service_role_key,
+                        bucket=bucket,
+                        object_name=file_path.name,
+                        content=file_path.read_bytes(),
+                        content_type=content_type,
+                        cache_control=cache_control,
+                    )
+                except Exception:
+                    logger.exception("Supabase upload failed for %s", file_path.name)
+                    if github_actions:
+                        return 1
+                    raise
+                logger.info(
+                    "Uploaded %s: %s (HTTP %d)",
+                    file_path.name,
+                    public_url,
+                    status_code,
                 )
         logger.info("Supabase upload completed successfully.")
     else:
