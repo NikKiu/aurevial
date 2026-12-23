@@ -93,6 +93,21 @@ export const en: TranslationDictionary = {
     negative: "Negative",
     risk: "Risk",
   },
+  signals: {
+    strongBuy: "Strong Buy",
+    watch: "Watch",
+    hold: "Hold",
+    avoid: "Avoid",
+  },
+  ratings: {
+    strong_buy: "Strong Buy",
+    buy: "Buy",
+    outperform: "Outperform",
+    hold: "Hold",
+    underperform: "Underperform",
+    sell: "Sell",
+    strong_sell: "Strong Sell",
+  },
   feedback: {
     notFoundWithTicker: "Ticker “{ticker}” not found",
     notFoundGeneric: "Entry not found",
@@ -491,6 +506,10 @@ export const en: TranslationDictionary = {
         webglFallback: "3D preview in fallback mode",
         canvasAria:
           "Minimalist 3D panda moderator in a suit for the Aurevial Daily Brief",
+        staleEdition: "Edition from {time} – next one coming",
+        affectsWatchlist: "Affects: {tickers}",
+        watchlistJumpsAria: "Segments related to your watchlist",
+        watchlistJumpAria: "Jump to segment: {headline}",
       },
     },
     guestBanner:

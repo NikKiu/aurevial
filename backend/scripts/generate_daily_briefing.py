@@ -3,9 +3,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+import io
 import json
 import logging
 import math
@@ -17,6 +18,7 @@ import sys
 import time
 from typing import Any, Literal
 from urllib.parse import quote
+import wave
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -342,6 +344,21 @@ class DraftSegment:
     url: str
     image_url: str | None
     lead: str
+    related_tickers: list[str] = field(default_factory=list)
+
+
+_MANIFEST_TICKER_RE = re.compile(r"^[A-Z0-9^][A-Z0-9.\-^=]{0,14}$")
+
+
+def normalize_related_tickers(raw: list[str] | None, limit: int = 6) -> list[str]:
+    seen: list[str] = []
+    for item in raw or []:
+        ticker = str(item).strip().upper()
+        if ticker and ticker not in seen and _MANIFEST_TICKER_RE.match(ticker):
+            seen.append(ticker)
+        if len(seen) >= limit:
+            break
+    return seen
 
 
 def _parse_iso(raw: str | None) -> datetime | None:
@@ -769,6 +786,7 @@ def build_briefing_draft(
                 url=sanitize_external_url(article.original_url),
                 image_url=sanitize_image_url(article.image_url),
                 lead=_clean_for_speech(article.summary, max_words=60, lang=lang),
+                related_tickers=normalize_related_tickers(article.related_tickers),
             )
         )
 
@@ -1062,6 +1080,7 @@ async def smooth_segments_with_gemini(
                     url=seg.url,
                     image_url=seg.image_url,
                     lead=seg.lead,
+                    related_tickers=seg.related_tickers,
                 )
             )
         logger.info("Gemini smoothing applied for %s via %s", lang, model)
@@ -1069,6 +1088,35 @@ async def smooth_segments_with_gemini(
     except Exception as exc:
         logger.warning("Gemini smoothing fallback for %s (%s)", lang, exc.__class__.__name__)
         return segments
+
+
+AudioFormat = Literal["mp3", "wav"]
+AUDIO_CONTENT_TYPES: dict[str, str] = {".mp3": "audio/mpeg", ".wav": "audio/wav"}
+
+
+def detect_audio_format(data: bytes) -> str:
+    """Classify audio bytes by magic header: 'mp3', 'wav' or 'unknown' (e.g. raw PCM)."""
+    if data[:3] == b"ID3" or (len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0):
+        return "mp3"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "wav"
+    return "unknown"
+
+
+def pcm_to_wav(pcm: bytes, sample_rate: int, channels: int = 1, sample_width: int = 2) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav_out:
+        wav_out.setnchannels(channels)
+        wav_out.setsampwidth(sample_width)
+        wav_out.setframerate(sample_rate)
+        wav_out.writeframes(pcm)
+    return buf.getvalue()
+
+
+def wav_duration_seconds(data: bytes) -> float:
+    with wave.open(io.BytesIO(data), "rb") as wav_in:
+        rate = wav_in.getframerate()
+        return wav_in.getnframes() / rate if rate > 0 else 0.0
 
 
 def _strip_id3_tags(raw: bytes) -> bytes:
@@ -1230,17 +1278,16 @@ def compute_proportional_segment_timings(
     return timings
 
 
-async def synthesize_gemini_briefing_mp3(
+async def synthesize_gemini_briefing_audio(
     text: str,
     lang: NewsLanguage,
     pacer: GeminiCallPacer | None = None,
-) -> bytes:
+) -> tuple[bytes, AudioFormat]:
+    """Return real MP3 bytes (via ffmpeg) or, if ffmpeg is missing, a valid RIFF/WAV file."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     ffmpeg = shutil.which("ffmpeg")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured")
-    if not ffmpeg:
-        raise RuntimeError("ffmpeg is not installed")
 
     spoken_text = sanitize_for_tts(text)
     assert not _TTS_PROMPT_KEYWORDS_RE.search(spoken_text)
@@ -1299,22 +1346,42 @@ async def synthesize_gemini_briefing_mp3(
 
     mime_type = str(audio_part.get("mimeType") or audio_part.get("mime_type") or "")
     mime_lower = mime_type.lower()
-    if "mpeg" in mime_lower or "mp3" in mime_lower:
-        return audio_bytes
+    detected = detect_audio_format(audio_bytes)
+    logger.info(
+        "Gemini TTS audio for %s: mimeType=%r, magic=%s, %d bytes",
+        lang.upper(),
+        mime_type,
+        detected,
+        len(audio_bytes),
+    )
+    if detected == "mp3":
+        return audio_bytes, "mp3"
+    if detected != "wav" and ("mpeg" in mime_lower or "mp3" in mime_lower):
+        raise RuntimeError(f"Gemini TTS declared {mime_type} but returned non-MP3 bytes")
 
-    if audio_bytes.startswith(b"RIFF") or "wav" in mime_lower:
-        input_args = ["-i", "pipe:0"]
+    if detected == "wav":
+        wav_bytes = audio_bytes
     else:
+        # Gemini native TTS delivers headerless 16-bit little-endian mono PCM.
         rate_match = re.search(r"rate=(\d+)", mime_type)
         sample_rate = int(rate_match.group(1)) if rate_match else 24000
-        input_args = ["-f", "s16le", "-ar", str(sample_rate), "-ac", "1", "-i", "pipe:0"]
+        wav_bytes = pcm_to_wav(audio_bytes, sample_rate)
+
+    if not ffmpeg:
+        logger.warning(
+            "ffmpeg not found; storing Gemini %s briefing as WAV instead of MP3.", lang.upper()
+        )
+        return wav_bytes, "wav"
 
     process = await asyncio.create_subprocess_exec(
         ffmpeg,
         "-hide_banner",
         "-loglevel",
         "error",
-        *input_args,
+        "-f",
+        "wav",
+        "-i",
+        "pipe:0",
         "-codec:a",
         "libmp3lame",
         "-b:a",
@@ -1327,7 +1394,7 @@ async def synthesize_gemini_briefing_mp3(
         stderr=asyncio.subprocess.PIPE,
     )
     try:
-        mp3_bytes, stderr = await asyncio.wait_for(process.communicate(audio_bytes), timeout=60.0)
+        mp3_bytes, stderr = await asyncio.wait_for(process.communicate(wav_bytes), timeout=60.0)
     except asyncio.TimeoutError:
         process.kill()
         await process.wait()
@@ -1335,7 +1402,9 @@ async def synthesize_gemini_briefing_mp3(
     if process.returncode != 0 or not mp3_bytes:
         detail = stderr.decode("utf-8", errors="replace")[-300:]
         raise RuntimeError(f"ffmpeg could not convert Gemini audio: {detail}")
-    return mp3_bytes
+    if detect_audio_format(mp3_bytes) != "mp3":
+        raise RuntimeError("ffmpeg output is not a valid MP3 stream")
+    return mp3_bytes, "mp3"
 
 
 async def upload_to_supabase_storage(
@@ -1368,6 +1437,136 @@ async def upload_to_supabase_storage(
     return public_url, resp.status_code
 
 
+MANIFEST_CONTENT_TYPE = "application/json; charset=utf-8"
+MANIFEST_CACHE_CONTROL = "no-cache, no-store, max-age=0"
+AUDIO_CACHE_CONTROL = "31536000"
+DEFAULT_BRIEFING_RETENTION_DAYS = 7
+_VERSIONED_AUDIO_RE = re.compile(r"^briefing-(de|en|ru)-(\d{8}T\d{12}Z)\.(mp3|wav)$")
+
+
+def get_briefing_retention_days() -> int:
+    raw = os.getenv("BRIEFING_RETENTION_DAYS", "").strip()
+    try:
+        value = int(raw) if raw else DEFAULT_BRIEFING_RETENTION_DAYS
+    except ValueError:
+        logger.warning("Invalid BRIEFING_RETENTION_DAYS=%r; using %d.", raw, DEFAULT_BRIEFING_RETENTION_DAYS)
+        return DEFAULT_BRIEFING_RETENTION_DAYS
+    return max(1, value)
+
+
+async def upload_language_files(
+    client: httpx.AsyncClient,
+    supabase_url: str,
+    service_role_key: str,
+    bucket: str,
+    audio_path: Path,
+    json_path: Path,
+) -> None:
+    """Upload audio first so the manifest never references a missing object."""
+    uploads = (
+        (audio_path, AUDIO_CONTENT_TYPES[audio_path.suffix.lower()], AUDIO_CACHE_CONTROL),
+        (json_path, MANIFEST_CONTENT_TYPE, MANIFEST_CACHE_CONTROL),
+    )
+    for file_path, content_type, cache_control in uploads:
+        public_url, status_code = await upload_to_supabase_storage(
+            client=client,
+            supabase_url=supabase_url,
+            service_role_key=service_role_key,
+            bucket=bucket,
+            object_name=file_path.name,
+            content=file_path.read_bytes(),
+            content_type=content_type,
+            cache_control=cache_control,
+        )
+        logger.info("Uploaded %s: %s (HTTP %d)", file_path.name, public_url, status_code)
+
+
+async def _fetch_remote_manifest_audio_file(
+    client: httpx.AsyncClient,
+    supabase_url: str,
+    headers: dict[str, str],
+    bucket: str,
+    lang: str,
+) -> str | None:
+    endpoint = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/briefing-{lang}.json"
+    resp = await client.get(endpoint, headers=headers)
+    if resp.status_code == 404 or (
+        resp.status_code == 400 and "not found" in resp.text.lower()
+    ):
+        return None
+    if resp.status_code != 200:
+        raise RuntimeError(f"Could not read briefing-{lang}.json (HTTP {resp.status_code})")
+    audio_file = resp.json().get("audioFile")
+    return audio_file if isinstance(audio_file, str) else None
+
+
+async def cleanup_old_briefing_audio(
+    client: httpx.AsyncClient,
+    supabase_url: str,
+    service_role_key: str,
+    bucket: str,
+    now: datetime,
+    retention_days: int,
+    protected_files: set[str] | None = None,
+) -> list[str]:
+    """Delete versioned briefing audio older than the retention window; never manifests or referenced audio."""
+    base = supabase_url.rstrip("/")
+    headers = {"Authorization": f"Bearer {service_role_key}", "apikey": service_role_key}
+
+    protected = set(protected_files or ())
+    for lang in ALLOWED_LANGUAGES:
+        referenced = await _fetch_remote_manifest_audio_file(
+            client, supabase_url, headers, bucket, lang
+        )
+        if referenced:
+            protected.add(referenced)
+
+    cutoff = now.astimezone(timezone.utc) - timedelta(days=retention_days)
+    candidates: list[str] = []
+    page_size = 1000
+    offset = 0
+    while True:
+        resp = await client.post(
+            f"{base}/storage/v1/object/list/{bucket}",
+            headers=headers,
+            json={
+                "prefix": "",
+                "search": "briefing-",
+                "limit": page_size,
+                "offset": offset,
+                "sortBy": {"column": "name", "order": "asc"},
+            },
+        )
+        if resp.status_code != 200:
+            raise RuntimeError(f"Supabase list failed for bucket {bucket} (HTTP {resp.status_code})")
+        entries = resp.json()
+        for entry in entries:
+            name = entry.get("name") if isinstance(entry, dict) else None
+            match = _VERSIONED_AUDIO_RE.match(name or "")
+            if not match or name in protected:
+                continue
+            created = datetime.strptime(match.group(2), "%Y%m%dT%H%M%S%fZ").replace(
+                tzinfo=timezone.utc
+            )
+            if created < cutoff:
+                candidates.append(name)
+        if len(entries) < page_size:
+            break
+        offset += page_size
+
+    for start in range(0, len(candidates), 100):
+        batch = candidates[start : start + 100]
+        resp = await client.request(
+            "DELETE",
+            f"{base}/storage/v1/object/{bucket}",
+            headers=headers,
+            json={"prefixes": batch},
+        )
+        if resp.status_code not in (200, 204):
+            raise RuntimeError(f"Supabase remove failed for bucket {bucket} (HTTP {resp.status_code})")
+    return candidates
+
+
 async def generate_for_language(
     articles: list[NewsArticleItem],
     lang: NewsLanguage,
@@ -1386,28 +1585,31 @@ async def generate_for_language(
     chosen_voice = ""
     chosen_pitch = base_pitch
     effective_rate = rate
-    mp3_bytes = b""
+    audio_bytes = b""
+    audio_ext: AudioFormat = "mp3"
     manifest_segments: list[dict[str, Any]] = []
     duration_sec = 0.0
     last_voice_exc: Exception | None = None
 
-    gemini_key_available = bool(os.getenv("GEMINI_API_KEY", "").strip())
-    gemini_audio_ready = gemini_key_available and bool(shutil.which("ffmpeg"))
-    if gemini_key_available and not gemini_audio_ready:
-        logger.warning("Gemini TTS is unavailable because ffmpeg was not found; using edge-tts.")
+    gemini_audio_ready = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    if gemini_audio_ready and not shutil.which("ffmpeg"):
+        logger.warning("ffmpeg not found; Gemini TTS output will be stored as WAV.")
 
     full_briefing_text = build_full_briefing_tts_text(polished_segments)
     if gemini_audio_ready and full_briefing_text:
         try:
-            raw_mp3 = await synthesize_gemini_briefing_mp3(
+            raw_audio, gemini_ext = await synthesize_gemini_briefing_audio(
                 full_briefing_text,
                 lang=lang,
                 pacer=active_pacer,
             )
-            clean_frames, total_duration = extract_mp3_frames_and_duration(raw_mp3)
-            if not clean_frames or total_duration <= 0:
+            if gemini_ext == "mp3":
+                clean_audio, total_duration = extract_mp3_frames_and_duration(raw_audio)
+            else:
+                clean_audio, total_duration = raw_audio, wav_duration_seconds(raw_audio)
+            if not clean_audio or total_duration <= 0:
                 raise RuntimeError(
-                    f"Invalid MP3 frames generated for {lang} Gemini briefing"
+                    f"Invalid {gemini_ext.upper()} audio generated for {lang} Gemini briefing"
                 )
             timings = compute_proportional_segment_timings(polished_segments, total_duration)
             manifest_segments = [
@@ -1421,10 +1623,12 @@ async def generate_for_language(
                     "source": seg.source,
                     "url": seg.url,
                     "imageUrl": seg.image_url,
+                    "relatedTickers": list(seg.related_tickers),
                 }
                 for seg, (start_sec, end_sec) in zip(polished_segments, timings)
             ]
-            mp3_bytes = clean_frames
+            audio_bytes = clean_audio
+            audio_ext = gemini_ext
             duration_sec = round(total_duration, 2)
             voice_name = os.getenv("GEMINI_TTS_VOICE", "Charon").strip() or "Charon"
             chosen_voice = f"Gemini {voice_name}"
@@ -1489,12 +1693,14 @@ async def generate_for_language(
                             "source": seg.source,
                             "url": seg.url,
                             "imageUrl": seg.image_url,
+                            "relatedTickers": list(seg.related_tickers),
                         }
                     )
                 chosen_voice = candidate_voice
                 chosen_pitch = voice_pitch
                 effective_rate = rate
-                mp3_bytes = b"".join(attempt_parts)
+                audio_bytes = b"".join(attempt_parts)
+                audio_ext = "mp3"
                 manifest_segments = attempt_segments
                 duration_sec = round(attempt_cursor, 2)
                 break
@@ -1518,7 +1724,12 @@ async def generate_for_language(
     now_utc = now.astimezone(timezone.utc)
     now_berlin = now_utc.astimezone(BERLIN_TZ)
     generated_at = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    audio_file = f"briefing-{lang}-{now_utc.strftime('%Y%m%dT%H%M%S%fZ')}.mp3"
+    actual_format = detect_audio_format(audio_bytes)
+    if actual_format != audio_ext:
+        raise RuntimeError(
+            f"Refusing to write {lang} briefing: bytes are '{actual_format}' but extension is .{audio_ext}"
+        )
+    audio_file = f"briefing-{lang}-{now_utc.strftime('%Y%m%dT%H%M%S%fZ')}.{audio_ext}"
     edition = get_briefing_edition(now_utc)
 
     manifest: dict[str, Any] = {
@@ -1533,28 +1744,29 @@ async def generate_for_language(
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    mp3_path = output_dir / audio_file
+    audio_path = output_dir / audio_file
     json_path = output_dir / f"briefing-{lang}.json"
     json_bytes = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
 
-    mp3_path.write_bytes(mp3_bytes)
-    (output_dir / f"briefing-{lang}.mp3").write_bytes(mp3_bytes)
+    audio_path.write_bytes(audio_bytes)
+    (output_dir / f"briefing-{lang}.{audio_ext}").write_bytes(audio_bytes)
     json_path.write_bytes(json_bytes)
 
     opening_preview = manifest_segments[0]["text"][:100] if manifest_segments else ""
     logger.info(
-        "Generated %s briefing: voice=%s, rate=%s, pitch=%s, %.2fs (%d bytes mp3, %d segments, mood=%s, opening=%r)",
+        "Generated %s briefing: voice=%s, rate=%s, pitch=%s, %.2fs (%d bytes %s, %d segments, mood=%s, opening=%r)",
         lang.upper(),
         chosen_voice,
         effective_rate,
         chosen_pitch,
         duration_sec,
-        len(mp3_bytes),
+        len(audio_bytes),
+        audio_ext,
         len(manifest_segments),
         pulse.mood,
         opening_preview,
     )
-    return mp3_path, json_path, manifest
+    return audio_path, json_path, manifest
 
 
 async def run_pipeline(
@@ -1587,52 +1799,73 @@ async def run_pipeline(
         logger.error("No news articles fetched; aborting briefing generation.")
         return 1
 
-    generated_files: list[tuple[Path, str, str]] = []
-    for lang in langs:
-        mp3_path, json_path, _manifest = await generate_for_language(
-            articles=articles,
-            lang=lang,
-            now=now,
-            output_dir=output_dir,
-            pacer=pacer,
-        )
-        generated_files.append((mp3_path, "audio/mpeg", "31536000"))
-        generated_files.append(
-            (json_path, "application/json; charset=utf-8", "no-cache, no-store, max-age=0")
-        )
-
+    upload_enabled = not skip_upload and bool(supabase_url and service_role_key)
     if skip_upload:
         logger.info("Skipping Supabase upload (--skip-upload).")
-    elif supabase_url and service_role_key:
-        logger.info("Uploading %d files to Supabase bucket '%s'", len(generated_files), bucket)
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            for file_path, content_type, cache_control in generated_files:
-                try:
-                    public_url, status_code = await upload_to_supabase_storage(
+    elif not upload_enabled:
+        logger.info("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; keeping local files only.")
+
+    succeeded: list[str] = []
+    failed: list[str] = []
+    uploaded_audio: set[str] = set()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        for lang in langs:
+            try:
+                audio_path, json_path, _manifest = await generate_for_language(
+                    articles=articles,
+                    lang=lang,
+                    now=now,
+                    output_dir=output_dir,
+                    pacer=pacer,
+                )
+                if upload_enabled:
+                    await upload_language_files(
                         client=client,
                         supabase_url=supabase_url,
                         service_role_key=service_role_key,
                         bucket=bucket,
-                        object_name=file_path.name,
-                        content=file_path.read_bytes(),
-                        content_type=content_type,
-                        cache_control=cache_control,
+                        audio_path=audio_path,
+                        json_path=json_path,
                     )
-                except Exception:
-                    logger.exception("Supabase upload failed for %s", file_path.name)
-                    if github_actions:
-                        return 1
-                    raise
-                logger.info(
-                    "Uploaded %s: %s (HTTP %d)",
-                    file_path.name,
-                    public_url,
-                    status_code,
+                    uploaded_audio.add(audio_path.name)
+            except Exception:
+                logger.exception(
+                    "Briefing for %s failed; continuing with remaining languages.", lang.upper()
                 )
-        logger.info("Supabase upload completed successfully.")
-    else:
-        logger.info("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; keeping local files only.")
+                failed.append(lang)
+                continue
+            succeeded.append(lang)
 
+        if upload_enabled and uploaded_audio:
+            retention_days = get_briefing_retention_days()
+            try:
+                deleted = await cleanup_old_briefing_audio(
+                    client=client,
+                    supabase_url=supabase_url,
+                    service_role_key=service_role_key,
+                    bucket=bucket,
+                    now=now,
+                    retention_days=retention_days,
+                    protected_files=uploaded_audio,
+                )
+                logger.info(
+                    "Storage cleanup removed %d audio files older than %d days.",
+                    len(deleted),
+                    retention_days,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Storage cleanup skipped (%s: %s).", exc.__class__.__name__, exc
+                )
+
+    if failed:
+        logger.error(
+            "Briefing failed for %s; succeeded for %s.",
+            ",".join(failed),
+            ",".join(succeeded) or "none",
+        )
+    if not succeeded:
+        return 1
     return 0
 
 
@@ -1649,7 +1882,7 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         default=REPO_ROOT / "frontend" / "public" / "briefing",
-        help="Local target directory for briefing-{lang}.{mp3,json}.",
+        help="Local target directory for briefing-{lang}.{mp3|wav,json}.",
     )
     parser.add_argument(
         "--bucket",

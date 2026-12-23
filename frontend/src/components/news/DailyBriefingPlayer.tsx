@@ -19,16 +19,22 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Star,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
+import { useWatchlist } from "@/components/watchlist/WatchlistProvider";
 import { NEWS_LANGUAGES } from "@/lib/newsConfig";
 import type { NewsLanguage } from "@/lib/types";
 import { getIntlLocale, interpolate } from "@/locales";
-import { getSafeExternalUrl, getSafeImageUrl } from "@/lib/security";
+import {
+  TICKER_REGEX,
+  getSafeExternalUrl,
+  getSafeImageUrl,
+} from "@/lib/security";
 
 interface BriefingSegment {
   startSec: number;
@@ -40,6 +46,7 @@ interface BriefingSegment {
   source: string;
   url: string | null;
   imageUrl: string | null;
+  relatedTickers: string[];
 }
 
 interface BriefingManifest {
@@ -69,6 +76,115 @@ interface FetchState {
 const BRIEFING_BASE_URL = (
   process.env.NEXT_PUBLIC_BRIEFING_BASE_URL || "/briefing"
 ).replace(/\/+$/, "");
+
+const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
+const STALE_EDITION_MS = 9 * 60 * 60 * 1000;
+const MEDIA_SEEK_OFFSET_SEC = 15;
+const RESUME_SAVE_INTERVAL_SEC = 2.5;
+const RESUME_MIN_SEC = 3;
+const RESUME_TAIL_SEC = 5;
+const RESUME_STORAGE_PREFIX = "aurevial.briefingResume.";
+
+function getEditionId(manifest: BriefingManifest): string {
+  return manifest.generatedAt ?? manifest.audioFile ?? manifest.date;
+}
+
+function readResumePosition(
+  lang: NewsLanguage,
+  editionId: string,
+): number | null {
+  try {
+    const raw = window.localStorage.getItem(`${RESUME_STORAGE_PREFIX}${lang}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (
+      parsed &&
+      parsed.edition === editionId &&
+      typeof parsed.time === "number" &&
+      Number.isFinite(parsed.time)
+    ) {
+      return parsed.time;
+    }
+  } catch {
+    // Ignore unavailable or corrupted storage.
+  }
+  return null;
+}
+
+function writeResumePosition(
+  lang: NewsLanguage,
+  editionId: string,
+  time: number,
+): void {
+  try {
+    window.localStorage.setItem(
+      `${RESUME_STORAGE_PREFIX}${lang}`,
+      JSON.stringify({ edition: editionId, time: Math.round(time * 10) / 10 }),
+    );
+  } catch {
+    // Ignore quota or privacy-mode storage errors.
+  }
+}
+
+function clearResumePosition(lang: NewsLanguage): void {
+  try {
+    window.localStorage.removeItem(`${RESUME_STORAGE_PREFIX}${lang}`);
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
+function setMediaSessionMetadata(metadata: MediaMetadata | null): void {
+  navigator.mediaSession.metadata = metadata;
+}
+
+function setMediaSessionPlaybackState(state: MediaSessionPlaybackState): void {
+  navigator.mediaSession.playbackState = state;
+}
+
+function subscribeMinuteClock(callback: () => void): () => void {
+  const timer = setInterval(callback, 60_000);
+  return () => clearInterval(timer);
+}
+
+function getMinuteSnapshot(): number {
+  return Math.floor(Date.now() / 60_000);
+}
+
+function parseRelatedTickers(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const tickers = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const ticker = item.trim().toUpperCase();
+    if (TICKER_REGEX.test(ticker)) tickers.add(ticker);
+  }
+  return Array.from(tickers).slice(0, 6);
+}
+
+function joinBriefingPath(path: string): string {
+  const encoded = path
+    .split("/")
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join("/");
+  return `${BRIEFING_BASE_URL}/${encoded}`;
+}
+
+function resolveAudioSrc(
+  manifest: BriefingManifest,
+  lang: NewsLanguage,
+): string {
+  const { audioUrl, audioFile, generatedAt } = manifest;
+  if (audioUrl) {
+    return /^https?:\/\//i.test(audioUrl) || audioUrl.startsWith("/")
+      ? audioUrl
+      : joinBriefingPath(audioUrl);
+  }
+  if (audioFile) return joinBriefingPath(audioFile);
+  const version = generatedAt ? `?v=${encodeURIComponent(generatedAt)}` : "";
+  return `${joinBriefingPath(`briefing-${lang}.mp3`)}${version}`;
+}
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -194,6 +310,7 @@ function parseManifest(raw: unknown): BriefingManifest | null {
       imageUrl: getSafeImageUrl(
         typeof seg.imageUrl === "string" ? seg.imageUrl : null,
       ),
+      relatedTickers: parseRelatedTickers(seg.relatedTickers),
     });
   }
 
@@ -277,6 +394,12 @@ export function DailyBriefingPlayer() {
     () => false,
   );
   const isDark = mounted ? resolvedTheme !== "light" : true;
+  const nowMinute = useSyncExternalStore(
+    subscribeMinuteClock,
+    getMinuteSnapshot,
+    () => 0,
+  );
+  const { tickers: watchlistTickers } = useWatchlist();
   const intlLocale = getIntlLocale(locale);
   const playerCopy = t.news.briefing.player;
 
@@ -309,6 +432,7 @@ export function DailyBriefingPlayer() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const isPlayingRef = useRef(false);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const lastSavedTimeRef = useRef(0);
 
   const playerLang: NewsLanguage =
     langOverride && langOverride.revision === localeRevision
@@ -321,20 +445,7 @@ export function DailyBriefingPlayer() {
   const activeManifest =
     fetchState && fetchState.key === requestKey ? fetchState.manifest : null;
   const audioUrl = activeManifest
-    ? activeManifest.audioUrl
-      ? /^https?:\/\//i.test(activeManifest.audioUrl)
-        ? activeManifest.audioUrl
-        : activeManifest.audioUrl.startsWith("/")
-          ? activeManifest.audioUrl
-          : `${BRIEFING_BASE_URL}/${activeManifest.audioUrl
-              .split("/")
-              .map(encodeURIComponent)
-              .join("/")}`
-      : activeManifest.audioFile
-        ? `${BRIEFING_BASE_URL}/${encodeURIComponent(activeManifest.audioFile)}`
-        : `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3?v=${encodeURIComponent(
-            activeManifest.generatedAt ?? "",
-          )}`
+    ? resolveAudioSrc(activeManifest, playerLang)
     : undefined;
   const hasManifestError =
     fetchState !== null && fetchState.key === requestKey && fetchState.error;
@@ -380,6 +491,32 @@ export function DailyBriefingPlayer() {
         ? "bg-negative-soft text-negative"
         : "bg-elevated/90 text-ink-secondary";
 
+  const watchlistMatches = useMemo(() => {
+    if (!activeManifest || watchlistTickers.length === 0) return [];
+    const watched = new Set(watchlistTickers);
+    return activeManifest.segments
+      .map((segment, index) => ({
+        index,
+        segment,
+        tickers: segment.relatedTickers.filter((ticker) => watched.has(ticker)),
+      }))
+      .filter((match) => match.tickers.length > 0);
+  }, [activeManifest, watchlistTickers]);
+  const activeWatchlistTickers =
+    watchlistMatches.find((match) => match.index === activeSegmentIndex)
+      ?.tickers ?? [];
+
+  const editionTime = activeManifest?.generatedAt
+    ? formatEditionTime(activeManifest.generatedAt, intlLocale)
+    : "";
+  const generatedMs = activeManifest?.generatedAt
+    ? Date.parse(activeManifest.generatedAt)
+    : Number.NaN;
+  const isStaleEdition =
+    nowMinute > 0 &&
+    Number.isFinite(generatedMs) &&
+    nowMinute * 60_000 - generatedMs > STALE_EDITION_MS;
+
   // Fetch briefing JSON manifest for edition date, duration, and live captions
   useEffect(() => {
     const controller = new AbortController();
@@ -416,6 +553,7 @@ export function DailyBriefingPlayer() {
   useEffect(() => {
     const el = audioRef.current;
     isPlayingRef.current = false;
+    lastSavedTimeRef.current = 0;
     if (el) {
       el.pause();
       el.currentTime = 0;
@@ -430,22 +568,22 @@ export function DailyBriefingPlayer() {
     el.muted = isMuted;
   }, [playbackRate, isMuted, activeManifest]);
 
+  // The plain retry mounts a fresh <audio>; release any Web Audio graph bound to the old one.
   useEffect(() => {
-    const el = audioRef.current;
-    if (!el || !usePlainAudio) return;
-
-    el.pause();
-    el.removeAttribute("crossorigin");
+    if (!usePlainAudio) return;
     const graph = audioGraphRef.current;
-    if (graph?.audioEl === el) {
-      graph.source.disconnect();
-      graph.analyser.disconnect();
+    if (graph) {
+      try {
+        graph.source.disconnect();
+        graph.analyser.disconnect();
+      } catch {
+        // Ignore disconnect errors on already-released nodes.
+      }
       void graph.ctx.close().catch(() => {});
       audioGraphRef.current = null;
     }
     analyserRef.current = null;
-    el.load();
-  }, [audioUrl, usePlainAudio]);
+  }, [usePlainAudio]);
 
   // Clean up Web Audio graph and HTMLAudioElement on unmount
   useEffect(() => {
@@ -632,6 +770,105 @@ export function DailyBriefingPlayer() {
     setShowCaptions((prev) => !prev);
   }, []);
 
+  // Lock-screen / headset controls via the Media Session API.
+  useEffect(() => {
+    if (
+      typeof navigator === "undefined" ||
+      !("mediaSession" in navigator) ||
+      !activeManifest
+    ) {
+      return;
+    }
+    const session = navigator.mediaSession;
+    const segments = activeManifest.segments;
+    const currentAudioTime = () => audioRef.current?.currentTime ?? 0;
+
+    if (typeof MediaMetadata !== "undefined") {
+      setMediaSessionMetadata(
+        new MediaMetadata({
+          title: playerCopy.title,
+          artist: "Aurevial",
+          album: interpolate(playerCopy.dateLabel, {
+            date: formatEditionDate(activeManifest.date, intlLocale),
+          }),
+        }),
+      );
+    }
+
+    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+      [
+        "play",
+        () => {
+          if (audioRef.current?.paused) void handleTogglePlay();
+        },
+      ],
+      ["pause", () => audioRef.current?.pause()],
+      [
+        "seekbackward",
+        (details) =>
+          handleSeekTo(
+            currentAudioTime() - (details.seekOffset ?? MEDIA_SEEK_OFFSET_SEC),
+          ),
+      ],
+      [
+        "seekforward",
+        (details) =>
+          handleSeekTo(
+            currentAudioTime() + (details.seekOffset ?? MEDIA_SEEK_OFFSET_SEC),
+          ),
+      ],
+      [
+        "previoustrack",
+        () => {
+          const index = getActiveSegmentIndex(segments, currentAudioTime());
+          handleSeekTo(segments[Math.max(0, index - 1)].startSec);
+        },
+      ],
+      [
+        "nexttrack",
+        () => {
+          const index = getActiveSegmentIndex(segments, currentAudioTime());
+          if (index + 1 < segments.length) {
+            handleSeekTo(segments[index + 1].startSec);
+          }
+        },
+      ],
+    ];
+
+    for (const [action, handler] of handlers) {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        // Some browsers reject actions they do not support.
+      }
+    }
+
+    return () => {
+      for (const [action] of handlers) {
+        try {
+          session.setActionHandler(action, null);
+        } catch {
+          // Ignore unsupported actions on cleanup.
+        }
+      }
+      setMediaSessionMetadata(null);
+    };
+  }, [
+    activeManifest,
+    handleSeekTo,
+    handleTogglePlay,
+    intlLocale,
+    playerCopy.dateLabel,
+    playerCopy.title,
+  ]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+    setMediaSessionPlaybackState(isPlaying ? "playing" : "paused");
+  }, [isPlaying]);
+
   const languageDisplayName =
     t.news.languageNames[playerLang] ?? playerLang.toUpperCase();
 
@@ -646,8 +883,9 @@ export function DailyBriefingPlayer() {
         aria-hidden="true"
       />
 
-      {/* Persistent audio element so MediaElementSource binds once per lifetime */}
+      {/* Persistent audio element; remounted once without crossOrigin for the CORS-free retry */}
       <audio
+        key={usePlainAudio ? "plain" : "cors"}
         ref={audioRef}
         crossOrigin={usePlainAudio ? undefined : "anonymous"}
         preload="metadata"
@@ -656,13 +894,23 @@ export function DailyBriefingPlayer() {
           isPlayingRef.current = true;
           setIsPlaying(true);
         }}
-        onPause={() => {
+        onPause={(e) => {
           isPlayingRef.current = false;
           setIsPlaying(false);
+          const pausedAt = e.currentTarget.currentTime;
+          if (activeManifest && !e.currentTarget.ended && pausedAt > 0) {
+            writeResumePosition(
+              playerLang,
+              getEditionId(activeManifest),
+              pausedAt,
+            );
+            lastSavedTimeRef.current = pausedAt;
+          }
         }}
         onEnded={() => {
           isPlayingRef.current = false;
           setIsPlaying(false);
+          clearResumePosition(playerLang);
           const dur = audioRef.current?.duration;
           const safeDur =
             typeof dur === "number" && Number.isFinite(dur) && dur > 0
@@ -671,18 +919,45 @@ export function DailyBriefingPlayer() {
           setTimeState({ key: requestKey, time: safeDur, duration: safeDur });
         }}
         onLoadedMetadata={(e) => {
-          const dur = e.currentTarget.duration;
-          if (Number.isFinite(dur) && dur > 0) {
-            setTimeState((prev) => ({
-              key: requestKey,
-              time: prev.key === requestKey ? prev.time : 0,
-              duration: dur,
-            }));
+          const el = e.currentTarget;
+          const dur = el.duration;
+          if (!Number.isFinite(dur) || dur <= 0) return;
+          const resumeAt = activeManifest
+            ? readResumePosition(playerLang, getEditionId(activeManifest))
+            : null;
+          if (
+            resumeAt !== null &&
+            resumeAt > RESUME_MIN_SEC &&
+            resumeAt < dur - RESUME_TAIL_SEC
+          ) {
+            try {
+              el.currentTime = resumeAt;
+            } catch {
+              // Ignore seek errors on restricted media.
+            }
+            lastSavedTimeRef.current = resumeAt;
+            setTimeState({ key: requestKey, time: resumeAt, duration: dur });
+            return;
           }
+          setTimeState((prev) => ({
+            key: requestKey,
+            time: prev.key === requestKey ? prev.time : 0,
+            duration: dur,
+          }));
         }}
         onTimeUpdate={(e) => {
           const tVal = e.currentTarget.currentTime;
           const dur = e.currentTarget.duration;
+          if (
+            activeManifest &&
+            !e.currentTarget.paused &&
+            Number.isFinite(tVal) &&
+            Math.abs(tVal - lastSavedTimeRef.current) >=
+              RESUME_SAVE_INTERVAL_SEC
+          ) {
+            writeResumePosition(playerLang, getEditionId(activeManifest), tVal);
+            lastSavedTimeRef.current = tVal;
+          }
           setTimeState((prev) => ({
             key: requestKey,
             time: Number.isFinite(tVal) ? tVal : 0,
@@ -695,23 +970,28 @@ export function DailyBriefingPlayer() {
           }));
         }}
         onError={(event) => {
-          const mediaError = event.currentTarget.error;
-          const code = mediaError?.code ?? null;
-          console.error("[DailyBriefingPlayer] Audio load failed", {
-            code,
-            message: mediaError?.message ?? "MediaError unavailable",
-            source: event.currentTarget.currentSrc || audioUrl || "unknown",
-            crossOrigin: event.currentTarget.crossOrigin || "disabled",
-          });
+          const el = event.currentTarget;
+          const code = el.error?.code ?? null;
+          const audioSrc = el.currentSrc || audioUrl || "unknown";
           if (!activeManifest) return;
           isPlayingRef.current = false;
           setIsPlaying(false);
-          if (!usePlainAudio) {
+          if (!usePlainAudio && code === MEDIA_ERR_SRC_NOT_SUPPORTED) {
+            console.warn(
+              "[DailyBriefingPlayer] Audio rejected with crossOrigin=anonymous; retrying once without CORS",
+              { audioSrc, code },
+            );
             setAudioErrorCode(null);
             setAudioErrorKey(null);
             setPlainAudioKey(requestKey);
             return;
           }
+          console.error("[DailyBriefingPlayer] Audio load failed", {
+            audioSrc,
+            code,
+            message: el.error?.message || "MediaError unavailable",
+            crossOrigin: el.crossOrigin || "disabled",
+          });
           setAudioErrorCode(code);
           setAudioErrorKey(requestKey);
         }}
@@ -771,10 +1051,10 @@ export function DailyBriefingPlayer() {
           </div>
         </div>
       ) : (
-        <div className="relative flex flex-col">
+        <div className="relative flex flex-col p-4 sm:p-5 md:p-6">
           {hasAudioError && (
             <div
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-negative/20 bg-negative-soft/40 px-4 py-3 text-xs text-ink-secondary sm:px-6"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-negative/25 bg-negative-soft/40 px-4 py-3 text-xs text-ink-secondary"
               role="alert"
             >
               <span>
@@ -792,68 +1072,72 @@ export function DailyBriefingPlayer() {
               </button>
             </div>
           )}
-          {/* Ambient studio glow behind the frameless Panda portrait */}
-          <div
-            className="pointer-events-none absolute -left-8 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full opacity-80 blur-2xl"
-            style={{
-              background: isDark
-                ? "radial-gradient(circle, rgba(229,199,107,0.16) 0%, rgba(17,34,77,0.14) 55%, transparent 78%)"
-                : "radial-gradient(circle, rgba(201,168,76,0.18) 0%, rgba(235,230,218,0.22) 55%, transparent 78%)",
-            }}
-            aria-hidden="true"
-          />
 
-          {/* Left: Frameless 3D Panda Studio Portrait */}
-          <div className="relative mx-auto aspect-[4/3] min-h-[220px] w-full max-w-[420px] shrink-0 sm:min-h-[250px] md:absolute md:left-0 md:top-0 md:mx-0 md:h-[340px] md:min-h-0 md:w-[35%] md:max-w-none md:aspect-auto lg:w-[34%]">
-            {/* Quiet floating ON AIR badge */}
-            <span
-              className={`pointer-events-none absolute left-4 top-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase backdrop-blur-md transition-colors ${
-                isPlaying
-                  ? "border-gold/45 bg-surface/80 text-gold-text"
-                  : "border-line/65 bg-surface/65 text-ink-muted"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isPlaying ? "animate-pulse bg-gold" : "bg-line-strong"
-                }`}
+          {/* Studio grid: host stage | story slide, audio desk below the slide */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] md:items-center md:gap-x-6">
+            {/* Left: encapsulated 3D Panda stage */}
+            <div className="relative isolate mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-2xl border border-line/50 sm:max-w-[300px] md:col-start-1 md:row-start-1">
+              {/* Ambient studio glow, clipped to the stage */}
+              <div
+                className="pointer-events-none absolute inset-0 -z-10"
+                style={{
+                  background: isDark
+                    ? "radial-gradient(circle at 50% 45%, rgba(229,199,107,0.16) 0%, rgba(17,34,77,0.14) 55%, transparent 80%)"
+                    : "radial-gradient(circle at 50% 45%, rgba(201,168,76,0.18) 0%, rgba(235,230,218,0.22) 55%, transparent 80%)",
+                }}
                 aria-hidden="true"
               />
-              <span>
-                {isPlaying ? playerCopy.statusOnAir : playerCopy.statusReady}
-              </span>
+
+              {/* Quiet floating ON AIR badge */}
               <span
-                className="flex h-2.5 items-end gap-[2px]"
-                aria-hidden="true"
+                className={`pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase backdrop-blur-md transition-colors ${
+                  isPlaying
+                    ? "border-gold/45 bg-surface/80 text-gold-text"
+                    : "border-line/65 bg-surface/65 text-ink-muted"
+                }`}
               >
-                {[0, 0.22, 0.42].map((delay, idx) => (
-                  <span
-                    key={idx}
-                    className={`w-[2px] rounded-full bg-gold transition-transform ${
-                      isPlaying ? "briefing-eq-bar h-2.5" : "h-1 opacity-40"
-                    }`}
-                    style={
-                      isPlaying ? { animationDelay: `${delay}s` } : undefined
-                    }
-                  />
-                ))}
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isPlaying ? "animate-pulse bg-gold" : "bg-line-strong"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isPlaying ? playerCopy.statusOnAir : playerCopy.statusReady}
+                </span>
+                <span
+                  className="flex h-2.5 items-end gap-[2px]"
+                  aria-hidden="true"
+                >
+                  {[0, 0.22, 0.42].map((delay, idx) => (
+                    <span
+                      key={idx}
+                      className={`w-[2px] rounded-full bg-gold transition-transform ${
+                        isPlaying ? "briefing-eq-bar h-2.5" : "h-1 opacity-40"
+                      }`}
+                      style={
+                        isPlaying ? { animationDelay: `${delay}s` } : undefined
+                      }
+                    />
+                  ))}
+                </span>
               </span>
-            </span>
 
-            <PandaModeratorCanvas
-              analyserRef={analyserRef}
-              isPlayingRef={isPlayingRef}
-              isPlaying={isPlaying}
-              isDark={isDark}
-              reducedMotion={reducedMotion}
-              fallbackLabel={playerCopy.webglFallback}
-              canvasAriaLabel={playerCopy.canvasAria}
-            />
-          </div>
+              <div className="absolute inset-0">
+                <PandaModeratorCanvas
+                  analyserRef={analyserRef}
+                  isPlayingRef={isPlayingRef}
+                  isPlaying={isPlaying}
+                  isDark={isDark}
+                  reducedMotion={reducedMotion}
+                  fallbackLabel={playerCopy.webglFallback}
+                  canvasAriaLabel={playerCopy.canvasAria}
+                />
+              </div>
+            </div>
 
-          {/* Story stage beside the host, followed by the compact audio desk. */}
-          <div className="relative flex min-w-0 flex-col gap-3.5 px-4 pb-5 pt-1 sm:px-5 md:ml-[35%] md:min-h-[340px] md:py-5 md:pr-7 lg:ml-[34%]">
-            <div className="relative isolate aspect-[4/3] min-h-[230px] w-full overflow-hidden rounded-2xl border border-line/70 bg-gradient-to-br from-[#11224D] via-[#172C60] to-[#302644] shadow-inner sm:min-h-[280px] md:min-h-0">
+            {/* Right: story slide, vertically centred against the Panda stage */}
+            <div className="relative isolate aspect-[4/3] min-h-[230px] w-full min-w-0 overflow-hidden rounded-2xl border border-line/70 bg-gradient-to-br from-[#11224D] via-[#172C60] to-[#302644] shadow-inner sm:min-h-[280px] md:col-start-2 md:row-start-1 md:min-h-0">
               {activeImageUrl && activeImageUrl !== failedSlideImage ? (
                 <Image
                   key={activeImageUrl}
@@ -916,6 +1200,17 @@ export function DailyBriefingPlayer() {
                       {t.sentiment[activeSegment.sentiment]}
                     </span>
                   )}
+                  {activeWatchlistTickers.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-black/35 px-2.5 py-1 font-mono text-[10px] font-semibold text-gold backdrop-blur-md">
+                      <Star
+                        className="h-3 w-3 fill-current"
+                        aria-hidden="true"
+                      />
+                      {interpolate(playerCopy.affectsWatchlist, {
+                        tickers: activeWatchlistTickers.join(", "),
+                      })}
+                    </span>
+                  )}
                 </div>
                 <h3 className="line-clamp-2 max-w-2xl text-lg font-semibold leading-snug tracking-tight text-white drop-shadow sm:text-xl">
                   {activeSegment?.headline || playerCopy.title}
@@ -953,69 +1248,106 @@ export function DailyBriefingPlayer() {
               </div>
             </div>
 
-            {activeManifest && (
-              <div
-                className="flex gap-1.5"
-                role="group"
-                aria-label={playerCopy.progressAria}
-              >
-                {activeManifest.segments.map((segment, index) => {
-                  const active = index === activeSegmentIndex;
-                  const fill =
-                    active && segment.endSec > segment.startSec
-                      ? Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            ((currentTime - segment.startSec) /
-                              (segment.endSec - segment.startSec)) *
-                              100,
-                          ),
-                        )
-                      : index < activeSegmentIndex
-                        ? 100
-                        : 0;
-                  return (
-                    <button
-                      key={`${segment.startSec}-${index}`}
-                      type="button"
-                      onClick={() => handleSeekTo(segment.startSec)}
-                      aria-label={`${formatClock(segment.startSec)} ${segment.headline}`}
-                      className={`group h-5 min-w-0 flex-1 rounded-full py-2 ${FOCUS_RING}`}
-                    >
-                      <span className="block h-1 overflow-hidden rounded-full bg-line/70 transition-colors group-hover:bg-line-strong">
-                        <span
-                          className="block h-full rounded-full bg-gradient-to-r from-brand to-gold"
-                          style={{ width: `${fill}%` }}
+            {/* Audio desk aligned under the slide */}
+            <div className="flex min-w-0 flex-col gap-3.5 md:col-start-2 md:row-start-2">
+              {watchlistMatches.length > 0 && (
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={playerCopy.watchlistJumpsAria}
+                >
+                  {watchlistMatches.map((match) => {
+                    const active = match.index === activeSegmentIndex;
+                    return (
+                      <button
+                        key={`${match.segment.startSec}-${match.index}`}
+                        type="button"
+                        onClick={() => handleSeekTo(match.segment.startSec)}
+                        aria-label={interpolate(playerCopy.watchlistJumpAria, {
+                          headline: match.segment.headline,
+                        })}
+                        aria-current={active ? "true" : undefined}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${FOCUS_RING} ${
+                          active
+                            ? "border-gold/55 bg-gold-soft text-gold-text"
+                            : "border-line/75 bg-elevated/60 text-ink-secondary hover:border-gold/45 hover:text-gold-text"
+                        }`}
+                      >
+                        <Star
+                          className="h-3 w-3 fill-current"
+                          aria-hidden="true"
                         />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Eyebrow + edition date */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-              <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-gold-text uppercase">
-                {playerCopy.eyebrow}
-              </span>
+                        <span>{match.tickers.join(", ")}</span>
+                        <span className="text-ink-muted tabular-nums">
+                          {formatClock(match.segment.startSec)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {activeManifest && (
-                <>
-                  <span
-                    className="h-1 w-1 rounded-full bg-line-strong"
-                    aria-hidden="true"
-                  />
-                  <span className="text-ink-muted tabular-nums">
-                    {interpolate(playerCopy.dateLabel, {
-                      date: formatEditionDate(activeManifest.date, intlLocale),
-                    })}
-                  </span>
-                  {activeManifest.generatedAt &&
-                    formatEditionTime(
-                      activeManifest.generatedAt,
-                      intlLocale,
-                    ) && (
+                <div
+                  className="flex gap-1.5"
+                  role="group"
+                  aria-label={playerCopy.progressAria}
+                >
+                  {activeManifest.segments.map((segment, index) => {
+                    const active = index === activeSegmentIndex;
+                    const fill =
+                      active && segment.endSec > segment.startSec
+                        ? Math.min(
+                            100,
+                            Math.max(
+                              0,
+                              ((currentTime - segment.startSec) /
+                                (segment.endSec - segment.startSec)) *
+                                100,
+                            ),
+                          )
+                        : index < activeSegmentIndex
+                          ? 100
+                          : 0;
+                    return (
+                      <button
+                        key={`${segment.startSec}-${index}`}
+                        type="button"
+                        onClick={() => handleSeekTo(segment.startSec)}
+                        aria-label={`${formatClock(segment.startSec)} ${segment.headline}`}
+                        className={`group h-5 min-w-0 flex-1 rounded-full py-2 ${FOCUS_RING}`}
+                      >
+                        <span className="block h-1 overflow-hidden rounded-full bg-line/70 transition-colors group-hover:bg-line-strong">
+                          <span
+                            className="block h-full rounded-full bg-gradient-to-r from-brand to-gold"
+                            style={{ width: `${fill}%` }}
+                          />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Eyebrow + edition date */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-gold-text uppercase">
+                  {playerCopy.eyebrow}
+                </span>
+                {activeManifest && (
+                  <>
+                    <span
+                      className="h-1 w-1 rounded-full bg-line-strong"
+                      aria-hidden="true"
+                    />
+                    <span className="text-ink-muted tabular-nums">
+                      {interpolate(playerCopy.dateLabel, {
+                        date: formatEditionDate(
+                          activeManifest.date,
+                          intlLocale,
+                        ),
+                      })}
+                    </span>
+                    {editionTime && (
                       <>
                         <span
                           className="h-1 w-1 rounded-full bg-line-strong"
@@ -1023,161 +1355,166 @@ export function DailyBriefingPlayer() {
                         />
                         <span className="text-ink-muted tabular-nums">
                           {interpolate(playerCopy.generatedAtLabel, {
-                            time: formatEditionTime(
-                              activeManifest.generatedAt,
-                              intlLocale,
-                            ),
+                            time: editionTime,
                           })}
                         </span>
                       </>
                     )}
-                </>
-              )}
-            </div>
-
-            {/* Calm headline */}
-            <h2 className="text-lg font-semibold leading-snug tracking-tight text-ink sm:text-[1.22rem]">
-              {playerCopy.title}
-            </h2>
-
-            {/* Clean Audio Controls Bar */}
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:gap-4">
-              {/* Play / Pause + Scrubber + Timestamps */}
-              <div className="flex flex-1 items-center gap-3">
-                <button
-                  type="button"
-                  disabled={isLoading || !activeManifest}
-                  onClick={() => void handleTogglePlay()}
-                  aria-label={
-                    isPlaying ? playerCopy.pauseAria : playerCopy.playAria
-                  }
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink shadow-sm transition hover:bg-brand-hover active:scale-95 disabled:opacity-50 ${FOCUS_RING}`}
-                >
-                  {isPlaying ? (
-                    <Pause
-                      className="h-4 w-4 fill-current"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Play
-                      className="h-4 w-4 translate-x-[1px] fill-current"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div
-                    ref={progressBarRef}
-                    role="slider"
-                    tabIndex={0}
-                    aria-label={playerCopy.progressAria}
-                    aria-valuemin={0}
-                    aria-valuemax={Math.round(totalDuration)}
-                    aria-valuenow={Math.round(currentTime)}
-                    aria-valuetext={`${formatClock(currentTime)} / ${formatClock(totalDuration)}`}
-                    onClick={(e) => handleProgressPointer(e.clientX)}
-                    onKeyDown={handleProgressKeyDown}
-                    className={`group relative flex h-5 cursor-pointer items-center rounded-full ${FOCUS_RING}`}
-                  >
-                    <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-line/70">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-brand to-gold transition-[width] duration-100"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-gold shadow-sm transition-transform group-hover:scale-110"
-                      style={{ left: `${progressPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between font-mono text-[10px] text-ink-muted tabular-nums">
-                    <span>{formatClock(currentTime)}</span>
-                    <span>{formatClock(totalDuration)}</span>
-                  </div>
-                </div>
+                    {isStaleEdition && editionTime && (
+                      <span className="rounded-full border border-gold/35 bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold-text">
+                        {interpolate(playerCopy.staleEdition, {
+                          time: editionTime,
+                        })}
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
 
-              {/* Compact Utility Controls: DE/EN/RU, Speed, Mute, Captions */}
-              <div className="flex items-center justify-between gap-2 sm:justify-end">
-                <div
-                  className="inline-flex items-center rounded-lg border border-line/75 bg-elevated/60 p-0.5"
-                  role="group"
-                  aria-label={playerCopy.languageGroupAria}
-                >
-                  {NEWS_LANGUAGES.map((lang) => {
-                    const active = playerLang === lang.code;
-                    return (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => handleSelectLanguage(lang.code)}
-                        className={`rounded-md px-2 py-1 font-mono text-[10px] font-bold uppercase transition ${FOCUS_RING} ${
-                          active
-                            ? "bg-brand text-brand-ink shadow-xs"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
-                      >
-                        {lang.badge}
-                      </button>
-                    );
-                  })}
+              {/* Calm headline */}
+              <h2 className="text-lg font-semibold leading-snug tracking-tight text-ink sm:text-[1.22rem]">
+                {playerCopy.title}
+              </h2>
+
+              {/* Clean Audio Controls Bar */}
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:gap-4">
+                {/* Play / Pause + Scrubber + Timestamps */}
+                <div className="flex flex-1 items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={isLoading || !activeManifest}
+                    onClick={() => void handleTogglePlay()}
+                    aria-label={
+                      isPlaying ? playerCopy.pauseAria : playerCopy.playAria
+                    }
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink shadow-sm transition hover:bg-brand-hover active:scale-95 disabled:opacity-50 ${FOCUS_RING}`}
+                  >
+                    {isPlaying ? (
+                      <Pause
+                        className="h-4 w-4 fill-current"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Play
+                        className="h-4 w-4 translate-x-[1px] fill-current"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div
+                      ref={progressBarRef}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={playerCopy.progressAria}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.round(totalDuration)}
+                      aria-valuenow={Math.round(currentTime)}
+                      aria-valuetext={`${formatClock(currentTime)} / ${formatClock(totalDuration)}`}
+                      onClick={(e) => handleProgressPointer(e.clientX)}
+                      onKeyDown={handleProgressKeyDown}
+                      className={`group relative flex h-5 cursor-pointer items-center rounded-full ${FOCUS_RING}`}
+                    >
+                      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-line/70">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-brand to-gold transition-[width] duration-100"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-gold shadow-sm transition-transform group-hover:scale-110"
+                        style={{ left: `${progressPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between font-mono text-[10px] text-ink-muted tabular-nums">
+                      <span>{formatClock(currentTime)}</span>
+                      <span>{formatClock(totalDuration)}</span>
+                    </div>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleToggleSpeed}
-                  aria-label={interpolate(playerCopy.speedAria, {
-                    rate: playbackRate,
-                  })}
-                  className={`inline-flex h-8 min-w-[3rem] items-center justify-center rounded-lg border border-line/75 bg-elevated/60 px-2 font-mono text-[11px] font-semibold text-ink transition hover:border-gold/45 hover:text-gold-text tabular-nums ${FOCUS_RING}`}
-                >
-                  {playbackRate}x
-                </button>
+                {/* Compact Utility Controls: DE/EN/RU, Speed, Mute, Captions */}
+                <div className="flex items-center justify-between gap-2 sm:justify-end">
+                  <div
+                    className="inline-flex items-center rounded-lg border border-line/75 bg-elevated/60 p-0.5"
+                    role="group"
+                    aria-label={playerCopy.languageGroupAria}
+                  >
+                    {NEWS_LANGUAGES.map((lang) => {
+                      const active = playerLang === lang.code;
+                      return (
+                        <button
+                          key={lang.code}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleSelectLanguage(lang.code)}
+                          className={`rounded-md px-2 py-1 font-mono text-[10px] font-bold uppercase transition ${FOCUS_RING} ${
+                            active
+                              ? "bg-brand text-brand-ink shadow-xs"
+                              : "text-ink-secondary hover:text-ink"
+                          }`}
+                        >
+                          {lang.badge}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  aria-pressed={isMuted}
-                  aria-label={
-                    isMuted ? playerCopy.unmuteAria : playerCopy.muteAria
-                  }
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line/75 bg-elevated/60 text-ink-secondary transition hover:border-gold/45 hover:text-ink ${FOCUS_RING}`}
-                >
-                  {isMuted ? (
-                    <VolumeX
-                      className="h-3.5 w-3.5 text-negative"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleSpeed}
+                    aria-label={interpolate(playerCopy.speedAria, {
+                      rate: playbackRate,
+                    })}
+                    className={`inline-flex h-8 min-w-[3rem] items-center justify-center rounded-lg border border-line/75 bg-elevated/60 px-2 font-mono text-[11px] font-semibold text-ink transition hover:border-gold/45 hover:text-gold-text tabular-nums ${FOCUS_RING}`}
+                  >
+                    {playbackRate}x
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleToggleCaptions}
-                  aria-pressed={showCaptions}
-                  aria-label={
-                    showCaptions
-                      ? playerCopy.captionsHideAria
-                      : playerCopy.captionsShowAria
-                  }
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${FOCUS_RING} ${
-                    showCaptions
-                      ? "border-gold/45 bg-gold-soft text-gold-text"
-                      : "border-line/75 bg-elevated/60 text-ink-muted hover:border-gold/45 hover:text-ink"
-                  }`}
-                >
-                  {showCaptions ? (
-                    <Captions className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <CaptionsOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleMute}
+                    aria-pressed={isMuted}
+                    aria-label={
+                      isMuted ? playerCopy.unmuteAria : playerCopy.muteAria
+                    }
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line/75 bg-elevated/60 text-ink-secondary transition hover:border-gold/45 hover:text-ink ${FOCUS_RING}`}
+                  >
+                    {isMuted ? (
+                      <VolumeX
+                        className="h-3.5 w-3.5 text-negative"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleCaptions}
+                    aria-pressed={showCaptions}
+                    aria-label={
+                      showCaptions
+                        ? playerCopy.captionsHideAria
+                        : playerCopy.captionsShowAria
+                    }
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${FOCUS_RING} ${
+                      showCaptions
+                        ? "border-gold/45 bg-gold-soft text-gold-text"
+                        : "border-line/75 bg-elevated/60 text-ink-muted hover:border-gold/45 hover:text-ink"
+                    }`}
+                  >
+                    {showCaptions ? (
+                      <Captions className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <CaptionsOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

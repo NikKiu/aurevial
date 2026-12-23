@@ -12,7 +12,11 @@ import type {
   ScoreComponentKey,
   StockDetailResponse,
 } from "@/lib/types";
-import { interpolate, type AppLocale, type TranslationDictionary } from "@/locales";
+import {
+  interpolate,
+  type AppLocale,
+  type TranslationDictionary,
+} from "@/locales";
 
 export interface LocalizedDailyReportContent {
   moodLabel: string;
@@ -24,8 +28,10 @@ export interface LocalizedDailyReportContent {
 
 const LEGACY_WARNING_MAP: Record<string, MarketWarningKey> = {
   "Leitindizes konnten aktuell nicht abgerufen werden.": "indices_unavailable",
-  "Watchlist-Bewegungen stehen vorübergehend nicht zur Verfügung.": "movers_unavailable",
-  "Aktuelle Markt-Schlagzeilen konnten nicht geladen werden.": "news_unavailable",
+  "Watchlist-Bewegungen stehen vorübergehend nicht zur Verfügung.":
+    "movers_unavailable",
+  "Aktuelle Markt-Schlagzeilen konnten nicht geladen werden.":
+    "news_unavailable",
 };
 
 const KNOWN_SCORE_COMPONENT_KEYS = new Set<ScoreComponentKey>([
@@ -50,7 +56,7 @@ function asString(value: unknown): string | null {
 
 function sentimentToneForScore(
   score: number,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): string {
   if (score >= 58) return t.analysis.tone.positive;
   if (score <= 42) return t.analysis.tone.negative;
@@ -78,7 +84,11 @@ function formatSummaryReasonFromParts({
   locale: AppLocale;
   t: TranslationDictionary;
 }): string {
-  if (analystScore === null && sentimentScore === null && momentumScore === null) {
+  if (
+    analystScore === null &&
+    sentimentScore === null &&
+    momentumScore === null
+  ) {
     return t.analysis.reasonNoData;
   }
 
@@ -89,13 +99,13 @@ function formatSummaryReasonFromParts({
       parts.push(
         interpolate(t.analysis.reasonAnalystUpside, {
           upside: formatPercent(analystUpside, true, 1, locale),
-        })
+        }),
       );
     } else {
       parts.push(
         interpolate(t.analysis.reasonAnalystConsensus, {
           score: Math.round(analystScore),
-        })
+        }),
       );
     }
   }
@@ -105,7 +115,7 @@ function formatSummaryReasonFromParts({
       interpolate(t.analysis.reasonNewsSentiment, {
         tone: sentimentToneForScore(sentimentScore, t),
         score: Math.round(sentimentScore),
-      })
+      }),
     );
   }
 
@@ -114,20 +124,23 @@ function formatSummaryReasonFromParts({
       parts.push(
         interpolate(t.analysis.reasonMomentum30d, {
           pct: formatPercent(return30d, true, 1, locale),
-        })
+        }),
       );
     } else {
       parts.push(
         interpolate(t.analysis.reasonMomentumScore, {
           score: Math.round(momentumScore),
-        })
+        }),
       );
     }
   }
 
-  let summary = parts.length > 0 ? `${parts.join(", ")}.` : t.analysis.reasonNoData;
+  let summary =
+    parts.length > 0 ? `${parts.join(", ")}.` : t.analysis.reasonNoData;
   if (redistributed && missingComponents.length > 0) {
-    const names = missingComponents.map((key) => t.analysis.componentNames[key]);
+    const names = missingComponents.map(
+      (key) => t.analysis.componentNames[key],
+    );
     const joinedMissing = names.join(` ${t.analysis.conjunctionAnd} `);
     summary = `${summary} ${interpolate(t.analysis.reasonRedistributed, {
       missing: joinedMissing,
@@ -143,7 +156,7 @@ export function buildLocalizedDailyReport(
   losers: MoverItem[],
   news: NewsItem[],
   locale: AppLocale,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): LocalizedDailyReportContent {
   const r = t.market.report;
   const moodKey = report.market_mood in r.mood ? report.market_mood : "neutral";
@@ -152,7 +165,10 @@ export function buildLocalizedDailyReport(
 
   const validChanges = indices
     .map((idx) => idx.change_percent)
-    .filter((pct): pct is number => pct !== null && pct !== undefined && Number.isFinite(pct));
+    .filter(
+      (pct): pct is number =>
+        pct !== null && pct !== undefined && Number.isFinite(pct),
+    );
   const avgIndexChange =
     validChanges.length > 0
       ? validChanges.reduce((sum, val) => sum + val, 0) / validChanges.length
@@ -162,9 +178,15 @@ export function buildLocalizedDailyReport(
     news.length > 0
       ? news.reduce((sum, item) => sum + item.sentiment_score, 0) / news.length
       : 50;
-  const posNews = news.filter((item) => item.sentiment_label === "positive").length;
-  const neuNews = news.filter((item) => item.sentiment_label === "neutral").length;
-  const negNews = news.filter((item) => item.sentiment_label === "negative").length;
+  const posNews = news.filter(
+    (item) => item.sentiment_label === "positive",
+  ).length;
+  const neuNews = news.filter(
+    (item) => item.sentiment_label === "neutral",
+  ).length;
+  const negNews = news.filter(
+    (item) => item.sentiment_label === "negative",
+  ).length;
 
   const indexMap = new Map(indices.map((idx) => [idx.symbol, idx]));
   const coreEntries: Array<[string, number]> = [];
@@ -201,7 +223,7 @@ export function buildLocalizedDailyReport(
           loserName: leadLoser.name,
           loserTicker: leadLoser.ticker,
           loserPct: formatPercent(leadLoser.change_percent, true, 2, locale),
-        })
+        }),
       );
     } else {
       summaryParts.push(
@@ -209,7 +231,7 @@ export function buildLocalizedDailyReport(
           gainerName: leadGainer.name,
           gainerTicker: leadGainer.ticker,
           gainerPct: formatPercent(leadGainer.change_percent, true, 2, locale),
-        })
+        }),
       );
     }
   } else if (losers.length > 0) {
@@ -219,7 +241,7 @@ export function buildLocalizedDailyReport(
         loserName: leadLoser.name,
         loserTicker: leadLoser.ticker,
         loserPct: formatPercent(leadLoser.change_percent, true, 2, locale),
-      })
+      }),
     );
   }
 
@@ -231,7 +253,7 @@ export function buildLocalizedDailyReport(
         pos: posNews,
         neu: neuNews,
         neg: negNews,
-      })
+      }),
     );
   }
 
@@ -243,7 +265,7 @@ export function buildLocalizedDailyReport(
         pos: positiveIndices,
         total: validChanges.length,
         avg: formatPercent(avgIndexChange, true, 2, locale),
-      })
+      }),
     );
   }
   if (gainers.length > 0) {
@@ -252,7 +274,7 @@ export function buildLocalizedDailyReport(
         name: gainers[0].name,
         ticker: gainers[0].ticker,
         pct: formatPercent(gainers[0].change_percent, true, 2, locale),
-      })
+      }),
     );
   }
   if (losers.length > 0) {
@@ -261,20 +283,21 @@ export function buildLocalizedDailyReport(
         name: losers[0].name,
         ticker: losers[0].ticker,
         pct: formatPercent(losers[0].change_percent, true, 2, locale),
-      })
+      }),
     );
   }
   if (news.length > 0) {
     const topStory = news.reduce((best, current) =>
-      Math.abs(current.sentiment_score - 50) > Math.abs(best.sentiment_score - 50)
+      Math.abs(current.sentiment_score - 50) >
+      Math.abs(best.sentiment_score - 50)
         ? current
-        : best
+        : best,
     );
     highlights.push(
       interpolate(r.highlightImpulse, {
         publisher: topStory.publisher,
         title: topStory.title,
-      })
+      }),
     );
   }
   if (highlights.length === 0) {
@@ -284,14 +307,14 @@ export function buildLocalizedDailyReport(
   let indicesContent = r.sectionIndicesFallback;
   const pricedIndices = indices.filter(
     (idx): idx is IndexQuote & { change_percent: number } =>
-      idx.change_percent !== null && idx.change_percent !== undefined
+      idx.change_percent !== null && idx.change_percent !== undefined,
   );
   if (pricedIndices.length > 0) {
     const bestIdx = pricedIndices.reduce((best, curr) =>
-      curr.change_percent > best.change_percent ? curr : best
+      curr.change_percent > best.change_percent ? curr : best,
     );
     const worstIdx = pricedIndices.reduce((worst, curr) =>
-      curr.change_percent < worst.change_percent ? curr : worst
+      curr.change_percent < worst.change_percent ? curr : worst,
     );
     indicesContent = interpolate(r.sectionIndicesContent, {
       count: pricedIndices.length,
@@ -307,19 +330,27 @@ export function buildLocalizedDailyReport(
   if (gainers.length > 0) {
     const items = gainers
       .slice(0, 3)
-      .map((m) => `${m.ticker} (${formatPercent(m.change_percent, true, 2, locale)})`)
+      .map(
+        (m) =>
+          `${m.ticker} (${formatPercent(m.change_percent, true, 2, locale)})`,
+      )
       .join(", ");
     moverSentences.push(interpolate(r.sectionMoversGainers, { items }));
   }
   if (losers.length > 0) {
     const items = losers
       .slice(0, 3)
-      .map((m) => `${m.ticker} (${formatPercent(m.change_percent, true, 2, locale)})`)
+      .map(
+        (m) =>
+          `${m.ticker} (${formatPercent(m.change_percent, true, 2, locale)})`,
+      )
       .join(", ");
     moverSentences.push(interpolate(r.sectionMoversLosers, { items }));
   }
   const moversContent =
-    moverSentences.length > 0 ? moverSentences.join(" ") : r.sectionMoversFallback;
+    moverSentences.length > 0
+      ? moverSentences.join(" ")
+      : r.sectionMoversFallback;
 
   let newsContent = r.sectionNewsFallback;
   if (news.length > 0) {
@@ -327,8 +358,8 @@ export function buildLocalizedDailyReport(
       avgSentiment >= 58
         ? r.newsTone.optimistic
         : avgSentiment <= 42
-        ? r.newsTone.cautious
-        : r.newsTone.balanced;
+          ? r.newsTone.cautious
+          : r.newsTone.balanced;
     newsContent = interpolate(r.sectionNewsContent, {
       tone,
       avg: Math.round(avgSentiment),
@@ -355,7 +386,7 @@ export function buildLocalizedDailyReport(
 export function localizeMarketWarnings(
   warnings: string[],
   warningKeys: MarketWarningKey[] | undefined,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): string[] {
   if (warningKeys && warningKeys.length > 0) {
     return warningKeys.map((key) => t.market.report.warnings[key]);
@@ -369,11 +400,15 @@ export function localizeMarketWarnings(
 export function formatRecommendationReason(
   item: RecommendationItem,
   locale: AppLocale,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): string {
   // Handle pre-deploy cached backend payloads that omit analyst_score.
   let analystScore: number | null = item.analyst_score ?? null;
-  if (analystScore === null && item.analyst_upside_percent === null && item.reason) {
+  if (
+    analystScore === null &&
+    item.analyst_upside_percent === null &&
+    item.reason
+  ) {
     const match = item.reason.match(/Analysten-Konsens bei\s+(\d+)\/100/i);
     if (match) {
       analystScore = Number(match[1]);
@@ -392,22 +427,28 @@ export function formatRecommendationReason(
 
   const missingComponents: ScoreComponentKey[] =
     item.missing_components && item.missing_components.length > 0
-      ? item.missing_components.filter((key) => KNOWN_SCORE_COMPONENT_KEYS.has(key))
+      ? item.missing_components.filter((key) =>
+          KNOWN_SCORE_COMPONENT_KEYS.has(key),
+        )
       : [
           ...(analystScore === null && item.analyst_upside_percent === null
             ? (["analyst"] as ScoreComponentKey[])
             : []),
-          ...(item.sentiment_score === null ? (["sentiment"] as ScoreComponentKey[]) : []),
+          ...(item.sentiment_score === null
+            ? (["sentiment"] as ScoreComponentKey[])
+            : []),
           ...(item.momentum_score === null && item.return_30d_percent === null
             ? (["momentum"] as ScoreComponentKey[])
             : []),
         ];
 
   return formatSummaryReasonFromParts({
-    analystScore: analystScore ?? (item.analyst_upside_percent !== null ? 50 : null),
+    analystScore:
+      analystScore ?? (item.analyst_upside_percent !== null ? 50 : null),
     analystUpside: item.analyst_upside_percent,
     sentimentScore: item.sentiment_score,
-    momentumScore: item.momentum_score ?? (item.return_30d_percent !== null ? 50 : null),
+    momentumScore:
+      item.momentum_score ?? (item.return_30d_percent !== null ? 50 : null),
     return30d: item.return_30d_percent,
     redistributed: item.redistributed_weights,
     missingComponents,
@@ -420,7 +461,7 @@ export function formatScoreSummaryReason(
   score: ScoreBreakdown,
   stock: StockDetailResponse | undefined,
   locale: AppLocale,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): string {
   const byKey = new Map(score.components.map((comp) => [comp.key, comp]));
   const analystComp = byKey.get("analyst");
@@ -432,13 +473,13 @@ export function formatScoreSummaryReason(
     stock?.analyst_targets.upside_percent ??
     null;
   const return30d =
-    score.return_30d_percent ??
-    stock?.metrics.return_30d_percent ??
-    null;
+    score.return_30d_percent ?? stock?.metrics.return_30d_percent ?? null;
 
   const missingComponents: ScoreComponentKey[] =
     score.missing_components && score.missing_components.length > 0
-      ? score.missing_components.filter((key) => KNOWN_SCORE_COMPONENT_KEYS.has(key))
+      ? score.missing_components.filter((key) =>
+          KNOWN_SCORE_COMPONENT_KEYS.has(key),
+        )
       : score.components
           .filter((comp) => !comp.available)
           .map((comp) => comp.key);
@@ -460,7 +501,7 @@ export function formatScoreComponentDetail(
   comp: ScoreComponent,
   stock: StockDetailResponse | undefined,
   locale: AppLocale,
-  t: TranslationDictionary
+  t: TranslationDictionary,
 ): string {
   const data = comp.detail_data ?? {};
   const a = t.analysis;
@@ -492,7 +533,9 @@ export function formatScoreComponentDetail(
         : null);
     const recKey =
       asString(data.recommendation_key) ??
-      (ratingTotal === null ? stock?.analyst_targets.recommendation_key ?? null : null);
+      (ratingTotal === null
+        ? (stock?.analyst_targets.recommendation_key ?? null)
+        : null);
 
     let consensusLabel: string | null = null;
     if (bullishCount !== null && ratingTotal !== null && ratingTotal > 0) {
@@ -502,7 +545,7 @@ export function formatScoreComponentDetail(
       });
     } else if (recKey) {
       consensusLabel = interpolate(a.analystConsensusPrefix, {
-        rating: translateRecommendationKey(recKey),
+        rating: translateRecommendationKey(recKey, t.ratings),
       });
     }
 
@@ -533,13 +576,16 @@ export function formatScoreComponentDetail(
     }
     const pos =
       asNumber(data.positive_count) ??
-      sampleFallback.filter((item) => item.sentiment_label === "positive").length;
+      sampleFallback.filter((item) => item.sentiment_label === "positive")
+        .length;
     const neu =
       asNumber(data.neutral_count) ??
-      sampleFallback.filter((item) => item.sentiment_label === "neutral").length;
+      sampleFallback.filter((item) => item.sentiment_label === "neutral")
+        .length;
     const neg =
       asNumber(data.negative_count) ??
-      sampleFallback.filter((item) => item.sentiment_label === "negative").length;
+      sampleFallback.filter((item) => item.sentiment_label === "negative")
+        .length;
     return interpolate(a.sentimentBreakdown, {
       count: sampleCount,
       pos,
@@ -583,8 +629,11 @@ export function formatScoreComponentDetail(
 export function buildLocalizedNewsDetailEditorial(
   data: NewsDetailResponse,
   locale: AppLocale,
-  t: TranslationDictionary
-): { keyTakeaways: string[]; sections: { heading: string; content: string }[] } {
+  t: TranslationDictionary,
+): {
+  keyTakeaways: string[];
+  sections: { heading: string; content: string }[];
+} {
   const ed = t.news.detail.editorial;
   const sentimentTone =
     ed.sentimentTone[data.sentiment_label] ?? ed.sentimentTone.neutral;

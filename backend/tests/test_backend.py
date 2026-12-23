@@ -448,6 +448,36 @@ def test_rate_limiter_enforces_429_and_exempts_health() -> None:
     assert client.get("/health").status_code == 200
 
 
+def test_rate_limiter_ignores_spoofed_leading_forwarded_for_hops() -> None:
+    settings = SecuritySettings(
+        environment="development",
+        is_production=False,
+        allowed_origins=["http://localhost:3000"],
+        allow_all_origins=False,
+        rate_limit_requests=2,
+        rate_limit_window_seconds=60,
+        trust_proxy_headers=True,
+        api_request_timeout_seconds=10.0,
+    )
+    limited_app = create_app(
+        security_settings=settings,
+        rate_limiter=SlidingWindowRateLimiter(max_requests=2, window_seconds=60),
+    )
+    client = TestClient(limited_app)
+
+    with patch("main.get_market_report", return_value=_sample_market_report()):
+        statuses = [
+            client.get(
+                "/api/market-report",
+                headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+            ).status_code
+            for i in range(4)
+        ]
+
+    # Rotating the spoofed first hop must not reset the bucket of the proxy-appended client IP.
+    assert statuses == [200, 200, 429, 429]
+
+
 def test_production_mode_disables_docs_and_ignores_wildcard_cors(monkeypatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("ALLOWED_ORIGINS", "*,https://app.example.com/")
@@ -1590,6 +1620,144 @@ def test_github_actions_fails_when_supabase_upload_throws(monkeypatch, tmp_path)
     assert result != 0
 
 
+def test_pipeline_uploads_each_language_and_survives_single_failure(monkeypatch, tmp_path) -> None:
+    import asyncio
+    from scripts import generate_daily_briefing as gdb
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-role-key")
+
+    async def fake_fetch_news():
+        return [(object(), [])]
+
+    async def fake_generate_for_language(**kwargs):
+        lang = kwargs["lang"]
+        if lang == "en":
+            raise RuntimeError("all voices failed")
+        audio_path = tmp_path / f"briefing-{lang}-20261223T060000000000Z.mp3"
+        json_path = tmp_path / f"briefing-{lang}.json"
+        audio_path.write_bytes(b"audio")
+        json_path.write_text("{}", encoding="utf-8")
+        return audio_path, json_path, {}
+
+    uploaded: list[str] = []
+
+    async def fake_upload(**kwargs):
+        uploaded.append(kwargs["object_name"])
+        return f"https://demo/{kwargs['object_name']}", 200
+
+    cleanup_calls: list[set[str]] = []
+
+    async def fake_cleanup(**kwargs):
+        cleanup_calls.append(set(kwargs["protected_files"]))
+        return []
+
+    monkeypatch.setattr(gdb, "fetch_aggregated_news_async", fake_fetch_news)
+    monkeypatch.setattr(gdb, "generate_for_language", fake_generate_for_language)
+    monkeypatch.setattr(gdb, "upload_to_supabase_storage", fake_upload)
+    monkeypatch.setattr(gdb, "cleanup_old_briefing_audio", fake_cleanup)
+    result = asyncio.run(
+        gdb.run_pipeline(
+            langs=["de", "en", "ru"],
+            output_dir=tmp_path,
+            bucket="briefings",
+            skip_upload=False,
+        )
+    )
+
+    assert result == 0
+    assert uploaded == [
+        "briefing-de-20261223T060000000000Z.mp3",
+        "briefing-de.json",
+        "briefing-ru-20261223T060000000000Z.mp3",
+        "briefing-ru.json",
+    ]
+    assert cleanup_calls == [
+        {"briefing-de-20261223T060000000000Z.mp3", "briefing-ru-20261223T060000000000Z.mp3"}
+    ]
+
+
+def test_cleanup_old_briefing_audio_keeps_manifests_referenced_and_recent_files() -> None:
+    import asyncio
+    import json
+    from datetime import datetime, timezone
+    import httpx
+    from scripts import generate_daily_briefing as gdb
+
+    listing = [
+        {"name": "briefing-de-20261201T060000000000Z.mp3"},  # old, unreferenced -> delete
+        {"name": "briefing-en-20261202T060000000000Z.wav"},  # old, unreferenced -> delete
+        {"name": "briefing-ru-20261201T060000000000Z.mp3"},  # old but referenced by manifest
+        {"name": "briefing-de-20261222T060000000000Z.mp3"},  # recent -> keep
+        {"name": "briefing-de.json"},
+        {"name": "briefing-de.mp3"},
+    ]
+    manifests = {"ru": {"audioFile": "briefing-ru-20261201T060000000000Z.mp3"}}
+    deleted_batches: list[list[str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.method == "GET" and path.endswith(".json"):
+            lang = path.rsplit("briefing-", 1)[1].split(".")[0]
+            if lang in manifests:
+                return httpx.Response(200, json=manifests[lang])
+            return httpx.Response(400, json={"error": "not_found", "message": "Object not found"})
+        if request.method == "POST" and "/object/list/" in path:
+            return httpx.Response(200, json=listing)
+        if request.method == "DELETE":
+            deleted_batches.append(json.loads(request.content)["prefixes"])
+            return httpx.Response(200, json=[])
+        return httpx.Response(500)
+
+    async def run() -> list[str]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await gdb.cleanup_old_briefing_audio(
+                client=client,
+                supabase_url="https://demo.supabase.co",
+                service_role_key="key",
+                bucket="briefings",
+                now=datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc),
+                retention_days=7,
+                protected_files=set(),
+            )
+
+    deleted = asyncio.run(run())
+    expected = [
+        "briefing-de-20261201T060000000000Z.mp3",
+        "briefing-en-20261202T060000000000Z.wav",
+    ]
+    assert deleted == expected
+    assert deleted_batches == [expected]
+
+
+def test_cleanup_aborts_when_manifest_cannot_be_read() -> None:
+    import asyncio
+    from datetime import datetime, timezone
+    import httpx
+    import pytest
+    from scripts import generate_daily_briefing as gdb
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "DELETE":
+            raise AssertionError("must not delete when referenced files are unknown")
+        return httpx.Response(503)
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            await gdb.cleanup_old_briefing_audio(
+                client=client,
+                supabase_url="https://demo.supabase.co",
+                service_role_key="key",
+                bucket="briefings",
+                now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+                retention_days=7,
+            )
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(run())
+
+
 def _make_synthetic_mp3(frame_count: int) -> bytes:
     # MPEG-2 Layer III, 48 kbps, 24000 Hz: 144 bytes/frame, 0.024 s/frame.
     header = bytes([0xFF, 0xF3, 0x64, 0xC4])
@@ -1954,6 +2122,42 @@ def test_gemini_smoothing_rejects_meta_preface_and_enforces_json_schema(monkeypa
         "minItems": 1,
         "maxItems": 1,
     }
+
+
+def test_briefing_draft_carries_normalized_related_tickers() -> None:
+    from datetime import datetime, timezone
+    from scripts import generate_daily_briefing as gdb
+
+    assert gdb.normalize_related_tickers([" nvda", "NVDA", "sap.de", "bad ticker", "", "AAPL"]) == [
+        "NVDA",
+        "SAP.DE",
+        "AAPL",
+    ]
+
+    article = NewsArticleItem(
+        id="de-tech-1",
+        title="Chipnachfrage zieht an",
+        summary="Halbleiterkonzerne melden steigende Nachfrage nach Rechenzentrumskapazitäten.",
+        source="Quelle",
+        published_at="2026-12-23T05:00:00+00:00",
+        category="companies",
+        category_label="Tech",
+        original_url="https://example.com/tech",
+        url="https://example.com/tech",
+        language="de",
+        topics=["tech_ai"],
+        related_tickers=["nvda", "NVDA", "amd"],
+        sentiment_score=70.0,
+        sentiment_label="positive",
+    )
+    _pulse, segments = gdb.build_briefing_draft(
+        [article], lang="de", now=datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)
+    )
+
+    assert segments[0].related_tickers == []
+    assert segments[-1].related_tickers == []
+    story_tickers = [seg.related_tickers for seg in segments[1:-1]]
+    assert ["NVDA", "AMD"] in story_tickers
 
 
 def test_first_tts_sentence_respects_localized_date_punctuation() -> None:

@@ -1,7 +1,11 @@
 "use client";
 
 import { useTranslation } from "@/components/i18n/LocaleProvider";
-import { formatPercent, formatPrice, translateRecommendationKey } from "@/lib/format";
+import {
+  formatPercent,
+  formatPrice,
+  translateRecommendationKey,
+} from "@/lib/format";
 import type { AnalystTargets, RatingDistribution } from "@/lib/types";
 import { interpolate } from "@/locales";
 
@@ -18,7 +22,9 @@ export function AnalystTargetsCard({
 }) {
   const { locale, t } = useTranslation();
   const hasRange =
-    targets.low !== null && targets.high !== null && targets.high >= targets.low;
+    targets.low !== null &&
+    targets.high !== null &&
+    targets.high >= targets.low;
   const priceRef = targets.current_price ?? currentPrice;
 
   const minVal = hasRange ? Math.min(targets.low as number, priceRef) : 0;
@@ -31,11 +37,31 @@ export function AnalystTargetsCard({
   const upsidePos = (targets.upside_percent ?? 0) >= 0;
 
   const ratingRows = [
-    { label: "Strong Buy", count: ratings.strong_buy, color: "bg-positive" },
-    { label: "Buy", count: ratings.buy, color: "bg-brand" },
-    { label: "Hold", count: ratings.hold, color: "bg-amber-400" },
-    { label: "Sell", count: ratings.sell, color: "bg-orange-400" },
-    { label: "Strong Sell", count: ratings.strong_sell, color: "bg-negative" },
+    {
+      id: "strong_buy",
+      label: t.ratings.strong_buy,
+      count: ratings.strong_buy,
+      color: "bg-positive",
+    },
+    { id: "buy", label: t.ratings.buy, count: ratings.buy, color: "bg-brand" },
+    {
+      id: "hold",
+      label: t.ratings.hold,
+      count: ratings.hold,
+      color: "bg-amber-400",
+    },
+    {
+      id: "sell",
+      label: t.ratings.sell,
+      count: ratings.sell,
+      color: "bg-orange-400",
+    },
+    {
+      id: "strong_sell",
+      label: t.ratings.strong_sell,
+      count: ratings.strong_sell,
+      color: "bg-negative",
+    },
   ];
 
   return (
@@ -46,7 +72,9 @@ export function AnalystTargetsCard({
         </h2>
         {targets.analyst_count !== null && (
           <span className="font-mono text-xs text-ink-muted tabular-nums">
-            {interpolate(t.stock.analystsCount, { count: targets.analyst_count })}
+            {interpolate(t.stock.analystsCount, {
+              count: targets.analyst_count,
+            })}
           </span>
         )}
       </div>
@@ -82,7 +110,8 @@ export function AnalystTargetsCard({
                     left: `${positionOf(targets.low as number)}%`,
                     width: `${Math.max(
                       2,
-                      positionOf(targets.high as number) - positionOf(targets.low as number)
+                      positionOf(targets.high as number) -
+                        positionOf(targets.low as number),
                     )}%`,
                   }}
                 />
@@ -102,17 +131,25 @@ export function AnalystTargetsCard({
 
               <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                 <div>
-                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetLow}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">
+                    {t.stock.targetLow}
+                  </p>
                   <p className="mt-0.5 text-ink-secondary">
                     {formatPrice(targets.low, currency, locale)}
                   </p>
                 </div>
                 <div className="text-center">
-                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetCurrentAvg}</p>
-                  <p className="mt-0.5 text-brand">{formatPrice(priceRef, currency, locale)}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">
+                    {t.stock.targetCurrentAvg}
+                  </p>
+                  <p className="mt-0.5 text-brand">
+                    {formatPrice(priceRef, currency, locale)}
+                  </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-sans text-[11px] text-ink-muted">{t.stock.targetHigh}</p>
+                  <p className="font-sans text-[11px] text-ink-muted">
+                    {t.stock.targetHigh}
+                  </p>
                   <p className="mt-0.5 text-ink-secondary">
                     {formatPrice(targets.high, currency, locale)}
                   </p>
@@ -129,9 +166,12 @@ export function AnalystTargetsCard({
 
       <div className="mt-6 border-t border-line/60 pt-4">
         <div className="mb-2.5 flex items-center justify-between text-xs">
-          <span className="font-semibold text-ink-secondary">{t.stock.ratingDistribution}</span>
+          <span className="font-semibold text-ink-secondary">
+            {t.stock.ratingDistribution}
+          </span>
           <span className="font-mono text-ink-muted">
-            {t.stock.consensusPrefix}: {translateRecommendationKey(targets.recommendation_key)}
+            {t.stock.consensusPrefix}:{" "}
+            {translateRecommendationKey(targets.recommendation_key, t.ratings)}
           </span>
         </div>
 
@@ -141,23 +181,26 @@ export function AnalystTargetsCard({
               {ratingRows.map((row) =>
                 row.count > 0 ? (
                   <div
-                    key={row.label}
+                    key={row.id}
                     className={`${row.color} h-full`}
                     style={{ width: `${(row.count / ratings.total) * 100}%` }}
                     title={`${row.label}: ${row.count}`}
                   />
-                ) : null
+                ) : null,
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-5">
               {ratingRows.map((row) => (
                 <div
-                  key={row.label}
+                  key={row.id}
                   className="flex items-center justify-between gap-1.5 text-xs sm:block"
                 >
                   <span className="flex items-center gap-1.5 text-ink-secondary">
-                    <span className={`h-2 w-2 rounded-full ${row.color}`} aria-hidden="true" />
+                    <span
+                      className={`h-2 w-2 rounded-full ${row.color}`}
+                      aria-hidden="true"
+                    />
                     <span className="truncate">{row.label}</span>
                   </span>
                   <span className="font-mono font-semibold text-ink tabular-nums sm:mt-0.5 sm:block">

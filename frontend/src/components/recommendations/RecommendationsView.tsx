@@ -9,7 +9,11 @@ import { ApiError, fetchRecommendations } from "@/lib/api";
 import { formatPercent, formatPrice, formatTimestamp } from "@/lib/format";
 import { formatRecommendationReason } from "@/lib/localizedContent";
 import { formatCurrencyCode } from "@/lib/marketHours";
-import type { RecommendationItem, RecommendationsResponse, SignalCategory } from "@/lib/types";
+import type {
+  RecommendationItem,
+  RecommendationsResponse,
+  SignalCategory,
+} from "@/lib/types";
 import { MarketStatusBadge } from "@/components/ui/MarketStatusBadge";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { SignalBadge } from "@/components/ui/SignalBadge";
@@ -33,7 +37,9 @@ export function RecommendationsView() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [previewItem, setPreviewItem] = useState<RecommendationItem | null>(null);
+  const [previewItem, setPreviewItem] = useState<RecommendationItem | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!previewItem) return undefined;
@@ -46,11 +52,15 @@ export function RecommendationsView() {
 
   const filterOptions: { key: FilterKey; label: string; id: string }[] = [
     { key: "ALL", label: t.recommendations.filterAll, id: "filter-all" },
-    { key: "WATCHLIST", label: t.recommendations.filterWatchlist, id: "filter-watchlist" },
-    { key: "Strong Buy", label: "Strong Buy", id: "filter-strong-buy" },
-    { key: "Watch", label: "Watch", id: "filter-watch" },
-    { key: "Hold", label: "Hold", id: "filter-hold" },
-    { key: "Avoid", label: "Avoid", id: "filter-avoid" },
+    {
+      key: "WATCHLIST",
+      label: t.recommendations.filterWatchlist,
+      id: "filter-watchlist",
+    },
+    { key: "Strong Buy", label: t.signals.strongBuy, id: "filter-strong-buy" },
+    { key: "Watch", label: t.signals.watch, id: "filter-watch" },
+    { key: "Hold", label: t.signals.hold, id: "filter-hold" },
+    { key: "Avoid", label: t.signals.avoid, id: "filter-avoid" },
   ];
 
   const apiSignalFor = (filter: FilterKey): SignalCategory | undefined =>
@@ -71,7 +81,9 @@ export function RecommendationsView() {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
+      setError(
+        err instanceof Error ? err : new ApiError("server_error", "unknown"),
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -82,7 +94,9 @@ export function RecommendationsView() {
     const controller = new AbortController();
     let active = true;
     const signalParam =
-      selectedFilter === "ALL" || selectedFilter === "WATCHLIST" ? undefined : selectedFilter;
+      selectedFilter === "ALL" || selectedFilter === "WATCHLIST"
+        ? undefined
+        : selectedFilter;
 
     fetchRecommendations(signalParam, controller.signal)
       .then((res) => {
@@ -91,10 +105,15 @@ export function RecommendationsView() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!active || (err instanceof DOMException && err.name === "AbortError")) {
+        if (
+          !active ||
+          (err instanceof DOMException && err.name === "AbortError")
+        ) {
           return;
         }
-        setError(err instanceof Error ? err : new ApiError("server_error", "unknown"));
+        setError(
+          err instanceof Error ? err : new ApiError("server_error", "unknown"),
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -139,7 +158,9 @@ export function RecommendationsView() {
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {t.recommendations.title}
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">{t.recommendations.subtitle}</p>
+          <p className="mt-1 text-sm text-ink-secondary">
+            {t.recommendations.subtitle}
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -155,7 +176,9 @@ export function RecommendationsView() {
             onClick={() => void loadData(selectedFilter, true)}
             className="editorial-surface inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-elevated disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
             {t.common.refresh}
           </button>
         </div>
@@ -188,7 +211,9 @@ export function RecommendationsView() {
                 {count !== null && (
                   <span
                     className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                      active ? "bg-brand-soft text-brand" : "bg-canvas/70 text-ink-muted"
+                      active
+                        ? "bg-brand-soft text-brand"
+                        : "bg-canvas/70 text-ink-muted"
                     }`}
                   >
                     {count}
@@ -203,7 +228,10 @@ export function RecommendationsView() {
       {selectedFilter === "WATCHLIST" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-elevated/80 px-4 py-2.5 text-xs text-ink-secondary">
           <span>{t.recommendations.watchlistBanner}</span>
-          <Link href="/watchlist" className="font-semibold text-brand hover:underline">
+          <Link
+            href="/watchlist"
+            className="font-semibold text-brand hover:underline"
+          >
             {t.recommendations.toFullWatchlist}
           </Link>
         </div>
@@ -212,14 +240,19 @@ export function RecommendationsView() {
       {loading && !data ? (
         <RecommendationsSkeleton />
       ) : error && !data ? (
-        <StateFeedback error={error} onRetry={() => void loadData(selectedFilter, false)} />
+        <StateFeedback
+          error={error}
+          onRetry={() => void loadData(selectedFilter, false)}
+        />
       ) : data ? (
         visibleItems.length === 0 ? (
           <div className="editorial-surface rounded-2xl p-8 text-center">
             <p className="text-sm text-ink-secondary">
               {selectedFilter === "WATCHLIST"
                 ? t.recommendations.emptyWatchlist
-                : interpolate(t.recommendations.emptySignal, { filter: selectedFilter })}
+                : interpolate(t.recommendations.emptySignal, {
+                    filter: selectedFilter,
+                  })}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -252,16 +285,33 @@ export function RecommendationsView() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line/70 bg-elevated/55 text-xs font-medium uppercase tracking-wider text-ink-muted">
                     <tr>
-                      <th className="px-4 py-3.5 text-center" aria-label={t.recommendations.colWatch}>
+                      <th
+                        className="px-4 py-3.5 text-center"
+                        aria-label={t.recommendations.colWatch}
+                      >
                         ★
                       </th>
-                      <th className="px-4 py-3.5">{t.recommendations.colStock}</th>
-                      <th className="px-4 py-3.5 text-right">{t.recommendations.colPrice}</th>
-                      <th className="px-4 py-3.5 text-center">{t.recommendations.colScore}</th>
-                      <th className="px-4 py-3.5">{t.recommendations.colSignal}</th>
-                      <th className="px-4 py-3.5 text-right">{t.recommendations.colUpside}</th>
-                      <th className="px-4 py-3.5 text-right">{t.recommendations.colMomentum}</th>
-                      <th className="px-5 py-3.5">{t.recommendations.colReason}</th>
+                      <th className="px-4 py-3.5">
+                        {t.recommendations.colStock}
+                      </th>
+                      <th className="px-4 py-3.5 text-right">
+                        {t.recommendations.colPrice}
+                      </th>
+                      <th className="px-4 py-3.5 text-center">
+                        {t.recommendations.colScore}
+                      </th>
+                      <th className="px-4 py-3.5">
+                        {t.recommendations.colSignal}
+                      </th>
+                      <th className="px-4 py-3.5 text-right">
+                        {t.recommendations.colUpside}
+                      </th>
+                      <th className="px-4 py-3.5 text-right">
+                        {t.recommendations.colMomentum}
+                      </th>
+                      <th className="px-5 py-3.5">
+                        {t.recommendations.colReason}
+                      </th>
                       <th className="w-10 pr-3" aria-hidden="true" />
                     </tr>
                   </thead>
@@ -276,9 +326,12 @@ export function RecommendationsView() {
                           key={item.ticker}
                           role="button"
                           tabIndex={0}
-                          aria-label={interpolate(t.recommendations.quickPreview.openAria, {
-                            ticker: item.ticker,
-                          })}
+                          aria-label={interpolate(
+                            t.recommendations.quickPreview.openAria,
+                            {
+                              ticker: item.ticker,
+                            },
+                          )}
                           onClick={() => setPreviewItem(item)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -327,11 +380,16 @@ export function RecommendationsView() {
                                 item.change_percent === null
                                   ? "text-ink-muted"
                                   : dayPos
-                                  ? "text-positive"
-                                  : "text-negative"
+                                    ? "text-positive"
+                                    : "text-negative"
                               }`}
                             >
-                              {formatPercent(item.change_percent, true, 2, locale)}
+                              {formatPercent(
+                                item.change_percent,
+                                true,
+                                2,
+                                locale,
+                              )}
                             </p>
                           </td>
                           <td className="px-4 py-4 align-middle">
@@ -344,8 +402,17 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
                             {item.analyst_upside_percent !== null ? (
-                              <span className={upsidePos ? "text-positive" : "text-negative"}>
-                                {formatPercent(item.analyst_upside_percent, true, 2, locale)}
+                              <span
+                                className={
+                                  upsidePos ? "text-positive" : "text-negative"
+                                }
+                              >
+                                {formatPercent(
+                                  item.analyst_upside_percent,
+                                  true,
+                                  2,
+                                  locale,
+                                )}
                               </span>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -353,8 +420,17 @@ export function RecommendationsView() {
                           </td>
                           <td className="px-4 py-4 text-right align-middle font-mono tabular-nums">
                             {item.return_30d_percent !== null ? (
-                              <span className={momPos ? "text-positive" : "text-negative"}>
-                                {formatPercent(item.return_30d_percent, true, 2, locale)}
+                              <span
+                                className={
+                                  momPos ? "text-positive" : "text-negative"
+                                }
+                              >
+                                {formatPercent(
+                                  item.return_30d_percent,
+                                  true,
+                                  2,
+                                  locale,
+                                )}
                               </span>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -414,7 +490,9 @@ export function RecommendationsView() {
                             compact
                           />
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-ink-muted">{item.name}</p>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                          {item.name}
+                        </p>
                       </Link>
                       <div
                         className="flex shrink-0 items-center gap-2"
@@ -446,11 +524,16 @@ export function RecommendationsView() {
                             item.analyst_upside_percent === null
                               ? "text-ink-muted"
                               : upsidePos
-                              ? "text-positive"
-                              : "text-negative"
+                                ? "text-positive"
+                                : "text-negative"
                           }`}
                         >
-                          {formatPercent(item.analyst_upside_percent, true, 2, locale)}
+                          {formatPercent(
+                            item.analyst_upside_percent,
+                            true,
+                            2,
+                            locale,
+                          )}
                         </p>
                       </div>
                       <div>
@@ -462,11 +545,16 @@ export function RecommendationsView() {
                             item.return_30d_percent === null
                               ? "text-ink-muted"
                               : momPos
-                              ? "text-positive"
-                              : "text-negative"
+                                ? "text-positive"
+                                : "text-negative"
                           }`}
                         >
-                          {formatPercent(item.return_30d_percent, true, 2, locale)}
+                          {formatPercent(
+                            item.return_30d_percent,
+                            true,
+                            2,
+                            locale,
+                          )}
                         </p>
                       </div>
                     </div>
@@ -509,7 +597,9 @@ export function RecommendationsView() {
                     compact
                   />
                 </div>
-                <p className="mt-1 truncate text-sm text-ink-secondary">{previewItem.name}</p>
+                <p className="mt-1 truncate text-sm text-ink-secondary">
+                  {previewItem.name}
+                </p>
               </div>
 
               <button
@@ -526,7 +616,11 @@ export function RecommendationsView() {
               <div className="flex items-center justify-between gap-4 rounded-2xl bg-elevated/60 p-4">
                 <div>
                   <p className="font-mono text-2xl font-bold text-ink tabular-nums">
-                    {formatPrice(previewItem.price, previewItem.currency, locale)}{" "}
+                    {formatPrice(
+                      previewItem.price,
+                      previewItem.currency,
+                      locale,
+                    )}{" "}
                     <span className="text-xs font-medium text-ink-muted">
                       {formatCurrencyCode(previewItem.currency)}
                     </span>
@@ -536,8 +630,8 @@ export function RecommendationsView() {
                       previewItem.change_percent === null
                         ? "text-ink-muted"
                         : (previewItem.change_percent ?? 0) >= 0
-                        ? "text-positive"
-                        : "text-negative"
+                          ? "text-positive"
+                          : "text-negative"
                     }`}
                   >
                     {t.recommendations.quickPreview.dayChange}:{" "}
@@ -561,11 +655,16 @@ export function RecommendationsView() {
                       previewItem.analyst_upside_percent === null
                         ? "text-ink-muted"
                         : (previewItem.analyst_upside_percent ?? 0) >= 0
-                        ? "text-positive"
-                        : "text-negative"
+                          ? "text-positive"
+                          : "text-negative"
                     }`}
                   >
-                    {formatPercent(previewItem.analyst_upside_percent, true, 2, locale)}
+                    {formatPercent(
+                      previewItem.analyst_upside_percent,
+                      true,
+                      2,
+                      locale,
+                    )}
                   </p>
                 </div>
                 <div className="rounded-xl bg-elevated/60 p-3.5">
@@ -577,11 +676,16 @@ export function RecommendationsView() {
                       previewItem.return_30d_percent === null
                         ? "text-ink-muted"
                         : (previewItem.return_30d_percent ?? 0) >= 0
-                        ? "text-positive"
-                        : "text-negative"
+                          ? "text-positive"
+                          : "text-negative"
                     }`}
                   >
-                    {formatPercent(previewItem.return_30d_percent, true, 2, locale)}
+                    {formatPercent(
+                      previewItem.return_30d_percent,
+                      true,
+                      2,
+                      locale,
+                    )}
                   </p>
                 </div>
               </div>
@@ -609,7 +713,10 @@ export function RecommendationsView() {
                 className={`group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(17,34,77,0.38)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_6px_16px_-6px_rgba(212,175,55,0.35)] ${FOCUS_RING}`}
               >
                 <span>{t.recommendations.quickPreview.openFullAnalysis}</span>
-                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </aside>

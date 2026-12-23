@@ -129,3 +129,53 @@ $$;
 
 grant select, insert, update on table public.profiles to authenticated;
 
+-- Server-side input limits (mirror backend/core/security.py). NOT VALID: enforced for new writes
+-- without failing on legacy rows; run `alter table ... validate constraint ...` once data is clean.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'watchlist_items_ticker_format_check'
+      and conrelid = 'public.watchlist_items'::regclass
+  ) then
+    alter table public.watchlist_items
+      add constraint watchlist_items_ticker_format_check
+      check (ticker ~ '^[A-Z0-9^][A-Z0-9.^=-]{0,14}$' and position('..' in ticker) = 0)
+      not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'watchlist_items_note_length_check'
+      and conrelid = 'public.watchlist_items'::regclass
+  ) then
+    alter table public.watchlist_items
+      add constraint watchlist_items_note_length_check
+      check (note is null or char_length(note) <= 500)
+      not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_display_name_length_check'
+      and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles
+      add constraint profiles_display_name_length_check
+      check (display_name is null or char_length(display_name) <= 80)
+      not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_default_currency_format_check'
+      and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles
+      add constraint profiles_default_currency_format_check
+      check (default_currency is null or default_currency ~ '^[A-Z]{3}$')
+      not valid;
+  end if;
+end
+$$;
+
