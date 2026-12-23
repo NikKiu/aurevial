@@ -287,6 +287,8 @@ export function DailyBriefingPlayer() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [fetchState, setFetchState] = useState<FetchState | null>(null);
   const [audioErrorKey, setAudioErrorKey] = useState<string | null>(null);
+  const [audioErrorCode, setAudioErrorCode] = useState<number | null>(null);
+  const [plainAudioKey, setPlainAudioKey] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
@@ -337,8 +339,8 @@ export function DailyBriefingPlayer() {
   const hasManifestError =
     fetchState !== null && fetchState.key === requestKey && fetchState.error;
   const hasAudioError = audioErrorKey === requestKey;
-  const showFallback =
-    !isLoading && (!activeManifest || hasManifestError || hasAudioError);
+  const usePlainAudio = plainAudioKey === requestKey;
+  const showFallback = !isLoading && (!activeManifest || hasManifestError);
 
   const currentTime = timeState.key === requestKey ? timeState.time : 0;
   const loadedDuration = timeState.key === requestKey ? timeState.duration : 0;
@@ -428,6 +430,23 @@ export function DailyBriefingPlayer() {
     el.muted = isMuted;
   }, [playbackRate, isMuted, activeManifest]);
 
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || !usePlainAudio) return;
+
+    el.pause();
+    el.removeAttribute("crossorigin");
+    const graph = audioGraphRef.current;
+    if (graph?.audioEl === el) {
+      graph.source.disconnect();
+      graph.analyser.disconnect();
+      void graph.ctx.close().catch(() => {});
+      audioGraphRef.current = null;
+    }
+    analyserRef.current = null;
+    el.load();
+  }, [audioUrl, usePlainAudio]);
+
   // Clean up Web Audio graph and HTMLAudioElement on unmount
   useEffect(() => {
     const el = audioRef.current;
@@ -505,7 +524,9 @@ export function DailyBriefingPlayer() {
       }
       el.playbackRate = playbackRate;
       el.muted = isMuted;
-      await ensureAudioAnalyser(el);
+      if (!usePlainAudio) {
+        await ensureAudioAnalyser(el);
+      }
       try {
         await el.play();
       } catch {
@@ -523,6 +544,7 @@ export function DailyBriefingPlayer() {
     playbackRate,
     requestKey,
     totalDuration,
+    usePlainAudio,
   ]);
 
   const handleSeekTo = useCallback(
@@ -592,6 +614,7 @@ export function DailyBriefingPlayer() {
 
   const handleRetry = useCallback(() => {
     setAudioErrorKey(null);
+    setAudioErrorCode(null);
     setIsPlaying(false);
     isPlayingRef.current = false;
     setReloadNonce((n) => n + 1);
@@ -626,7 +649,7 @@ export function DailyBriefingPlayer() {
       {/* Persistent audio element so MediaElementSource binds once per lifetime */}
       <audio
         ref={audioRef}
-        crossOrigin="anonymous"
+        crossOrigin={usePlainAudio ? undefined : "anonymous"}
         preload="metadata"
         src={activeManifest ? audioUrl : undefined}
         onPlay={() => {
@@ -671,10 +694,25 @@ export function DailyBriefingPlayer() {
                   : (activeManifest?.durationSec ?? 0),
           }));
         }}
-        onError={() => {
+        onError={(event) => {
+          const mediaError = event.currentTarget.error;
+          const code = mediaError?.code ?? null;
+          console.error("[DailyBriefingPlayer] Audio load failed", {
+            code,
+            message: mediaError?.message ?? "MediaError unavailable",
+            source: event.currentTarget.currentSrc || audioUrl || "unknown",
+            crossOrigin: event.currentTarget.crossOrigin || "disabled",
+          });
           if (!activeManifest) return;
           isPlayingRef.current = false;
           setIsPlaying(false);
+          if (!usePlainAudio) {
+            setAudioErrorCode(null);
+            setAudioErrorKey(null);
+            setPlainAudioKey(requestKey);
+            return;
+          }
+          setAudioErrorCode(code);
           setAudioErrorKey(requestKey);
         }}
       />
@@ -734,6 +772,26 @@ export function DailyBriefingPlayer() {
         </div>
       ) : (
         <div className="relative flex flex-col">
+          {hasAudioError && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-negative/20 bg-negative-soft/40 px-4 py-3 text-xs text-ink-secondary sm:px-6"
+              role="alert"
+            >
+              <span>
+                {interpolate(playerCopy.audioLoadError, {
+                  code: audioErrorCode === null ? "?" : String(audioErrorCode),
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-line-strong/80 bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-gold/50 hover:text-brand ${FOCUS_RING}`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{playerCopy.retryButton}</span>
+              </button>
+            </div>
+          )}
           {/* Ambient studio glow behind the frameless Panda portrait */}
           <div
             className="pointer-events-none absolute -left-8 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full opacity-80 blur-2xl"
