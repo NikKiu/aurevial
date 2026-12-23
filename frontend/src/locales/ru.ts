@@ -485,6 +485,7 @@ export const ru: TranslationDictionary = {
         dateLabel: "Выпуск · {date}",
         generatedAtLabel: "Обновлено: {time}",
         loadingLabel: "Загрузка аудио-брифинга …",
+        audioLoadError: "Не удалось загрузить аудио (код ошибки {code}).",
         unavailableTitle: "Аудио-брифинг пока недоступен",
         unavailableBody:
           "Для языка {lang} файл брифинга пока не готов. Выберите другой язык или повторите попытку позже.",
