@@ -2,7 +2,14 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Captions,
   CaptionsOff,
@@ -38,6 +45,8 @@ interface BriefingSegment {
 interface BriefingManifest {
   date: string;
   generatedAt?: string;
+  audioFile?: string;
+  audioUrl?: string;
   edition?: "morning" | "noon" | "evening";
   lang: NewsLanguage;
   durationSec: number;
@@ -57,10 +66,9 @@ interface FetchState {
   error: boolean;
 }
 
-const BRIEFING_BASE_URL = (process.env.NEXT_PUBLIC_BRIEFING_BASE_URL || "/briefing").replace(
-  /\/+$/,
-  ""
-);
+const BRIEFING_BASE_URL = (
+  process.env.NEXT_PUBLIC_BRIEFING_BASE_URL || "/briefing"
+).replace(/\/+$/, "");
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -74,11 +82,12 @@ function StageSkeleton() {
 }
 
 const PandaModeratorCanvas = dynamic(
-  () => import("./PandaModeratorCanvas").then((mod) => mod.PandaModeratorCanvas),
+  () =>
+    import("./PandaModeratorCanvas").then((mod) => mod.PandaModeratorCanvas),
   {
     ssr: false,
     loading: () => <StageSkeleton />,
-  }
+  },
 );
 
 const emptySubscribe = () => () => {};
@@ -96,7 +105,8 @@ function getReducedMotionSnapshot(): boolean {
 }
 
 function formatClock(seconds: number): string {
-  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const safe =
+    Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins}:${secs.toString().padStart(2, "0")}`;
@@ -108,7 +118,11 @@ function formatEditionDate(dateStr: string, intlLocale: string): string {
   const year = Number(parts[0]);
   const month = Number(parts[1]);
   const day = Number(parts[2]);
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(month) ||
+    !Number.isFinite(day)
+  ) {
     return dateStr;
   }
   const dt = new Date(Date.UTC(year, month - 1, day));
@@ -123,12 +137,29 @@ function formatEditionDate(dateStr: string, intlLocale: string): string {
   }
 }
 
+function formatEditionTime(value: string, intlLocale: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat(intlLocale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Europe/Berlin",
+    }).format(date);
+  } catch {
+    return "";
+  }
+}
+
 function parseManifest(raw: unknown): BriefingManifest | null {
   if (!raw || typeof raw !== "object") return null;
   const candidate = raw as Record<string, unknown>;
   if (
     typeof candidate.date !== "string" ||
-    (candidate.lang !== "de" && candidate.lang !== "en" && candidate.lang !== "ru") ||
+    (candidate.lang !== "de" &&
+      candidate.lang !== "en" &&
+      candidate.lang !== "ru") ||
     typeof candidate.durationSec !== "number" ||
     !Number.isFinite(candidate.durationSec) ||
     !Array.isArray(candidate.segments) ||
@@ -155,10 +186,14 @@ function parseManifest(raw: unknown): BriefingManifest | null {
       headline: typeof seg.headline === "string" ? seg.headline : seg.text,
       topic: typeof seg.topic === "string" ? seg.topic : "macro",
       sentiment:
-        seg.sentiment === "positive" || seg.sentiment === "negative" ? seg.sentiment : "neutral",
+        seg.sentiment === "positive" || seg.sentiment === "negative"
+          ? seg.sentiment
+          : "neutral",
       source: typeof seg.source === "string" ? seg.source : "Aurevial",
       url: getSafeExternalUrl(typeof seg.url === "string" ? seg.url : null),
-      imageUrl: getSafeImageUrl(typeof seg.imageUrl === "string" ? seg.imageUrl : null),
+      imageUrl: getSafeImageUrl(
+        typeof seg.imageUrl === "string" ? seg.imageUrl : null,
+      ),
     });
   }
 
@@ -166,6 +201,20 @@ function parseManifest(raw: unknown): BriefingManifest | null {
     typeof candidate.generatedAt === "string" && candidate.generatedAt.trim()
       ? candidate.generatedAt.trim()
       : undefined;
+  const audioFile =
+    typeof candidate.audioFile === "string" &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(candidate.audioFile) &&
+    !candidate.audioFile.includes("..")
+      ? candidate.audioFile
+      : undefined;
+  const rawAudioUrl =
+    typeof candidate.audioUrl === "string" ? candidate.audioUrl.trim() : "";
+  const audioUrl =
+    getSafeExternalUrl(rawAudioUrl) ??
+    (/^\/?[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(rawAudioUrl) &&
+    !rawAudioUrl.includes("..")
+      ? rawAudioUrl
+      : undefined);
   const edition =
     candidate.edition === "morning" ||
     candidate.edition === "noon" ||
@@ -176,6 +225,8 @@ function parseManifest(raw: unknown): BriefingManifest | null {
   return {
     date: candidate.date,
     generatedAt,
+    audioFile,
+    audioUrl,
     edition,
     lang: candidate.lang,
     durationSec: candidate.durationSec,
@@ -183,10 +234,16 @@ function parseManifest(raw: unknown): BriefingManifest | null {
   };
 }
 
-function getActiveSegmentText(segments: BriefingSegment[], currentTime: number): string {
+function getActiveSegmentText(
+  segments: BriefingSegment[],
+  currentTime: number,
+): string {
   if (segments.length === 0) return "";
   for (let i = 0; i < segments.length; i += 1) {
-    if (currentTime >= segments[i].startSec && currentTime < segments[i].endSec) {
+    if (
+      currentTime >= segments[i].startSec &&
+      currentTime < segments[i].endSec
+    ) {
       return segments[i].text;
     }
   }
@@ -195,9 +252,13 @@ function getActiveSegmentText(segments: BriefingSegment[], currentTime: number):
     : segments[0].text;
 }
 
-function getActiveSegmentIndex(segments: BriefingSegment[], currentTime: number): number {
+function getActiveSegmentIndex(
+  segments: BriefingSegment[],
+  currentTime: number,
+): number {
   const index = segments.findIndex(
-    (segment) => currentTime >= segment.startSec && currentTime < segment.endSec
+    (segment) =>
+      currentTime >= segment.startSec && currentTime < segment.endSec,
   );
   return index < 0 ? Math.max(0, segments.length - 1) : index;
 }
@@ -208,12 +269,12 @@ export function DailyBriefingPlayer() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
-    () => false
+    () => false,
   );
   const isDark = mounted ? resolvedTheme !== "light" : true;
   const intlLocale = getIntlLocale(locale);
@@ -231,7 +292,11 @@ export function DailyBriefingPlayer() {
   const [showCaptions, setShowCaptions] = useState(true);
   const [failedSlideImage, setFailedSlideImage] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.25>(1);
-  const [timeState, setTimeState] = useState<{ key: string; time: number; duration: number }>({
+  const [timeState, setTimeState] = useState<{
+    key: string;
+    time: number;
+    duration: number;
+  }>({
     key: "",
     time: 0,
     duration: 0,
@@ -244,7 +309,9 @@ export function DailyBriefingPlayer() {
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const playerLang: NewsLanguage =
-    langOverride && langOverride.revision === localeRevision ? langOverride.value : locale;
+    langOverride && langOverride.revision === localeRevision
+      ? langOverride.value
+      : locale;
   const requestKey = `${playerLang}:${reloadNonce}`;
   const manifestUrl = `${BRIEFING_BASE_URL}/briefing-${playerLang}.json`;
 
@@ -252,16 +319,26 @@ export function DailyBriefingPlayer() {
   const activeManifest =
     fetchState && fetchState.key === requestKey ? fetchState.manifest : null;
   const audioUrl = activeManifest
-    ? activeManifest.generatedAt
-      ? `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3?v=${encodeURIComponent(
-          activeManifest.generatedAt
-        )}`
-      : `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3`
+    ? activeManifest.audioUrl
+      ? /^https?:\/\//i.test(activeManifest.audioUrl)
+        ? activeManifest.audioUrl
+        : activeManifest.audioUrl.startsWith("/")
+          ? activeManifest.audioUrl
+          : `${BRIEFING_BASE_URL}/${activeManifest.audioUrl
+              .split("/")
+              .map(encodeURIComponent)
+              .join("/")}`
+      : activeManifest.audioFile
+        ? `${BRIEFING_BASE_URL}/${encodeURIComponent(activeManifest.audioFile)}`
+        : `${BRIEFING_BASE_URL}/briefing-${playerLang}.mp3?v=${encodeURIComponent(
+            activeManifest.generatedAt ?? "",
+          )}`
     : undefined;
   const hasManifestError =
     fetchState !== null && fetchState.key === requestKey && fetchState.error;
   const hasAudioError = audioErrorKey === requestKey;
-  const showFallback = !isLoading && (!activeManifest || hasManifestError || hasAudioError);
+  const showFallback =
+    !isLoading && (!activeManifest || hasManifestError || hasAudioError);
 
   const currentTime = timeState.key === requestKey ? timeState.time : 0;
   const loadedDuration = timeState.key === requestKey ? timeState.duration : 0;
@@ -271,19 +348,29 @@ export function DailyBriefingPlayer() {
   }, [activeManifest, loadedDuration]);
 
   const progressPct =
-    totalDuration > 0 ? Math.min(100, Math.max(0, (currentTime / totalDuration) * 100)) : 0;
+    totalDuration > 0
+      ? Math.min(100, Math.max(0, (currentTime / totalDuration) * 100))
+      : 0;
 
   const activeCaptionText = useMemo(
-    () => (activeManifest ? getActiveSegmentText(activeManifest.segments, currentTime) : ""),
-    [activeManifest, currentTime]
+    () =>
+      activeManifest
+        ? getActiveSegmentText(activeManifest.segments, currentTime)
+        : "",
+    [activeManifest, currentTime],
   );
   const activeSegmentIndex = activeManifest
     ? getActiveSegmentIndex(activeManifest.segments, currentTime)
     : 0;
   const activeSegment = activeManifest?.segments[activeSegmentIndex] ?? null;
   const activeImageUrl = activeSegment?.imageUrl ?? null;
-  const topicKey = activeSegment?.topic as keyof typeof t.news.topics | undefined;
-  const topicLabel = topicKey && t.news.topics[topicKey] ? t.news.topics[topicKey].label : activeSegment?.topic;
+  const topicKey = activeSegment?.topic as
+    | keyof typeof t.news.topics
+    | undefined;
+  const topicLabel =
+    topicKey && t.news.topics[topicKey]
+      ? t.news.topics[topicKey].label
+      : activeSegment?.topic;
   const sentimentStyle =
     activeSegment?.sentiment === "positive"
       ? "bg-positive-soft text-positive"
@@ -368,40 +455,44 @@ export function DailyBriefingPlayer() {
     };
   }, []);
 
-  const ensureAudioAnalyser = useCallback(async (audioEl: HTMLAudioElement): Promise<void> => {
-    try {
-      const existing = audioGraphRef.current;
-      if (existing && existing.audioEl === audioEl) {
-        analyserRef.current = existing.analyser;
-        if (existing.ctx.state === "suspended") {
-          await existing.ctx.resume();
+  const ensureAudioAnalyser = useCallback(
+    async (audioEl: HTMLAudioElement): Promise<void> => {
+      try {
+        const existing = audioGraphRef.current;
+        if (existing && existing.audioEl === audioEl) {
+          analyserRef.current = existing.analyser;
+          if (existing.ctx.state === "suspended") {
+            await existing.ctx.resume();
+          }
+          return;
         }
-        return;
+
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(audioEl);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
+        source.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        audioGraphRef.current = { ctx, source, analyser, audioEl };
+        analyserRef.current = analyser;
+
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+      } catch {
+        // Allow normal audio playback even if Web Audio API is restricted or already bound.
       }
-
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audioEl);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.78;
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      audioGraphRef.current = { ctx, source, analyser, audioEl };
-      analyserRef.current = analyser;
-
-      if (ctx.state === "suspended") {
-        await ctx.resume();
-      }
-    } catch {
-      // Allow normal audio playback even if Web Audio API is restricted or already bound.
-    }
-  }, []);
+    },
+    [],
+  );
 
   const handleTogglePlay = useCallback(async () => {
     const el = audioRef.current;
@@ -424,7 +515,15 @@ export function DailyBriefingPlayer() {
     } else {
       el.pause();
     }
-  }, [activeManifest, ensureAudioAnalyser, hasAudioError, isMuted, playbackRate, requestKey, totalDuration]);
+  }, [
+    activeManifest,
+    ensureAudioAnalyser,
+    hasAudioError,
+    isMuted,
+    playbackRate,
+    requestKey,
+    totalDuration,
+  ]);
 
   const handleSeekTo = useCallback(
     (nextTime: number) => {
@@ -440,7 +539,7 @@ export function DailyBriefingPlayer() {
       }
       setTimeState({ key: requestKey, time: clamped, duration: maxDuration });
     },
-    [requestKey, totalDuration]
+    [requestKey, totalDuration],
   );
 
   const handleProgressPointer = useCallback(
@@ -449,10 +548,13 @@ export function DailyBriefingPlayer() {
       if (!bar || totalDuration <= 0) return;
       const rect = bar.getBoundingClientRect();
       if (rect.width <= 0) return;
-      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const ratio = Math.min(
+        1,
+        Math.max(0, (clientX - rect.left) / rect.width),
+      );
       handleSeekTo(ratio * totalDuration);
     },
-    [handleSeekTo, totalDuration]
+    [handleSeekTo, totalDuration],
   );
 
   const handleProgressKeyDown = useCallback(
@@ -472,7 +574,7 @@ export function DailyBriefingPlayer() {
         handleSeekTo(totalDuration);
       }
     },
-    [currentTime, handleSeekTo, totalDuration]
+    [currentTime, handleSeekTo, totalDuration],
   );
 
   const handleSelectLanguage = useCallback(
@@ -485,7 +587,7 @@ export function DailyBriefingPlayer() {
       setIsPlaying(false);
       setLangOverride({ revision: localeRevision, value: nextLang });
     },
-    [localeRevision]
+    [localeRevision],
   );
 
   const handleRetry = useCallback(() => {
@@ -507,7 +609,8 @@ export function DailyBriefingPlayer() {
     setShowCaptions((prev) => !prev);
   }, []);
 
-  const languageDisplayName = t.news.languageNames[playerLang] ?? playerLang.toUpperCase();
+  const languageDisplayName =
+    t.news.languageNames[playerLang] ?? playerLang.toUpperCase();
 
   return (
     <section
@@ -539,7 +642,9 @@ export function DailyBriefingPlayer() {
           setIsPlaying(false);
           const dur = audioRef.current?.duration;
           const safeDur =
-            typeof dur === "number" && Number.isFinite(dur) && dur > 0 ? dur : totalDuration;
+            typeof dur === "number" && Number.isFinite(dur) && dur > 0
+              ? dur
+              : totalDuration;
           setTimeState({ key: requestKey, time: safeDur, duration: safeDur });
         }}
         onLoadedMetadata={(e) => {
@@ -563,7 +668,7 @@ export function DailyBriefingPlayer() {
                 ? dur
                 : prev.key === requestKey
                   ? prev.duration
-                  : activeManifest?.durationSec ?? 0,
+                  : (activeManifest?.durationSec ?? 0),
           }));
         }}
         onError={() => {
@@ -581,9 +686,13 @@ export function DailyBriefingPlayer() {
               <Headphones className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-ink">{playerCopy.unavailableTitle}</h2>
+              <h2 className="text-sm font-semibold text-ink">
+                {playerCopy.unavailableTitle}
+              </h2>
               <p className="max-w-lg text-xs leading-relaxed text-ink-secondary">
-                {interpolate(playerCopy.unavailableBody, { lang: languageDisplayName })}
+                {interpolate(playerCopy.unavailableBody, {
+                  lang: languageDisplayName,
+                })}
               </p>
             </div>
           </div>
@@ -652,15 +761,22 @@ export function DailyBriefingPlayer() {
                 }`}
                 aria-hidden="true"
               />
-              <span>{isPlaying ? playerCopy.statusOnAir : playerCopy.statusReady}</span>
-              <span className="flex h-2.5 items-end gap-[2px]" aria-hidden="true">
+              <span>
+                {isPlaying ? playerCopy.statusOnAir : playerCopy.statusReady}
+              </span>
+              <span
+                className="flex h-2.5 items-end gap-[2px]"
+                aria-hidden="true"
+              >
                 {[0, 0.22, 0.42].map((delay, idx) => (
                   <span
                     key={idx}
                     className={`w-[2px] rounded-full bg-gold transition-transform ${
                       isPlaying ? "briefing-eq-bar h-2.5" : "h-1 opacity-40"
                     }`}
-                    style={isPlaying ? { animationDelay: `${delay}s` } : undefined}
+                    style={
+                      isPlaying ? { animationDelay: `${delay}s` } : undefined
+                    }
                   />
                 ))}
               </span>
@@ -696,24 +812,49 @@ export function DailyBriefingPlayer() {
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_78%_22%,rgba(229,199,107,0.28),transparent_35%),linear-gradient(135deg,#10214a,#1b315e_55%,#332744)]">
-                  <div className="absolute -right-10 -top-14 h-56 w-56 rounded-full border border-gold/20" aria-hidden="true" />
-                  <div className="absolute -right-2 -top-6 h-40 w-40 rounded-full border border-gold/15" aria-hidden="true" />
+                  <div
+                    className="absolute -right-10 -top-14 h-56 w-56 rounded-full border border-gold/20"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="absolute -right-2 -top-6 h-40 w-40 rounded-full border border-gold/15"
+                    aria-hidden="true"
+                  />
                   {activeSegment?.topic === "crypto" ? (
-                    <CircleDollarSign className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32" strokeWidth={0.8} aria-hidden="true" />
+                    <CircleDollarSign
+                      className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32"
+                      strokeWidth={0.8}
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Newspaper className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32" strokeWidth={0.8} aria-hidden="true" />
+                    <Newspaper
+                      className="h-24 w-24 text-gold/45 sm:h-32 sm:w-32"
+                      strokeWidth={0.8}
+                      aria-hidden="true"
+                    />
                   )}
                 </div>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090d18]/95 via-[#090d18]/35 to-transparent" aria-hidden="true" />
-              <div key={activeSegmentIndex} className={`absolute inset-x-0 bottom-0 p-4 sm:p-5 ${reducedMotion ? "" : "animate-[briefing-slide-in_500ms_ease-out_both]"}`}>
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090d18]/95 via-[#090d18]/35 to-transparent"
+                aria-hidden="true"
+              />
+              <div
+                key={activeSegmentIndex}
+                className={`absolute inset-x-0 bottom-0 p-4 sm:p-5 ${reducedMotion ? "" : "animate-[briefing-slide-in_500ms_ease-out_both]"}`}
+              >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
-                    <Newspaper className="h-3 w-3 text-gold" aria-hidden="true" />
+                    <Newspaper
+                      className="h-3 w-3 text-gold"
+                      aria-hidden="true"
+                    />
                     {topicLabel || playerCopy.eyebrow}
                   </span>
                   {activeSegment && (
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${sentimentStyle}`}>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${sentimentStyle}`}
+                    >
                       {t.sentiment[activeSegment.sentiment]}
                     </span>
                   )}
@@ -724,17 +865,30 @@ export function DailyBriefingPlayer() {
                 {activeSegment && (
                   <div className="mt-2 flex items-center justify-between gap-3">
                     {activeSegment.url ? (
-                      <a href={activeSegment.url} target="_blank" rel="noopener noreferrer" className="truncate text-xs font-medium text-white/75 underline decoration-white/35 underline-offset-2 hover:text-white">
+                      <a
+                        href={activeSegment.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate text-xs font-medium text-white/75 underline decoration-white/35 underline-offset-2 hover:text-white"
+                      >
                         {activeSegment.source} ↗
                       </a>
                     ) : (
-                      <span className="truncate text-xs text-white/70">{activeSegment.source}</span>
+                      <span className="truncate text-xs text-white/70">
+                        {activeSegment.source}
+                      </span>
                     )}
-                    <span className="shrink-0 font-mono text-[10px] text-white/55">{activeSegmentIndex + 1} / {activeManifest?.segments.length ?? 0}</span>
+                    <span className="shrink-0 font-mono text-[10px] text-white/55">
+                      {activeSegmentIndex + 1} /{" "}
+                      {activeManifest?.segments.length ?? 0}
+                    </span>
                   </div>
                 )}
                 {showCaptions && activeCaptionText && (
-                  <p aria-live="polite" className="mt-3 line-clamp-2 border-l-2 border-gold/70 pl-3 text-xs leading-relaxed text-white/85 sm:text-[13px]">
+                  <p
+                    aria-live="polite"
+                    className="mt-3 line-clamp-2 border-l-2 border-gold/70 pl-3 text-xs leading-relaxed text-white/85 sm:text-[13px]"
+                  >
                     {activeCaptionText}
                   </p>
                 )}
@@ -742,16 +896,40 @@ export function DailyBriefingPlayer() {
             </div>
 
             {activeManifest && (
-              <div className="flex gap-1.5" role="group" aria-label={playerCopy.progressAria}>
+              <div
+                className="flex gap-1.5"
+                role="group"
+                aria-label={playerCopy.progressAria}
+              >
                 {activeManifest.segments.map((segment, index) => {
                   const active = index === activeSegmentIndex;
-                  const fill = active && segment.endSec > segment.startSec
-                    ? Math.min(100, Math.max(0, ((currentTime - segment.startSec) / (segment.endSec - segment.startSec)) * 100))
-                    : index < activeSegmentIndex ? 100 : 0;
+                  const fill =
+                    active && segment.endSec > segment.startSec
+                      ? Math.min(
+                          100,
+                          Math.max(
+                            0,
+                            ((currentTime - segment.startSec) /
+                              (segment.endSec - segment.startSec)) *
+                              100,
+                          ),
+                        )
+                      : index < activeSegmentIndex
+                        ? 100
+                        : 0;
                   return (
-                    <button key={`${segment.startSec}-${index}`} type="button" onClick={() => handleSeekTo(segment.startSec)} aria-label={`${formatClock(segment.startSec)} ${segment.headline}`} className={`group h-5 min-w-0 flex-1 rounded-full py-2 ${FOCUS_RING}`}>
+                    <button
+                      key={`${segment.startSec}-${index}`}
+                      type="button"
+                      onClick={() => handleSeekTo(segment.startSec)}
+                      aria-label={`${formatClock(segment.startSec)} ${segment.headline}`}
+                      className={`group h-5 min-w-0 flex-1 rounded-full py-2 ${FOCUS_RING}`}
+                    >
                       <span className="block h-1 overflow-hidden rounded-full bg-line/70 transition-colors group-hover:bg-line-strong">
-                        <span className="block h-full rounded-full bg-gradient-to-r from-brand to-gold" style={{ width: `${fill}%` }} />
+                        <span
+                          className="block h-full rounded-full bg-gradient-to-r from-brand to-gold"
+                          style={{ width: `${fill}%` }}
+                        />
                       </span>
                     </button>
                   );
@@ -766,12 +944,35 @@ export function DailyBriefingPlayer() {
               </span>
               {activeManifest && (
                 <>
-                  <span className="h-1 w-1 rounded-full bg-line-strong" aria-hidden="true" />
+                  <span
+                    className="h-1 w-1 rounded-full bg-line-strong"
+                    aria-hidden="true"
+                  />
                   <span className="text-ink-muted tabular-nums">
                     {interpolate(playerCopy.dateLabel, {
                       date: formatEditionDate(activeManifest.date, intlLocale),
                     })}
                   </span>
+                  {activeManifest.generatedAt &&
+                    formatEditionTime(
+                      activeManifest.generatedAt,
+                      intlLocale,
+                    ) && (
+                      <>
+                        <span
+                          className="h-1 w-1 rounded-full bg-line-strong"
+                          aria-hidden="true"
+                        />
+                        <span className="text-ink-muted tabular-nums">
+                          {interpolate(playerCopy.generatedAtLabel, {
+                            time: formatEditionTime(
+                              activeManifest.generatedAt,
+                              intlLocale,
+                            ),
+                          })}
+                        </span>
+                      </>
+                    )}
                 </>
               )}
             </div>
@@ -789,13 +990,21 @@ export function DailyBriefingPlayer() {
                   type="button"
                   disabled={isLoading || !activeManifest}
                   onClick={() => void handleTogglePlay()}
-                  aria-label={isPlaying ? playerCopy.pauseAria : playerCopy.playAria}
+                  aria-label={
+                    isPlaying ? playerCopy.pauseAria : playerCopy.playAria
+                  }
                   className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink shadow-sm transition hover:bg-brand-hover active:scale-95 disabled:opacity-50 ${FOCUS_RING}`}
                 >
                   {isPlaying ? (
-                    <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                    <Pause
+                      className="h-4 w-4 fill-current"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Play className="h-4 w-4 translate-x-[1px] fill-current" aria-hidden="true" />
+                    <Play
+                      className="h-4 w-4 translate-x-[1px] fill-current"
+                      aria-hidden="true"
+                    />
                   )}
                 </button>
 
@@ -863,7 +1072,9 @@ export function DailyBriefingPlayer() {
                 <button
                   type="button"
                   onClick={handleToggleSpeed}
-                  aria-label={interpolate(playerCopy.speedAria, { rate: playbackRate })}
+                  aria-label={interpolate(playerCopy.speedAria, {
+                    rate: playbackRate,
+                  })}
                   className={`inline-flex h-8 min-w-[3rem] items-center justify-center rounded-lg border border-line/75 bg-elevated/60 px-2 font-mono text-[11px] font-semibold text-ink transition hover:border-gold/45 hover:text-gold-text tabular-nums ${FOCUS_RING}`}
                 >
                   {playbackRate}x
@@ -873,11 +1084,16 @@ export function DailyBriefingPlayer() {
                   type="button"
                   onClick={handleToggleMute}
                   aria-pressed={isMuted}
-                  aria-label={isMuted ? playerCopy.unmuteAria : playerCopy.muteAria}
+                  aria-label={
+                    isMuted ? playerCopy.unmuteAria : playerCopy.muteAria
+                  }
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line/75 bg-elevated/60 text-ink-secondary transition hover:border-gold/45 hover:text-ink ${FOCUS_RING}`}
                 >
                   {isMuted ? (
-                    <VolumeX className="h-3.5 w-3.5 text-negative" aria-hidden="true" />
+                    <VolumeX
+                      className="h-3.5 w-3.5 text-negative"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
@@ -888,7 +1104,9 @@ export function DailyBriefingPlayer() {
                   onClick={handleToggleCaptions}
                   aria-pressed={showCaptions}
                   aria-label={
-                    showCaptions ? playerCopy.captionsHideAria : playerCopy.captionsShowAria
+                    showCaptions
+                      ? playerCopy.captionsHideAria
+                      : playerCopy.captionsShowAria
                   }
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${FOCUS_RING} ${
                     showCaptions
