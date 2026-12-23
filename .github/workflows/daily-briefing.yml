@@ -20,14 +20,27 @@ jobs:
     steps:
       - name: Check Europe/Berlin schedule window
         id: schedule_guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          BERLIN_LOCAL_TIME=$(TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z (UTC%z)')
           BERLIN_HOUR=$(TZ=Europe/Berlin date +%H)
-          echo "Current Europe/Berlin hour: ${BERLIN_HOUR}"
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${BERLIN_HOUR}" == "05" || "${BERLIN_HOUR}" == "11" || "${BERLIN_HOUR}" == "18" ]]; then
+          BERLIN_MINUTE=$(TZ=Europe/Berlin date +%M)
+          hour=$((10#${BERLIN_HOUR}))
+          minute=$((10#${BERLIN_MINUTE}))
+          echo "Measured Europe/Berlin local time: ${BERLIN_LOCAL_TIME}"
+
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "Running because the workflow was started manually."
+          elif (( (hour == 5 && minute >= 45) || (hour == 6 && minute < 45) ||
+                  (hour == 11 && minute >= 45) || (hour == 12 && minute < 45) ||
+                  (hour == 18 && minute >= 45) || (hour == 19 && minute < 45) )); then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "Running because local time is inside a briefing window (05:45-06:45, 11:45-12:45, or 18:45-19:45)."
           else
             echo "should_run=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping scheduled run outside 05/11/18 Europe/Berlin window."
+            echo "Skipping scheduled run because local time is outside all briefing windows."
           fi
 
       - name: Checkout repository
