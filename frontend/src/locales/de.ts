@@ -491,6 +491,8 @@ export const de: TranslationDictionary = {
         dateLabel: "Ausgabe · {date}",
         generatedAtLabel: "Stand: {time}",
         loadingLabel: "Lade Audio-Briefing …",
+        audioLoadError:
+          "Audio konnte nicht geladen werden (Fehlercode {code}).",
         unavailableTitle: "Noch kein Audio-Briefing verfügbar",
         unavailableBody:
           "Für {lang} liegt aktuell noch keine Briefing-Datei vor. Wähle eine andere Sprache oder versuche es später erneut.",
