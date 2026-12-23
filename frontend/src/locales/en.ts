@@ -483,6 +483,7 @@ export const en: TranslationDictionary = {
         dateLabel: "Edition · {date}",
         generatedAtLabel: "As of {time}",
         loadingLabel: "Loading audio briefing …",
+        audioLoadError: "Audio could not be loaded (error code {code}).",
         unavailableTitle: "No audio briefing available yet",
         unavailableBody:
           "No briefing file is available for {lang} yet. Try another language or check back shortly.",
