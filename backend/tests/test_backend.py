@@ -1606,6 +1606,7 @@ def test_github_actions_fails_when_supabase_upload_throws(monkeypatch, tmp_path)
         raise RuntimeError("Supabase unavailable")
 
     monkeypatch.setattr(gdb, "fetch_aggregated_news_async", fake_fetch_news)
+    monkeypatch.setattr(gdb, "build_region_pool", lambda *args, **kwargs: [])
     monkeypatch.setattr(gdb, "generate_for_language", fake_generate_for_language)
     monkeypatch.setattr(gdb, "upload_to_supabase_storage", fail_upload)
     result = asyncio.run(
@@ -1622,6 +1623,7 @@ def test_github_actions_fails_when_supabase_upload_throws(monkeypatch, tmp_path)
 
 def test_pipeline_uploads_each_language_and_survives_single_failure(monkeypatch, tmp_path) -> None:
     import asyncio
+    import json
     from scripts import generate_daily_briefing as gdb
 
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
@@ -1633,14 +1635,21 @@ def test_pipeline_uploads_each_language_and_survives_single_failure(monkeypatch,
 
     async def fake_generate_for_language(**kwargs):
         lang = kwargs["lang"]
+        region = kwargs["region"]
         if lang == "en":
             raise RuntimeError("all voices failed")
-        audio_path = tmp_path / f"briefing-{lang}-20261223T060000000000Z.mp3"
-        json_path = tmp_path / f"briefing-{lang}.json"
+        out = kwargs["output_dir"]
+        audio_path = out / f"briefing-{lang}-{region}-20261223T060000000000Z.mp3"
+        json_path = out / f"briefing-{lang}-{region}.json"
         audio_path.write_bytes(b"audio")
-        json_path.write_text("{}", encoding="utf-8")
-        return audio_path, json_path, {}
+        manifest = {"lang": lang, "region": region, "audioFile": audio_path.name}
+        json_path.write_text(json.dumps(manifest), encoding="utf-8")
+        if region == "local":
+            (out / f"briefing-{lang}.json").write_text(json.dumps(manifest), encoding="utf-8")
+        generate_calls.append(f"{lang}-{region}")
+        return audio_path, json_path, manifest
 
+    generate_calls: list[str] = []
     uploaded: list[str] = []
 
     async def fake_upload(**kwargs):
@@ -1654,6 +1663,7 @@ def test_pipeline_uploads_each_language_and_survives_single_failure(monkeypatch,
         return []
 
     monkeypatch.setattr(gdb, "fetch_aggregated_news_async", fake_fetch_news)
+    monkeypatch.setattr(gdb, "build_region_pool", lambda *args, **kwargs: [])
     monkeypatch.setattr(gdb, "generate_for_language", fake_generate_for_language)
     monkeypatch.setattr(gdb, "upload_to_supabase_storage", fake_upload)
     monkeypatch.setattr(gdb, "cleanup_old_briefing_audio", fake_cleanup)
@@ -1667,15 +1677,124 @@ def test_pipeline_uploads_each_language_and_survives_single_failure(monkeypatch,
     )
 
     assert result == 0
+    # de-local is an alias of de-germany: no extra generation, only manifests are uploaded.
+    assert generate_calls == ["de-global", "ru-global", "de-germany", "ru-germany", "ru-local"]
     assert uploaded == [
-        "briefing-de-20261223T060000000000Z.mp3",
+        "briefing-de-global-20261223T060000000000Z.mp3",
+        "briefing-de-global.json",
+        "briefing-ru-global-20261223T060000000000Z.mp3",
+        "briefing-ru-global.json",
+        "briefing-de-germany-20261223T060000000000Z.mp3",
+        "briefing-de-germany.json",
+        "briefing-ru-germany-20261223T060000000000Z.mp3",
+        "briefing-ru-germany.json",
+        "briefing-de-local.json",
         "briefing-de.json",
-        "briefing-ru-20261223T060000000000Z.mp3",
+        "briefing-ru-local-20261223T060000000000Z.mp3",
+        "briefing-ru-local.json",
         "briefing-ru.json",
     ]
+    alias_manifest = json.loads((tmp_path / "briefing-de-local.json").read_text(encoding="utf-8"))
+    assert alias_manifest["region"] == "local"
+    assert alias_manifest["aliasOf"] == "germany"
+    assert alias_manifest["audioFile"] == "briefing-de-germany-20261223T060000000000Z.mp3"
+    assert json.loads((tmp_path / "briefing-de.json").read_text(encoding="utf-8")) == alias_manifest
     assert cleanup_calls == [
-        {"briefing-de-20261223T060000000000Z.mp3", "briefing-ru-20261223T060000000000Z.mp3"}
+        {
+            "briefing-de-global-20261223T060000000000Z.mp3",
+            "briefing-ru-global-20261223T060000000000Z.mp3",
+            "briefing-de-germany-20261223T060000000000Z.mp3",
+            "briefing-ru-germany-20261223T060000000000Z.mp3",
+            "briefing-ru-local-20261223T060000000000Z.mp3",
+        }
     ]
+
+
+def test_briefing_region_filenames_manifest_field_and_shared_selection(monkeypatch, tmp_path) -> None:
+    import asyncio
+    import json
+    from datetime import datetime, timezone
+    from scripts import generate_daily_briefing as gdb
+
+    now = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)
+    assert gdb.briefing_manifest_filename("ru", "global") == "briefing-ru-global.json"
+    assert gdb.briefing_manifest_filename("de") == "briefing-de.json"
+    assert (
+        gdb.briefing_audio_filename("en", "germany", now, "mp3")
+        == "briefing-en-germany-20261223T060000000000Z.mp3"
+    )
+    assert gdb.parse_regions("local, global") == ["global", "local"]
+    assert gdb.parse_regions("global,mars") is None
+    assert gdb._VERSIONED_AUDIO_RE.match("briefing-ru-local-20261223T060000000000Z.wav")
+    assert gdb._VERSIONED_AUDIO_RE.match("briefing-de-20261223T060000000000Z.mp3")
+    assert not gdb._VERSIONED_AUDIO_RE.match("briefing-de-local.json")
+
+    def article(idx: int, language: str, topics: list[str], source: str) -> NewsArticleItem:
+        return NewsArticleItem(
+            id=f"{language}-{idx}",
+            title=f"Distinct headline number {idx} about {topics[0]} {language}",
+            summary="A sufficiently long summary sentence that describes the market development in detail.",
+            source=source,
+            published_at=f"2026-12-23T0{idx % 6}:00:00+00:00",
+            category="markets",
+            category_label="Märkte",
+            original_url=f"https://example.com/{language}/{idx}",
+            url=f"https://example.com/{language}/{idx}",
+            language=language,  # type: ignore[arg-type]
+            topics=topics,  # type: ignore[arg-type]
+            related_tickers=[],
+            sentiment_score=50.0 + idx,
+            sentiment_label="positive" if idx % 2 else "neutral",
+        )
+
+    articles = [
+        article(1, "en", ["macro", "us_markets"], "CNBC Economy"),
+        article(2, "en", ["geopolitics"], "BBC Business"),
+        article(3, "en", ["tech_ai", "equities"], "TechCrunch"),
+        article(4, "de", ["dach_eu", "macro"], "Handelsblatt"),
+        article(5, "de", ["equities", "dach_eu"], "WirtschaftsWoche"),
+        article(6, "en", ["dach_eu", "equities"], "MarketWatch"),
+        article(7, "ru", ["macro", "geopolitics"], "РБК"),
+        article(8, "ru", ["equities"], "Интерфакс"),
+        article(9, "ru", ["energy_commodities"], "Коммерсантъ"),
+    ]
+
+    for region in ("global", "germany"):
+        pool = gdb.build_region_pool(articles, region, None, now)  # type: ignore[arg-type]
+        headlines = set()
+        for lang in ("de", "en", "ru"):
+            _pulse, segments = gdb.build_briefing_draft(
+                articles, lang=lang, now=now, region=region, pool=pool  # type: ignore[arg-type]
+            )
+            headlines.add(tuple(seg.headline for seg in segments[1:-1]))
+            assert all(":" not in seg.text for seg in segments)
+        assert len(headlines) == 1, f"{region} must share the same top stories across languages"
+        if region == "global":
+            assert all(a.language != "ru" for a in pool)
+        else:
+            assert all(a.language == "de" or "dach_eu" in a.topics for a in pool)
+
+    ru_local = gdb.build_region_pool(articles, "local", "ru", now)
+    assert {a.language for a in ru_local} == {"ru"}
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    synthetic = _make_synthetic_mp3(50)
+
+    async def fake_edge_synth(text: str, voice: str, **_kwargs) -> bytes:
+        return synthetic
+
+    monkeypatch.setattr(gdb, "synthesize_segment_mp3", fake_edge_synth)
+    audio_path, json_path, manifest = asyncio.run(
+        gdb.generate_for_language(
+            articles=[], lang="en", now=now, output_dir=tmp_path, region="global"
+        )
+    )
+    assert audio_path.name == "briefing-en-global-20261223T060000000000Z.mp3"
+    assert json_path.name == "briefing-en-global.json"
+    assert manifest["region"] == "global"
+    assert manifest["audioFile"] == audio_path.name
+    assert json.loads(json_path.read_text(encoding="utf-8"))["region"] == "global"
+    assert not (tmp_path / "briefing-en.json").exists()
 
 
 def test_cleanup_old_briefing_audio_keeps_manifests_referenced_and_recent_files() -> None:
@@ -1690,10 +1809,16 @@ def test_cleanup_old_briefing_audio_keeps_manifests_referenced_and_recent_files(
         {"name": "briefing-en-20261202T060000000000Z.wav"},  # old, unreferenced -> delete
         {"name": "briefing-ru-20261201T060000000000Z.mp3"},  # old but referenced by manifest
         {"name": "briefing-de-20261222T060000000000Z.mp3"},  # recent -> keep
+        {"name": "briefing-en-global-20261201T060000000000Z.mp3"},  # old region audio -> delete
+        {"name": "briefing-de-germany-20261201T060000000000Z.mp3"},  # referenced by de-local alias
         {"name": "briefing-de.json"},
+        {"name": "briefing-de-local.json"},
         {"name": "briefing-de.mp3"},
     ]
-    manifests = {"ru": {"audioFile": "briefing-ru-20261201T060000000000Z.mp3"}}
+    manifests = {
+        "ru": {"audioFile": "briefing-ru-20261201T060000000000Z.mp3"},
+        "de-local": {"audioFile": "briefing-de-germany-20261201T060000000000Z.mp3"},
+    }
     deleted_batches: list[list[str]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1726,6 +1851,7 @@ def test_cleanup_old_briefing_audio_keeps_manifests_referenced_and_recent_files(
     expected = [
         "briefing-de-20261201T060000000000Z.mp3",
         "briefing-en-20261202T060000000000Z.wav",
+        "briefing-en-global-20261201T060000000000Z.mp3",
     ]
     assert deleted == expected
     assert deleted_batches == [expected]

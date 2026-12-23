@@ -39,6 +39,7 @@ from models.schemas import (  # noqa: E402
 )
 from services.news_aggregator import (  # noqa: E402
     ALLOWED_LANGUAGES,
+    dedupe_articles,
     fetch_aggregated_news_async,
 )
 
@@ -100,6 +101,91 @@ TOPIC_PRIORITY_ORDER: tuple[NewsTopic, ...] = (
     "us_markets",
     "crypto",
 )
+
+BriefingRegion = Literal["global", "germany", "local"]
+BRIEFING_REGIONS: tuple[BriefingRegion, ...] = ("global", "germany", "local")
+SHARED_REGIONS: tuple[BriefingRegion, ...] = ("global", "germany")
+# German "local" (DACH) reuses the germany edition to avoid duplicate Gemini/TTS calls.
+REGION_ALIASES: dict[tuple[str, BriefingRegion], BriefingRegion] = {("de", "local"): "germany"}
+
+REGION_TOPIC_ORDER: dict[BriefingRegion, tuple[NewsTopic, ...]] = {
+    "global": (
+        "macro",
+        "us_markets",
+        "geopolitics",
+        "tech_ai",
+        "energy_commodities",
+        "equities",
+        "crypto",
+        "dach_eu",
+    ),
+    "germany": (
+        "dach_eu",
+        "macro",
+        "equities",
+        "tech_ai",
+        "energy_commodities",
+        "geopolitics",
+        "us_markets",
+        "crypto",
+    ),
+    "local": TOPIC_PRIORITY_ORDER,
+}
+EN_LOCAL_TOPIC_ORDER: tuple[NewsTopic, ...] = (
+    "us_markets",
+    "macro",
+    "equities",
+    "tech_ai",
+    "energy_commodities",
+    "geopolitics",
+    "crypto",
+    "dach_eu",
+)
+_UK_SOURCES = frozenset({"bbc business", "the guardian business"})
+
+REGION_FOCUS_SENTENCE: dict[NewsLanguage, dict[BriefingRegion, str]] = {
+    "de": {
+        "global": "Im Fokus stehen heute die globalen Märkte.",
+        "germany": "Im Fokus stehen heute Deutschland und der DACH-Raum.",
+        "local": "Im Fokus steht heute der deutschsprachige Raum.",
+    },
+    "en": {
+        "global": "Today's focus is on global markets.",
+        "germany": "Today's focus is on Germany and the wider DACH region.",
+        "local": "Today's focus is on the US and UK markets.",
+    },
+    "ru": {
+        "global": "Сегодня в фокусе мировые рынки.",
+        "germany": "Сегодня в фокусе Германия и немецкий рынок.",
+        "local": "Сегодня в фокусе Россия и страны СНГ.",
+    },
+}
+
+# Spoken stand-in when a shared-region story comes from a feed in another language (no Gemini translation).
+FOREIGN_SOURCE_LEAD: dict[NewsLanguage, str] = {
+    "de": "Darüber berichtet {source}, die Einzelheiten finden Sie im verlinkten Artikel.",
+    "en": "{source} is reporting on this story, with full details in the linked article.",
+    "ru": "Об этом сообщает {source}, подробности доступны в статье по ссылке.",
+}
+
+
+def briefing_manifest_filename(lang: str, region: BriefingRegion | None = None) -> str:
+    """Region manifests are `briefing-{lang}-{region}.json`; `None` yields the legacy name."""
+    return f"briefing-{lang}-{region}.json" if region else f"briefing-{lang}.json"
+
+
+def briefing_audio_filename(lang: str, region: BriefingRegion, now: datetime, ext: str) -> str:
+    stamp = now.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    return f"briefing-{lang}-{region}-{stamp}.{ext}"
+
+
+def parse_regions(raw: str) -> list[BriefingRegion] | None:
+    """Parse `--regions`; returns canonical order or None when invalid."""
+    requested = {part.strip().lower() for part in raw.split(",") if part.strip()}
+    if not requested or not requested.issubset(BRIEFING_REGIONS):
+        return None
+    return [region for region in BRIEFING_REGIONS if region in requested]
+
 
 TOPIC_LABELS: dict[NewsLanguage, dict[str, str]] = {
     "de": {
@@ -621,6 +707,7 @@ def select_top_articles(
     articles: list[NewsArticleItem],
     now: datetime,
     count: int = 3,
+    topic_order: tuple[NewsTopic, ...] = TOPIC_PRIORITY_ORDER,
 ) -> list[tuple[NewsTopic, NewsArticleItem]]:
     if not articles:
         return []
@@ -641,7 +728,7 @@ def select_top_articles(
     selected: list[tuple[NewsTopic, NewsArticleItem]] = []
     used_ids: set[str] = set()
 
-    for topic in TOPIC_PRIORITY_ORDER:
+    for topic in topic_order:
         if len(selected) >= count:
             break
         match = next(
@@ -670,26 +757,74 @@ def select_top_articles(
     return selected
 
 
+def _region_candidates(
+    articles: list[NewsArticleItem],
+    region: BriefingRegion,
+    lang: NewsLanguage | None,
+) -> list[NewsArticleItem]:
+    if region == "global":
+        # Russian domestic feeds default to geopolitics tags and would skew a world-market view.
+        return [
+            a for a in articles
+            if a.language == "en" or (a.language == "de" and "dach_eu" not in a.topics)
+        ]
+    if region == "germany":
+        return [a for a in articles if a.language == "de" or "dach_eu" in a.topics]
+    if lang == "en":
+        return [
+            a for a in articles
+            if a.language == "en"
+            and ("us_markets" in a.topics or a.source.strip().lower() in _UK_SOURCES)
+        ]
+    return [a for a in articles if a.language == lang]
+
+
+def build_region_pool(
+    articles: list[NewsArticleItem],
+    region: BriefingRegion,
+    lang: NewsLanguage | None,
+    now: datetime,
+) -> list[NewsArticleItem]:
+    """Deduplicated, recency-filtered article pool for one market focus.
+
+    `global` and `germany` ignore `lang`, so every language shares the same pool and top stories.
+    """
+    candidates = _region_candidates(articles, region, lang)
+    if len(candidates) < 3:
+        candidates = [a for a in articles if a.language == lang] or list(articles)
+    deduped = [article for article, _ in dedupe_articles([(a, []) for a in candidates])]
+
+    cutoff = now - timedelta(hours=24)
+    recent = [
+        a for a in deduped
+        if (dt := _parse_iso(a.published_at)) is not None and dt >= cutoff
+    ]
+    return recent if len(recent) >= 6 else deduped
+
+
+def region_topic_order(region: BriefingRegion, lang: NewsLanguage) -> tuple[NewsTopic, ...]:
+    if region == "local" and lang == "en":
+        return EN_LOCAL_TOPIC_ORDER
+    return REGION_TOPIC_ORDER[region]
+
+
 def build_briefing_draft(
     articles: list[NewsArticleItem],
     lang: NewsLanguage,
     now: datetime,
+    region: BriefingRegion = "local",
+    pool: list[NewsArticleItem] | None = None,
 ) -> tuple[SentimentPulse, list[DraftSegment]]:
-    lang_articles = [a for a in articles if a.language == lang]
-    if not lang_articles:
-        lang_articles = list(articles)
-
-    cutoff = now - timedelta(hours=24)
-    recent = [
-        a for a in lang_articles
-        if (dt := _parse_iso(a.published_at)) is not None and dt >= cutoff
-    ]
-    pool = recent if len(recent) >= 6 else lang_articles
+    if pool is None:
+        pool = build_region_pool(articles, region, lang, now)
     pulse = compute_sentiment_pulse(pool)
-    selected = select_top_articles(pool, now=now, count=3)
+    selected = select_top_articles(
+        pool, now=now, count=3, topic_order=region_topic_order(region, lang)
+    )
     now_berlin = now.astimezone(BERLIN_TZ)
     date_spoken = _format_spoken_date(now_berlin, lang)
     greeting = _get_time_greeting(now, lang)
+    focus_sentence = REGION_FOCUS_SENTENCE[lang][region]
     labels = TOPIC_LABELS[lang]
     mood_phrase = MOOD_LABELS[lang][pulse.mood]
     count_phrase = COUNT_WORDS[lang].get(len(selected), str(len(selected)))
@@ -698,6 +833,7 @@ def build_briefing_draft(
     if lang == "de":
         intro_text = (
             f"{greeting} und willkommen zum Aurevial Markt-Briefing vom {date_spoken}. "
+            f"{focus_sentence} "
             + (
                 f"Heute blicken wir auf {count_phrase} aus {pulse.total} aktuellen Meldungen."
                 if selected
@@ -709,6 +845,7 @@ def build_briefing_draft(
     elif lang == "ru":
         intro_text = (
             f"{greeting} и добро пожаловать на рыночный брифинг Aurevial за {date_spoken}. "
+            f"{focus_sentence} "
             + (
                 f"Сегодня разберём {count_phrase} из {pulse.total} свежих публикаций."
                 if selected
@@ -720,6 +857,7 @@ def build_briefing_draft(
     else:
         intro_text = (
             f"{greeting}, and welcome to your Aurevial market brief for {date_spoken}. "
+            f"{focus_sentence} "
             + (
                 f"Today we are looking at {count_phrase} drawn from {pulse.total} recent reports."
                 if selected
@@ -746,9 +884,14 @@ def build_briefing_draft(
     for idx, (topic, article) in enumerate(selected, start=1):
         topic_label = labels.get(topic, topic)
         topic_names_used.append(topic_label)
-        lead_spoken = _clean_for_speech(article.summary, max_words=42, lang=lang)
-        if not lead_spoken:
-            lead_spoken = _clean_headline_for_speech(article.title, lang=lang, max_words=30)
+        if article.language == lang:
+            lead_spoken = _clean_for_speech(article.summary, max_words=42, lang=lang)
+            if not lead_spoken:
+                lead_spoken = _clean_headline_for_speech(article.title, lang=lang, max_words=30)
+        else:
+            lead_spoken = FOREIGN_SOURCE_LEAD[lang].format(
+                source=article.source.strip() or "Aurevial"
+            )
         tone_note = SENTIMENT_NOTE[lang][article.sentiment_label]
 
         if lang == "de":
@@ -785,7 +928,7 @@ def build_briefing_draft(
                 source=article.source.strip() or "Aurevial",
                 url=sanitize_external_url(article.original_url),
                 image_url=sanitize_image_url(article.image_url),
-                lead=_clean_for_speech(article.summary, max_words=60, lang=lang),
+                lead=_clean_for_speech(article.summary, max_words=60, lang=article.language),
                 related_tickers=normalize_related_tickers(article.related_tickers),
             )
         )
@@ -999,6 +1142,8 @@ async def smooth_segments_with_gemini(
         "Start the first segment directly with the greeting. Output pure spoken prose only with no stage "
         "directions, speaker labels, brackets, quotation marks, colons, markdown, bullet prefixes, or ordinal framing. "
         "Keep all supplied facts and numbers accurate. "
+        f"Some headlines and articleLead texts may be in another language; translate their facts faithfully "
+        f"into {lang_name} and never quote foreign-language wording. "
         f"Return only a JSON array of exactly {len(segments)} spoken strings, one per input segment.\n\n"
         + json.dumps(segment_context, ensure_ascii=False)
     )
@@ -1441,7 +1586,10 @@ MANIFEST_CONTENT_TYPE = "application/json; charset=utf-8"
 MANIFEST_CACHE_CONTROL = "no-cache, no-store, max-age=0"
 AUDIO_CACHE_CONTROL = "31536000"
 DEFAULT_BRIEFING_RETENTION_DAYS = 7
-_VERSIONED_AUDIO_RE = re.compile(r"^briefing-(de|en|ru)-(\d{8}T\d{12}Z)\.(mp3|wav)$")
+_VERSIONED_AUDIO_RE = re.compile(
+    r"^briefing-(?P<lang>de|en|ru)(?:-(?P<region>global|germany|local))?-"
+    r"(?P<stamp>\d{8}T\d{12}Z)\.(?:mp3|wav)$"
+)
 
 
 def get_briefing_retention_days() -> int:
@@ -1454,19 +1602,21 @@ def get_briefing_retention_days() -> int:
     return max(1, value)
 
 
-async def upload_language_files(
+async def upload_variant_files(
     client: httpx.AsyncClient,
     supabase_url: str,
     service_role_key: str,
     bucket: str,
-    audio_path: Path,
-    json_path: Path,
+    audio_path: Path | None,
+    manifest_paths: list[Path],
 ) -> None:
-    """Upload audio first so the manifest never references a missing object."""
-    uploads = (
-        (audio_path, AUDIO_CONTENT_TYPES[audio_path.suffix.lower()], AUDIO_CACHE_CONTROL),
-        (json_path, MANIFEST_CONTENT_TYPE, MANIFEST_CACHE_CONTROL),
-    )
+    """Upload audio first so no manifest ever references a missing object."""
+    uploads: list[tuple[Path, str, str]] = []
+    if audio_path is not None:
+        uploads.append(
+            (audio_path, AUDIO_CONTENT_TYPES[audio_path.suffix.lower()], AUDIO_CACHE_CONTROL)
+        )
+    uploads.extend((path, MANIFEST_CONTENT_TYPE, MANIFEST_CACHE_CONTROL) for path in manifest_paths)
     for file_path, content_type, cache_control in uploads:
         public_url, status_code = await upload_to_supabase_storage(
             client=client,
@@ -1486,16 +1636,16 @@ async def _fetch_remote_manifest_audio_file(
     supabase_url: str,
     headers: dict[str, str],
     bucket: str,
-    lang: str,
+    manifest_name: str,
 ) -> str | None:
-    endpoint = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/briefing-{lang}.json"
+    endpoint = f"{supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{manifest_name}"
     resp = await client.get(endpoint, headers=headers)
     if resp.status_code == 404 or (
         resp.status_code == 400 and "not found" in resp.text.lower()
     ):
         return None
     if resp.status_code != 200:
-        raise RuntimeError(f"Could not read briefing-{lang}.json (HTTP {resp.status_code})")
+        raise RuntimeError(f"Could not read {manifest_name} (HTTP {resp.status_code})")
     audio_file = resp.json().get("audioFile")
     return audio_file if isinstance(audio_file, str) else None
 
@@ -1514,9 +1664,14 @@ async def cleanup_old_briefing_audio(
     headers = {"Authorization": f"Bearer {service_role_key}", "apikey": service_role_key}
 
     protected = set(protected_files or ())
-    for lang in ALLOWED_LANGUAGES:
+    manifest_names = [
+        briefing_manifest_filename(lang, region)
+        for lang in ALLOWED_LANGUAGES
+        for region in (None, *BRIEFING_REGIONS)
+    ]
+    for manifest_name in manifest_names:
         referenced = await _fetch_remote_manifest_audio_file(
-            client, supabase_url, headers, bucket, lang
+            client, supabase_url, headers, bucket, manifest_name
         )
         if referenced:
             protected.add(referenced)
@@ -1545,7 +1700,7 @@ async def cleanup_old_briefing_audio(
             match = _VERSIONED_AUDIO_RE.match(name or "")
             if not match or name in protected:
                 continue
-            created = datetime.strptime(match.group(2), "%Y%m%dT%H%M%S%fZ").replace(
+            created = datetime.strptime(match.group("stamp"), "%Y%m%dT%H%M%S%fZ").replace(
                 tzinfo=timezone.utc
             )
             if created < cutoff:
@@ -1573,9 +1728,13 @@ async def generate_for_language(
     now: datetime,
     output_dir: Path,
     pacer: GeminiCallPacer | None = None,
+    region: BriefingRegion = "local",
+    pool: list[NewsArticleItem] | None = None,
 ) -> tuple[Path, Path, dict[str, Any]]:
     active_pacer = pacer if pacer is not None else GeminiCallPacer()
-    pulse, draft_segments = build_briefing_draft(articles, lang=lang, now=now)
+    pulse, draft_segments = build_briefing_draft(
+        articles, lang=lang, now=now, region=region, pool=pool
+    )
     edition = get_briefing_edition(now)
     polished_segments = await smooth_segments_with_gemini(
         draft_segments, lang=lang, edition=edition, pulse=pulse, pacer=active_pacer
@@ -1729,7 +1888,7 @@ async def generate_for_language(
         raise RuntimeError(
             f"Refusing to write {lang} briefing: bytes are '{actual_format}' but extension is .{audio_ext}"
         )
-    audio_file = f"briefing-{lang}-{now_utc.strftime('%Y%m%dT%H%M%S%fZ')}.{audio_ext}"
+    audio_file = briefing_audio_filename(lang, region, now_utc, audio_ext)
     edition = get_briefing_edition(now_utc)
 
     manifest: dict[str, Any] = {
@@ -1737,6 +1896,7 @@ async def generate_for_language(
         "generatedAt": generated_at,
         "edition": edition,
         "lang": lang,
+        "region": region,
         "audioFile": audio_file,
         "durationSec": duration_sec,
         "mood": pulse.mood,
@@ -1745,17 +1905,21 @@ async def generate_for_language(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     audio_path = output_dir / audio_file
-    json_path = output_dir / f"briefing-{lang}.json"
+    json_path = output_dir / briefing_manifest_filename(lang, region)
     json_bytes = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
 
     audio_path.write_bytes(audio_bytes)
-    (output_dir / f"briefing-{lang}.{audio_ext}").write_bytes(audio_bytes)
     json_path.write_bytes(json_bytes)
+    if region == "local":
+        # Legacy language-only files keep older clients (briefing-{lang}.json) working.
+        (output_dir / f"briefing-{lang}.{audio_ext}").write_bytes(audio_bytes)
+        (output_dir / briefing_manifest_filename(lang)).write_bytes(json_bytes)
 
     opening_preview = manifest_segments[0]["text"][:100] if manifest_segments else ""
     logger.info(
-        "Generated %s briefing: voice=%s, rate=%s, pitch=%s, %.2fs (%d bytes %s, %d segments, mood=%s, opening=%r)",
+        "Generated %s/%s briefing: voice=%s, rate=%s, pitch=%s, %.2fs (%d bytes %s, %d segments, mood=%s, opening=%r)",
         lang.upper(),
+        region,
         chosen_voice,
         effective_rate,
         chosen_pitch,
@@ -1769,11 +1933,29 @@ async def generate_for_language(
     return audio_path, json_path, manifest
 
 
+def write_manifest_files(
+    manifest: dict[str, Any],
+    lang: NewsLanguage,
+    region: BriefingRegion,
+    output_dir: Path,
+) -> list[Path]:
+    """Write a region manifest (plus the legacy language manifest for `local`) and return the paths."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    json_bytes = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
+    paths = [output_dir / briefing_manifest_filename(lang, region)]
+    if region == "local":
+        paths.append(output_dir / briefing_manifest_filename(lang))
+    for path in paths:
+        path.write_bytes(json_bytes)
+    return paths
+
+
 async def run_pipeline(
     langs: list[NewsLanguage],
     output_dir: Path,
     bucket: str,
     skip_upload: bool,
+    regions: list[BriefingRegion] | None = None,
 ) -> int:
     load_dotenv(REPO_ROOT / ".env")
     load_dotenv(BACKEND_DIR / ".env")
@@ -1808,33 +1990,63 @@ async def run_pipeline(
     succeeded: list[str] = []
     failed: list[str] = []
     uploaded_audio: set[str] = set()
+    active_regions = [r for r in BRIEFING_REGIONS if r in (regions or BRIEFING_REGIONS)]
+    shared_pools: dict[BriefingRegion, list[NewsArticleItem]] = {}
+    for region in active_regions:
+        if region in SHARED_REGIONS:
+            shared_pools[region] = build_region_pool(articles, region, None, now)
+            logger.info(
+                "Shared %s pool: %d articles for languages %s",
+                region,
+                len(shared_pools[region]),
+                ",".join(langs),
+            )
+    generated: dict[tuple[str, BriefingRegion], dict[str, Any]] = {}
+
     async with httpx.AsyncClient(timeout=20.0) as client:
-        for lang in langs:
-            try:
-                audio_path, json_path, _manifest = await generate_for_language(
-                    articles=articles,
-                    lang=lang,
-                    now=now,
-                    output_dir=output_dir,
-                    pacer=pacer,
-                )
-                if upload_enabled:
-                    await upload_language_files(
-                        client=client,
-                        supabase_url=supabase_url,
-                        service_role_key=service_role_key,
-                        bucket=bucket,
-                        audio_path=audio_path,
-                        json_path=json_path,
+        for region in active_regions:
+            for lang in langs:
+                variant = f"{lang}-{region}"
+                try:
+                    alias_target = REGION_ALIASES.get((lang, region))
+                    source_manifest = generated.get((lang, alias_target)) if alias_target else None
+                    if source_manifest is not None:
+                        manifest = {**source_manifest, "region": region, "aliasOf": alias_target}
+                        manifest_paths = write_manifest_files(manifest, lang, region, output_dir)
+                        audio_path: Path | None = None
+                        logger.info("%s reuses %s-%s audio (alias).", variant, lang, alias_target)
+                    else:
+                        audio_path, json_path, manifest = await generate_for_language(
+                            articles=articles,
+                            lang=lang,
+                            now=now,
+                            output_dir=output_dir,
+                            pacer=pacer,
+                            region=region,
+                            pool=shared_pools.get(region),
+                        )
+                        manifest_paths = [json_path]
+                        if region == "local":
+                            manifest_paths.append(output_dir / briefing_manifest_filename(lang))
+                    generated[(lang, region)] = manifest
+                    if upload_enabled:
+                        await upload_variant_files(
+                            client=client,
+                            supabase_url=supabase_url,
+                            service_role_key=service_role_key,
+                            bucket=bucket,
+                            audio_path=audio_path,
+                            manifest_paths=manifest_paths,
+                        )
+                        if audio_path is not None:
+                            uploaded_audio.add(audio_path.name)
+                except Exception:
+                    logger.exception(
+                        "Briefing %s failed; continuing with remaining variants.", variant
                     )
-                    uploaded_audio.add(audio_path.name)
-            except Exception:
-                logger.exception(
-                    "Briefing for %s failed; continuing with remaining languages.", lang.upper()
-                )
-                failed.append(lang)
-                continue
-            succeeded.append(lang)
+                    failed.append(variant)
+                    continue
+                succeeded.append(variant)
 
         if upload_enabled and uploaded_audio:
             retention_days = get_briefing_retention_days()
@@ -1879,10 +2091,15 @@ def parse_args() -> argparse.Namespace:
         help="Comma-separated language codes (subset of de,en,ru).",
     )
     parser.add_argument(
+        "--regions",
+        default=",".join(BRIEFING_REGIONS),
+        help="Comma-separated market focus regions (subset of global,germany,local).",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=REPO_ROOT / "frontend" / "public" / "briefing",
-        help="Local target directory for briefing-{lang}.{mp3|wav,json}.",
+        help="Local target directory for briefing-{lang}-{region}.{mp3|wav,json}.",
     )
     parser.add_argument(
         "--bucket",
@@ -1905,12 +2122,17 @@ def main() -> int:
         logger.error("Invalid --langs argument: %s", args.langs)
         return 2
     langs: list[NewsLanguage] = list(dict.fromkeys(requested))  # type: ignore[arg-type]
+    regions = parse_regions(args.regions)
+    if regions is None:
+        logger.error("Invalid --regions argument: %s", args.regions)
+        return 2
     return asyncio.run(
         run_pipeline(
             langs=langs,
             output_dir=args.output_dir,
             bucket=args.bucket,
             skip_upload=args.skip_upload,
+            regions=regions,
         )
     )
 

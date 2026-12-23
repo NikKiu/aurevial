@@ -2,12 +2,30 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useTheme } from "next-themes";
-import { ArrowDown, ArrowRight, Cloud, HardDrive, Layers, Sunrise } from "lucide-react";
+import {
+  Activity,
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  Cloud,
+  HardDrive,
+  Headphones,
+  Layers,
+  Newspaper,
+  Sunrise,
+} from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/components/i18n/LocaleProvider";
@@ -22,7 +40,12 @@ import {
   getCachedNewsHub,
 } from "@/lib/api";
 import { formatIndexPoints, formatPercent } from "@/lib/format";
-import type { IndexQuote, NewsArticleItem, NewsLanguage, SentimentLabel } from "@/lib/types";
+import type {
+  IndexQuote,
+  NewsArticleItem,
+  NewsLanguage,
+  SentimentLabel,
+} from "@/lib/types";
 import type { InvalidateRef } from "./DepthChartCanvas";
 import { HudGlassCard } from "./HudGlassCard";
 import { ScoringSimulatorOverlay } from "./ScoringSimulatorOverlay";
@@ -32,7 +55,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const DepthChartCanvas = dynamic(
   () => import("./DepthChartCanvas").then((mod) => mod.DepthChartCanvas),
-  { ssr: false }
+  { ssr: false },
 );
 
 const STATION_TARGET_PROGRESS = [0, 0.28, 0.5, 0.7, 1.0] as const;
@@ -141,18 +164,45 @@ const ANCHOR_DOT_CLASS: Record<SentimentLabel, string> = {
   negative: "bg-negative",
 };
 
+function StationEyebrow({
+  station,
+  children,
+}: {
+  station: number;
+  children: ReactNode;
+}) {
+  return (
+    <p className="inline-flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
+      <span
+        data-station-rule={station}
+        aria-hidden="true"
+        className="h-px w-6 shrink-0 origin-left bg-gold"
+      />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export function LandingView() {
   const { locale, t } = useTranslation();
   const { user } = useAuth();
   const { tickers, syncMode } = useWatchlist();
   const { resolvedTheme } = useTheme();
 
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, () => false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isMobile = useSyncExternalStore(
+    subscribeMobile,
+    getMobileSnapshot,
+    () => false,
+  );
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
-    () => false
+    () => false,
   );
 
   // Refs shared directly with the 3D Canvas and GSAP master ScrollTrigger (zero per-frame React state).
@@ -170,7 +220,9 @@ export function LandingView() {
   const [liveNews, setLiveNews] = useState<NewsArticleItem[] | null>(null);
 
   const isDark = mounted ? resolvedTheme !== "light" : true;
-  const isLiveIndices = Boolean(liveIndices && liveIndices.some((i) => i.price !== null));
+  const isLiveIndices = Boolean(
+    liveIndices && liveIndices.some((i) => i.price !== null),
+  );
 
   // Hydrate optional live market & news data strictly client-side in useEffect (no SSR/cache mismatch).
   useEffect(() => {
@@ -225,7 +277,10 @@ export function LandingView() {
     let resizeTimer: number | null = null;
 
     const applyVh = () => {
-      document.documentElement.style.setProperty("--landing-vh", `${window.innerHeight * 0.01}px`);
+      document.documentElement.style.setProperty(
+        "--landing-vh",
+        `${window.innerHeight * 0.01}px`,
+      );
       invalidateRef.current?.();
     };
     applyVh();
@@ -252,7 +307,9 @@ export function LandingView() {
     };
 
     window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("orientationchange", onOrientationChange, { passive: true });
+    window.addEventListener("orientationchange", onOrientationChange, {
+      passive: true,
+    });
     return () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientationChange);
@@ -312,19 +369,96 @@ export function LandingView() {
       // Strict 0.02 zero-opacity gaps centered at 0.20, 0.40, 0.60, and 0.80 prevent any text overlap.
       timeline
         // Station 0 out (0.145 -> 0.190), clean gap 0.190 -> 0.210
-        .to(stations[0], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.145)
+        .to(
+          stations[0],
+          {
+            autoAlpha: 0,
+            scale: 1.03,
+            y: -16,
+            duration: 0.045,
+            ease: "power2.in",
+          },
+          0.145,
+        )
         // Station 1 in (0.210 -> 0.255) & out (0.345 -> 0.390), clean gap 0.390 -> 0.410
-        .to(stations[1], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.21)
-        .to(stations[1], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.345)
+        .to(
+          stations[1],
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" },
+          0.21,
+        )
+        .to(
+          stations[1],
+          {
+            autoAlpha: 0,
+            scale: 1.03,
+            y: -16,
+            duration: 0.045,
+            ease: "power2.in",
+          },
+          0.345,
+        )
         // Station 2 in (0.410 -> 0.455) & out (0.545 -> 0.590), clean gap 0.590 -> 0.610 (zero overlap with Station 3)
-        .to(stations[2], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.41)
-        .to(stations[2], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.545)
+        .to(
+          stations[2],
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" },
+          0.41,
+        )
+        .to(
+          stations[2],
+          {
+            autoAlpha: 0,
+            scale: 1.03,
+            y: -16,
+            duration: 0.045,
+            ease: "power2.in",
+          },
+          0.545,
+        )
         // Station 3 in (0.610 -> 0.655) & out (0.745 -> 0.790), clean gap 0.790 -> 0.810
-        .to(stations[3], { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" }, 0.61)
-        .to(stations[3], { autoAlpha: 0, scale: 1.03, y: -16, duration: 0.045, ease: "power2.in" }, 0.745)
+        .to(
+          stations[3],
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.045, ease: "power2.out" },
+          0.61,
+        )
+        .to(
+          stations[3],
+          {
+            autoAlpha: 0,
+            scale: 1.03,
+            y: -16,
+            duration: 0.045,
+            ease: "power2.in",
+          },
+          0.745,
+        )
         // Station 4 in (0.810 -> 0.860) and hold through final camera reveal
-        .to(stations[4], { autoAlpha: 1, scale: 1, y: 0, duration: 0.05, ease: "power2.out" }, 0.81)
+        .to(
+          stations[4],
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.05, ease: "power2.out" },
+          0.81,
+        )
         .set({}, {}, 1.0);
+
+      // Gold hairline anchors draw in just after each chapter fades in (transform-only, no layout shift).
+      const ruleStarts: [number, number][] = [
+        [1, 0.225],
+        [2, 0.425],
+        [3, 0.625],
+        [4, 0.825],
+      ];
+      for (const [station, start] of ruleStarts) {
+        const rule = rootRef.current?.querySelector<HTMLElement>(
+          `[data-station-rule="${station}"]`,
+        );
+        if (rule) {
+          timeline.fromTo(
+            rule,
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.04, ease: "power2.out" },
+            start,
+          );
+        }
+      }
 
       // Sync immediately in case the browser restored a non-zero scroll offset on reload.
       if (timeline.scrollTrigger) {
@@ -344,7 +478,36 @@ export function LandingView() {
         timeline.kill();
       };
     },
-    { scope: rootRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: rootRef, dependencies: [reducedMotion], revertOnUpdate: true },
+  );
+
+  // Calm one-time reveal of secondary hero elements once the client (and WebGL corridor) has mounted.
+  useGSAP(
+    () => {
+      if (!mounted) return;
+      const targets =
+        rootRef.current?.querySelectorAll<HTMLElement>("[data-hero-reveal]");
+      if (!targets || targets.length === 0) return;
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          targets,
+          { autoAlpha: 0, y: 10 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.8,
+            delay: 0.1,
+            stagger: 0.12,
+            ease: "power2.out",
+            clearProps: "opacity,visibility,transform",
+          },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: rootRef, dependencies: [mounted] },
   );
 
   const handleSelectStation = (index: number) => {
@@ -453,22 +616,46 @@ export function LandingView() {
     s === "positive"
       ? t.sentiment.positive
       : s === "negative"
-      ? t.sentiment.negative
-      : t.sentiment.neutral;
+        ? t.sentiment.negative
+        : t.sentiment.neutral;
 
   const primaryCtaClass =
     "group inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_10px_24px_-10px_rgba(17,34,77,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_28px_-10px_rgba(17,34,77,0.52)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_10px_24px_-10px_rgba(212,175,55,0.36)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_14px_28px_-10px_rgba(229,199,107,0.46)] sm:min-h-11 sm:px-4 sm:text-[13px]";
   const secondaryCtaClass =
-    "group landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A67C1E]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:border-[#E5C76B]/50 sm:min-h-11 sm:px-4 sm:text-[13px]";
+    "group landing-hud-chip inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-11 sm:px-4 sm:text-[13px]";
 
-  const watchlistPreview = tickers.length > 0 ? tickers.slice(0, 4) : ["NVDA", "SAP.DE", "AFX.DE"];
+  const watchlistPreview =
+    tickers.length > 0 ? tickers.slice(0, 4) : ["NVDA", "SAP.DE", "AFX.DE"];
 
   const stationShellClass = (index: number) =>
     reducedMotion
-      ? "relative mx-auto flex min-h-[82svh] w-full max-w-7xl flex-col justify-center px-4 pb-10 pt-24 sm:px-6 lg:px-8"
-      : `landing-station absolute inset-0 mx-auto flex w-full max-w-7xl flex-col px-4 pb-24 pt-20 sm:px-6 sm:pb-12 sm:pt-22 lg:px-10 ${
-          activeStation === index ? "pointer-events-auto" : "pointer-events-none"
-        }`;
+      ? "relative mx-auto flex min-h-[82svh] w-full max-w-[1440px] flex-col justify-center px-4 pb-10 pt-24 sm:px-6"
+      : `landing-station absolute inset-0 mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-20 sm:px-6 sm:pb-12 sm:pt-22 ${
+          activeStation === index
+            ? "pointer-events-auto"
+            : "pointer-events-none"
+        } ${index > 0 ? "invisible opacity-0" : ""}`;
+
+  const valueProps = [
+    {
+      href: "/recommendations",
+      Icon: Activity,
+      title: t.landing.valueProps.signalsTitle,
+      meta: t.landing.valueProps.signalsMeta,
+    },
+    {
+      href: "/news",
+      Icon: Newspaper,
+      title: t.landing.valueProps.newsTitle,
+      meta: t.landing.valueProps.newsMeta,
+    },
+    {
+      href: "/news?tab=briefing",
+      Icon: Headphones,
+      title: t.landing.valueProps.briefingTitle,
+      meta: t.landing.valueProps.briefingMeta,
+    },
+  ];
 
   return (
     <div ref={rootRef} className="relative w-full text-ink">
@@ -513,13 +700,13 @@ export function LandingView() {
             className="landing-hero-vignette pointer-events-none absolute inset-0 -z-10 hidden lg:block"
           />
 
-          <div className="mt-4 max-w-xl sm:mt-8 lg:mt-0 lg:max-w-[34rem]">
-            <p className="landing-hud-chip mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
-              <Layers className="h-3 w-3" />
+          <div className="mt-4 max-w-xl sm:mt-8 lg:mt-0 lg:max-w-[40rem]">
+            <p className="landing-hud-chip mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text sm:mb-5">
+              <Layers className="h-3 w-3" aria-hidden="true" />
               <span className="hidden sm:inline">{t.landing.eyebrow}</span>
               <span className="sm:hidden">{t.landing.eyebrowMobile}</span>
             </p>
-            <h1 className="text-[2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[2.65rem] xl:text-[2.95rem]">
+            <h1 className="text-balance text-[2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[2.6rem] xl:text-[2.8rem]">
               <span className="hidden sm:inline">
                 {t.landing.headlineLine1}
                 <br />
@@ -527,65 +714,128 @@ export function LandingView() {
               </span>
               <span className="sm:hidden">{t.landing.headlineMobile}</span>
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-secondary sm:text-base">
+            <p className="mt-4 max-w-md text-pretty text-sm leading-relaxed text-ink-secondary sm:mt-5 sm:text-base">
               <span className="hidden sm:inline">{t.landing.subline}</span>
               <span className="sm:hidden">{t.landing.sublineMobile}</span>
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
-              <Link href="/market" className={primaryCtaClass}>
-                <span>{t.landing.ctaMarket}</span>
-                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+              <Link href="/market" className={`${primaryCtaClass} min-w-0`}>
+                <span className="truncate">{t.landing.ctaMarket}</span>
+                <ArrowRight
+                  className="hidden h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
+                  aria-hidden="true"
+                />
               </Link>
-              <Link href="/news" className={secondaryCtaClass}>
-                <span>{t.landing.ctaNews}</span>
+              <Link
+                href="/news?tab=briefing"
+                className={`${secondaryCtaClass} min-w-0`}
+              >
+                <Headphones
+                  className="h-3.5 w-3.5 shrink-0 text-gold-text"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{t.landing.ctaBriefing}</span>
               </Link>
             </div>
 
+            {/* Terminal-style value strip: three product pillars + live benchmark footer */}
             <HudGlassCard
-              aria-label={t.landing.indexPillAria}
-              className="mt-6 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3.5 py-2.5"
+              interactive={false}
+              data-hero-reveal=""
+              className={`mt-6 w-full max-w-[34rem] rounded-2xl sm:mt-8 ${mounted ? "" : "opacity-0"}`}
             >
-              {isLiveIndices && (
-                <span className="relative flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-55 motion-reduce:hidden" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
-                </span>
-              )}
-              {displayIndices.slice(0, 3).map((idx, i) => (
-                <div key={idx.symbol} className="flex items-center gap-3">
-                  {i > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="hidden h-3.5 w-px bg-gradient-to-b from-transparent via-line-strong/80 to-transparent sm:block"
-                    />
-                  )}
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-[11px] font-medium text-ink-secondary">{idx.name}</span>
-                    <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-                      {formatIndexPoints(idx.price, locale)}
+              <nav
+                aria-label={t.landing.valueStripAria}
+                className="grid grid-cols-3 divide-x divide-line"
+              >
+                {valueProps.map(({ href, Icon, title, meta }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="group flex min-w-0 flex-col gap-1.5 px-3 py-3 transition-colors duration-200 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand sm:px-4 sm:py-3.5"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <Icon
+                        className="h-3.5 w-3.5 shrink-0 text-gold-text"
+                        aria-hidden="true"
+                      />
+                      <ArrowUpRight
+                        className="h-3 w-3 shrink-0 text-ink-muted transition-[color,transform] duration-200 group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-ink"
+                        aria-hidden="true"
+                      />
                     </span>
-                    <span
-                      className={`font-mono text-[10px] font-semibold tabular-nums ${
-                        (idx.change_percent ?? 0) >= 0 ? "text-positive" : "text-negative"
-                      }`}
-                    >
-                      {formatPercent(idx.change_percent, true, 2, locale)}
+                    <span className="text-xs font-semibold leading-tight text-ink sm:text-[13px]">
+                      {title}
                     </span>
+                    <span className="truncate font-mono text-[10px] text-ink-muted tabular-nums">
+                      {meta}
+                    </span>
+                  </Link>
+                ))}
+              </nav>
+
+              <div
+                role="group"
+                aria-label={t.landing.indexPillAria}
+                className="hidden flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line px-4 py-2.5 sm:flex"
+              >
+                {isLiveIndices && (
+                  <span
+                    className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-55 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
+                  </span>
+                )}
+                {displayIndices.slice(0, 3).map((idx, i) => (
+                  <div key={idx.symbol} className="flex items-center gap-3">
+                    {i > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-px bg-line-strong"
+                      />
+                    )}
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-[11px] font-medium text-ink-secondary">
+                        {idx.name}
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
+                        {formatIndexPoints(idx.price, locale)}
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] font-semibold tabular-nums ${
+                          (idx.change_percent ?? 0) >= 0
+                            ? "text-positive"
+                            : "text-negative"
+                        }`}
+                      >
+                        {formatPercent(idx.change_percent, true, 2, locale)}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
-              {!isLiveIndices && (
-                <span className="rounded border border-gold/25 bg-gold-soft px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-gold-text">
-                  {t.landing.simulatedBadge}
-                </span>
-              )}
+                ))}
+                {!isLiveIndices && (
+                  <span className="ml-auto rounded border border-gold/25 bg-gold-soft px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-gold-text">
+                    {t.landing.simulatedBadge}
+                  </span>
+                )}
+              </div>
             </HudGlassCard>
           </div>
 
           {!reducedMotion && (
-            <div className="pointer-events-none inline-flex w-fit self-start items-center gap-2 rounded-full border border-[#11224D]/15 bg-white/88 px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#11224D] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_20px_-8px_rgba(17,34,77,0.16)] backdrop-blur-md dark:border-[#E5C76B]/25 dark:bg-[#060913]/82 dark:text-[#F6F5F1] dark:shadow-[inset_0_1px_0_rgba(229,199,107,0.2),0_10px_24px_-8px_rgba(0,0,0,0.55)] lg:absolute lg:bottom-8 lg:left-10">
-              <ArrowDown className="h-3.5 w-3.5 shrink-0 text-[#A67C1E] dark:text-[#E5C76B]" aria-hidden="true" />
+            <div
+              data-hero-reveal=""
+              className={`landing-hud-chip pointer-events-none absolute bottom-8 left-6 hidden w-fit items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink lg:inline-flex ${
+                mounted ? "" : "opacity-0"
+              }`}
+            >
+              <ArrowDown
+                className="h-3.5 w-3.5 shrink-0 text-gold-text"
+                aria-hidden="true"
+              />
               <span>{t.landing.scrollCue}</span>
             </div>
           )}
@@ -601,10 +851,8 @@ export function LandingView() {
           className={`${stationShellClass(1)} justify-between`}
         >
           <div className="mt-2 max-w-lg lg:mt-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
-                {t.landing.s1Eyebrow}
-              </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <StationEyebrow station={1}>{t.landing.s1Eyebrow}</StationEyebrow>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ${
                   isLiveIndices
@@ -613,35 +861,45 @@ export function LandingView() {
                 }`}
               >
                 {isLiveIndices && (
-                  <span className="relative flex h-1.5 w-1.5 items-center justify-center" aria-hidden="true">
+                  <span
+                    className="relative flex h-1.5 w-1.5 items-center justify-center"
+                    aria-hidden="true"
+                  >
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-60 motion-reduce:hidden" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
                   </span>
                 )}
-                <span>{isLiveIndices ? t.common.live : t.landing.simulatedBadge}</span>
+                <span>
+                  {isLiveIndices ? t.common.live : t.landing.simulatedBadge}
+                </span>
               </span>
             </div>
-            <h2 className="mt-2 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
+            <h2 className="mt-3 text-balance text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
               {t.landing.s1Title}
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+            <p className="mt-2 text-pretty text-xs leading-relaxed text-ink-secondary sm:text-sm">
               <span className="hidden sm:inline">{t.landing.s1Body}</span>
               <span className="sm:hidden">{t.landing.s1BodyMobile}</span>
             </p>
           </div>
 
-          {/* Slim floating 5-index HUD ribbon (bottom perimeter on desktop, compact 5-row stack on mobile) */}
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:mb-2 lg:grid-cols-5 lg:gap-2.5 lg:pr-12">
+          {/* One terminal panel: hairline-divided rows on mobile, five aligned columns on desktop */}
+          <HudGlassCard
+            interactive={false}
+            className="grid grid-cols-1 divide-y divide-line rounded-2xl lg:mb-2 lg:mr-12 lg:grid-cols-5 lg:divide-x lg:divide-y-0"
+          >
             {displayIndices.map((idx) => {
               const isPos = (idx.change_percent ?? 0) >= 0;
               return (
-                <HudGlassCard
+                <div
                   key={idx.symbol}
-                  className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 lg:flex-col lg:items-stretch lg:gap-2 lg:p-3"
+                  className="flex items-center justify-between gap-2.5 px-3.5 py-2 transition-colors duration-200 hover:bg-gold-soft lg:flex-col lg:items-stretch lg:gap-2.5 lg:px-4 lg:py-3.5"
                 >
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-ink">{idx.name}</p>
+                      <p className="truncate text-xs font-semibold text-ink">
+                        {idx.name}
+                      </p>
                       <p className="font-mono text-[10px] text-ink-muted">
                         {idx.region} · {idx.currency}
                       </p>
@@ -654,7 +912,10 @@ export function LandingView() {
                     />
                   </div>
 
-                  <div className="hairline-divider hidden lg:block" aria-hidden="true" />
+                  <div
+                    className="hairline-divider hidden lg:block"
+                    aria-hidden="true"
+                  />
 
                   <div className="flex shrink-0 items-center gap-2 lg:justify-between">
                     <div className="text-right lg:text-left">
@@ -682,10 +943,10 @@ export function LandingView() {
                       </span>
                     )}
                   </div>
-                </HudGlassCard>
+                </div>
               );
             })}
-          </div>
+          </HudGlassCard>
         </section>
 
         {/* STATION 02 — Scoring Intelligence (40–60%) */}
@@ -699,13 +960,11 @@ export function LandingView() {
         >
           <div className="w-full max-w-[31rem] space-y-2.5 sm:space-y-3.5">
             <div className="max-w-lg">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
-                {t.landing.s2Eyebrow}
-              </p>
-              <h2 className="mt-1 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-3xl lg:text-[2.1rem]">
+              <StationEyebrow station={2}>{t.landing.s2Eyebrow}</StationEyebrow>
+              <h2 className="mt-2 text-balance text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:mt-3 sm:text-3xl lg:text-[2.1rem]">
                 {t.landing.s2Title}
               </h2>
-              <p className="mt-1.5 hidden text-xs leading-relaxed text-ink-secondary sm:block sm:text-sm">
+              <p className="mt-2 hidden text-pretty text-xs leading-relaxed text-ink-secondary sm:block sm:text-sm">
                 {t.landing.s2Body}
               </p>
             </div>
@@ -725,65 +984,70 @@ export function LandingView() {
         >
           <div className="w-full max-w-[29rem] space-y-3">
             <div>
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
-                {t.landing.s3Eyebrow}
-              </p>
-              <h2 className="mt-1 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
+              <StationEyebrow station={3}>{t.landing.s3Eyebrow}</StationEyebrow>
+              <h2 className="mt-2 text-balance text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:mt-3 sm:text-4xl">
                 {t.landing.s3Title}
               </h2>
-              <p className="mt-2 hidden text-xs leading-relaxed text-ink-secondary sm:block sm:text-sm">
+              <p className="mt-2 hidden text-pretty text-xs leading-relaxed text-ink-secondary sm:block sm:text-sm">
                 {t.landing.s3Body}
               </p>
             </div>
 
-            <div className="space-y-2.5">
-              {newsCards.map((card) => (
-                <HudGlassCard
-                  as="article"
-                  key={card.key}
-                  className="rounded-xl p-3 sm:p-3.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-brand/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand">
+            {/* Single editorial feed panel with hairline-separated rows */}
+            <HudGlassCard interactive={false} className="rounded-2xl">
+              <ul className="divide-y divide-line">
+                {newsCards.map((card) => (
+                  <li key={card.key}>
+                    <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-3.5 py-3 transition-colors duration-200 hover:bg-gold-soft sm:px-4 sm:py-3.5">
+                      <span className="mt-0.5 inline-flex h-6 w-8 items-center justify-center rounded-md border border-brand/25 bg-brand-soft font-mono text-[10px] font-bold text-brand">
                         {card.badge}
                       </span>
-                      <span className="flex items-center gap-1.5 font-mono text-[10px] text-ink-muted">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${ANCHOR_DOT_CLASS[card.sentiment]}`}
-                          aria-hidden="true"
-                        />
-                        {t.landing.s3CurveLinkLabel}: {card.anchorLabel}
-                      </span>
-                    </div>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SENTIMENT_STYLE[card.sentiment]}`}
-                    >
-                      {sentimentLabel(card.sentiment)}
-                    </span>
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-xs font-medium leading-snug text-ink sm:text-[13px]">
-                    {card.title}
-                  </p>
-                  <div className="hairline-divider mt-2.5" aria-hidden="true" />
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-ink-muted">
-                    <span className="truncate font-mono">
-                      {card.isSample ? card.source : `${card.source} · ${card.topicLabel}`}
-                    </span>
-                    {card.isSample && (
-                      <span className="rounded border border-gold/25 bg-gold-soft px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-gold-text">
-                        {t.landing.sampleBadge}
-                      </span>
-                    )}
-                  </div>
-                </HudGlassCard>
-              ))}
-            </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[10px] text-ink-muted tabular-nums">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${ANCHOR_DOT_CLASS[card.sentiment]}`}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">
+                              {t.landing.s3CurveLinkLabel}: {card.anchorLabel}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SENTIMENT_STYLE[card.sentiment]}`}
+                          >
+                            {sentimentLabel(card.sentiment)}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-ink sm:text-[13px]">
+                          {card.title}
+                        </p>
+                        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-ink-muted">
+                          <span className="truncate font-mono">
+                            {card.isSample
+                              ? card.source
+                              : `${card.source} · ${card.topicLabel}`}
+                          </span>
+                          {card.isSample && (
+                            <span className="shrink-0 rounded border border-gold/25 bg-gold-soft px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-gold-text">
+                              {t.landing.sampleBadge}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </HudGlassCard>
 
             <div className="pt-1">
               <Link href="/news" className={secondaryCtaClass}>
                 <span>{t.landing.s3Cta}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </div>
@@ -800,18 +1064,16 @@ export function LandingView() {
         >
           <HudGlassCard className="w-full max-w-[33rem] rounded-2xl p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-text">
-                {t.landing.s4Eyebrow}
-              </p>
+              <StationEyebrow station={4}>{t.landing.s4Eyebrow}</StationEyebrow>
               <span className="rounded-full border border-line/70 bg-elevated/60 px-2.5 py-0.5 font-mono text-[10px] text-ink-secondary">
                 {t.landing.s4ConvergenceSummary}
               </span>
             </div>
 
-            <h2 className="mt-2 text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
+            <h2 className="mt-3 text-balance text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-4xl">
               {t.landing.s4Title}
             </h2>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-ink-secondary sm:text-sm">
+            <p className="mt-2 max-w-xl text-pretty text-xs leading-relaxed text-ink-secondary sm:text-sm">
               {t.landing.s4Body}
             </p>
 
@@ -854,7 +1116,10 @@ export function LandingView() {
                   ) : (
                     <HardDrive className="h-3.5 w-3.5 text-gold-text" />
                   )}
-                  {user ? t.landing.watchlistUserTitle : t.landing.watchlistPreviewTitle}:
+                  {user
+                    ? t.landing.watchlistUserTitle
+                    : t.landing.watchlistPreviewTitle}
+                  :
                 </span>
                 {watchlistPreview.map((symbol) => (
                   <span
@@ -867,7 +1132,10 @@ export function LandingView() {
               </div>
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-ink-muted">
                 {syncMode === "supabase" && (
-                  <span className="relative flex h-1.5 w-1.5 items-center justify-center" aria-hidden="true">
+                  <span
+                    className="relative flex h-1.5 w-1.5 items-center justify-center"
+                    aria-hidden="true"
+                  >
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-55 motion-reduce:hidden" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
                   </span>
@@ -900,7 +1168,10 @@ export function LandingView() {
                 <span>{t.landing.s4CtaMarket}</span>
               </Link>
               <Link href="/news?tab=briefing" className={secondaryCtaClass}>
-                <Sunrise className="h-3.5 w-3.5 text-gold-text" aria-hidden="true" />
+                <Sunrise
+                  className="h-3.5 w-3.5 text-gold-text"
+                  aria-hidden="true"
+                />
                 <span>{t.landing.s4CtaBriefing}</span>
               </Link>
             </div>

@@ -15,6 +15,9 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const emptySubscribe = () => () => {};
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
+
 export function Navbar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -24,11 +27,13 @@ export function Navbar() {
   const hydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
   const showAuthUi = hydrated && !authLoading && Boolean(user);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [desktopSearchPath, setDesktopSearchPath] = useState<string | null>(null);
+  const [desktopSearchPath, setDesktopSearchPath] = useState<string | null>(
+    null,
+  );
   const desktopSearchOpen = desktopSearchPath === pathname;
   const [scrolled, setScrolled] = useState(false);
 
@@ -67,7 +72,10 @@ export function Navbar() {
   const isActive = (href: string) => {
     if (href === "/news?tab=briefing") return isBriefingTab;
     if (href === "/news") {
-      return (pathname === "/news" && !isBriefingTab) || pathname.startsWith("/news/");
+      return (
+        (pathname === "/news" && !isBriefingTab) ||
+        pathname.startsWith("/news/")
+      );
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -90,15 +98,15 @@ export function Navbar() {
         scrolled
           ? "border-line bg-canvas/82 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md dark:shadow-[0_1px_16px_-4px_rgba(0,0,0,0.5)]"
           : isLanding
-          ? "border-line/40 bg-canvas/65 backdrop-blur-md"
-          : "border-line/50 bg-canvas/75 backdrop-blur-sm"
+            ? "border-line/40 bg-canvas/65 backdrop-blur-md"
+            : "border-line/50 bg-canvas/75 backdrop-blur-sm"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 lg:px-6 xl:gap-5">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 xl:gap-5">
         {/* Zone 1: Brand */}
         <Link
           href="/"
-          className="shrink-0 transition hover:opacity-85"
+          className={`shrink-0 rounded-lg transition hover:opacity-85 ${FOCUS_RING}`}
           aria-label={t.nav.homeAria}
         >
           <AurevialLogo size={30} />
@@ -114,13 +122,14 @@ export function Navbar() {
             .map((item) => {
               const active = isActive(item.href);
               const isBriefingLink = item.href === "/news?tab=briefing";
-              const showCount = item.href === "/watchlist" && tickers.length > 0;
+              const showCount =
+                item.href === "/watchlist" && tickers.length > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-2.5 2xl:text-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition xl:px-2.5 2xl:text-sm ${FOCUS_RING} ${
                     active
                       ? isBriefingLink
                         ? "bg-gold-soft text-gold-text"
@@ -132,7 +141,9 @@ export function Navbar() {
                   {showCount && (
                     <span
                       className={`rounded px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
-                        active ? "bg-brand/15 text-brand" : "bg-elevated text-ink-muted"
+                        active
+                          ? "bg-brand/15 text-brand"
+                          : "bg-elevated text-ink-muted"
                       }`}
                     >
                       {tickers.length}
@@ -160,13 +171,21 @@ export function Navbar() {
           <button
             id="nav-search-toggle"
             type="button"
-            onClick={() => setDesktopSearchPath((prev) => (prev === pathname ? null : pathname))}
+            onClick={() =>
+              setDesktopSearchPath((prev) =>
+                prev === pathname ? null : pathname,
+              )
+            }
             aria-expanded={desktopSearchOpen}
             aria-label={t.nav.searchAria}
             title={t.nav.searchAria}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand xl:hidden"
           >
-            {desktopSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+            {desktopSearchOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
           </button>
 
           <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
@@ -177,11 +196,13 @@ export function Navbar() {
               <div className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-elevated/85 p-0.5">
                 <Link
                   href="/login"
-                  className="inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-ink transition hover:bg-elevated"
+                  className={`inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-ink transition hover:bg-elevated ${FOCUS_RING}`}
                   title={user?.email || accountLabel}
                 >
                   <User className="h-3.5 w-3.5 shrink-0 text-brand" />
-                  <span className="max-w-[100px] truncate xl:max-w-[140px]">{accountLabel}</span>
+                  <span className="max-w-[100px] truncate xl:max-w-[140px]">
+                    {accountLabel}
+                  </span>
                 </Link>
                 <button
                   id="nav-sign-out"
@@ -189,7 +210,7 @@ export function Navbar() {
                   onClick={() => void signOut()}
                   aria-label={t.nav.signOut}
                   title={t.nav.signOut}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink ${FOCUS_RING}`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -198,7 +219,7 @@ export function Navbar() {
               <Link
                 id="nav-login-link"
                 href="/login"
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap transition ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap transition ${FOCUS_RING} ${
                   isActive("/login")
                     ? "border-brand/40 bg-brand-soft text-brand"
                     : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
@@ -220,9 +241,13 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={t.nav.openMenuAria}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-ink-secondary transition hover:text-ink"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-ink ${FOCUS_RING}`}
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </button>
         </div>
       </div>
@@ -263,14 +288,15 @@ export function Navbar() {
               .map((item) => {
                 const active = isActive(item.href);
                 const isBriefingLink = item.href === "/news?tab=briefing";
-                const showCount = item.href === "/watchlist" && tickers.length > 0;
+                const showCount =
+                  item.href === "/watchlist" && tickers.length > 0;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     prefetch
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
+                    className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${FOCUS_RING} ${
                       active
                         ? isBriefingLink
                           ? "bg-gold-soft text-gold-text"
@@ -290,7 +316,9 @@ export function Navbar() {
           </nav>
 
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
-            <span className="text-xs font-medium text-ink-secondary">{t.nav.languageLabel}</span>
+            <span className="text-xs font-medium text-ink-secondary">
+              {t.nav.languageLabel}
+            </span>
             <LanguageSwitcher compact />
           </div>
 
@@ -300,7 +328,7 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink"
+                  className={`inline-flex min-w-0 items-center gap-2 rounded-md text-sm font-medium text-ink ${FOCUS_RING}`}
                 >
                   <User className="h-4 w-4 shrink-0 text-brand" />
                   <span className="truncate">{accountLabel}</span>
@@ -311,7 +339,7 @@ export function Navbar() {
                     setMobileOpen(false);
                     void signOut();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink-secondary"
+                  className={`inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-line-strong hover:text-ink ${FOCUS_RING}`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   {t.nav.signOut}
@@ -321,7 +349,7 @@ export function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMobileOpen(false)}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3.5 py-2 text-sm font-medium text-ink transition hover:border-brand hover:text-brand"
+                className={`flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3.5 py-2 text-sm font-medium text-ink transition hover:border-brand hover:text-brand ${FOCUS_RING}`}
               >
                 <LogIn className="h-4 w-4" />
                 {t.nav.signInOrRegister}

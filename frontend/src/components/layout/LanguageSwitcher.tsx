@@ -8,16 +8,12 @@ import { SUPPORTED_LOCALES, type AppLocale } from "@/locales";
 
 const emptySubscribe = () => () => {};
 
-export function LanguageSwitcher({
-  compact = false,
-}: {
-  compact?: boolean;
-}) {
+export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { locale, t, setLocale } = useTranslation();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -26,7 +22,10 @@ export function LanguageSwitcher({
     if (!open || compact) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
         setOpen(false);
       }
     };
@@ -47,7 +46,7 @@ export function LanguageSwitcher({
   if (!mounted) {
     return (
       <div
-        className={`inline-flex shrink-0 items-center rounded-lg border border-line bg-surface p-0.5 ${
+        className={`inline-flex shrink-0 items-center rounded-lg border border-line bg-surface p-px ${
           compact ? "h-8 w-[84px]" : "h-8 w-[68px]"
         }`}
         aria-hidden="true"
@@ -58,7 +57,7 @@ export function LanguageSwitcher({
   if (compact) {
     return (
       <div
-        className="inline-flex shrink-0 items-center rounded-lg border border-line bg-surface p-0.5"
+        className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line bg-surface p-px"
         role="group"
         aria-label={t.language.selectLabel}
       >
@@ -100,7 +99,10 @@ export function LanguageSwitcher({
         title={t.language.selectLabel}
         className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2 font-mono text-xs font-semibold uppercase text-ink transition hover:border-line-strong hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
       >
-        <Globe className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+        <Globe
+          className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+          aria-hidden="true"
+        />
         <span>{locale.toUpperCase()}</span>
         <ChevronDown
           className={`h-3 w-3 shrink-0 text-ink-muted transition-transform duration-150 ${
@@ -114,7 +116,7 @@ export function LanguageSwitcher({
         <div
           role="menu"
           aria-label={t.language.selectLabel}
-          className="absolute right-0 top-full z-50 mt-1.5 w-36 rounded-xl border border-line-strong bg-surface p-1 shadow-xl"
+          className="absolute right-0 top-full z-50 mt-1.5 w-36 rounded-xl border border-line-strong bg-elevated p-1 shadow-xl"
         >
           {SUPPORTED_LOCALES.map((code: AppLocale) => {
             const active = locale === code;
@@ -131,15 +133,22 @@ export function LanguageSwitcher({
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   active
-                    ? "bg-elevated font-semibold text-brand"
-                    : "text-ink-secondary hover:bg-elevated hover:text-ink"
+                    ? "bg-brand-soft font-semibold text-brand"
+                    : "text-ink-secondary hover:bg-canvas hover:text-ink"
                 }`}
               >
                 <span className="inline-flex items-center gap-2">
-                  <span className="font-mono font-semibold uppercase">{code.toUpperCase()}</span>
+                  <span className="font-mono font-semibold uppercase">
+                    {code.toUpperCase()}
+                  </span>
                   <span className="truncate">{t.language.names[code]}</span>
                 </span>
-                {active && <Check className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />}
+                {active && (
+                  <Check
+                    className="h-3.5 w-3.5 shrink-0 text-brand"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}

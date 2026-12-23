@@ -159,6 +159,16 @@ export const en: TranslationDictionary = {
       "Five benchmark indices, transparent 0–100 scoring, curated news sentiment, and a cross-device watchlist.",
     ctaMarket: "Open Market Report",
     ctaNews: "Explore News",
+    ctaBriefing: "Play Daily Brief",
+    valueStripAria: "What Aurevial delivers",
+    valueProps: {
+      signalsTitle: "Market signals",
+      signalsMeta: "Score 0–100",
+      newsTitle: "News hub",
+      newsMeta: "DE · EN · RU",
+      briefingTitle: "Audio briefing",
+      briefingMeta: "Updated daily",
+    },
     chartPins: {
       news: "News Impulse",
       watchlist: "Watchlist Sync",

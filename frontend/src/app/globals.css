@@ -3,27 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F6F5F1;
+  --bg-canvas: #f6f5f1;
   --bg-surface: rgba(255, 255, 255, 0.86);
-  --bg-elevated: #FFFFFF;
-  --border-subtle: #E5E0D5;
-  --border-strong: #D4CCBC;
-  --text-primary: #0B132B;
+  --bg-elevated: #ffffff;
+  --border-subtle: #e5e0d5;
+  --border-strong: #d4ccbc;
+  --text-primary: #0b132b;
   --text-secondary: #475569;
-  --text-muted: #56647A;
-  --brand: #11224D;
-  --brand-hover: #1D376F;
+  --text-muted: #56647a;
+  --brand: #11224d;
+  --brand-hover: #1d376f;
   --brand-soft: rgba(17, 34, 77, 0.09);
-  --brand-ink: #FFFFFF;
-  --gold: #B8923A;
-  --gold-text: #85651E;
+  --brand-ink: #ffffff;
+  --gold: #b8923a;
+  --gold-text: #85651e;
   --gold-soft: rgba(184, 146, 58, 0.12);
-  --logo-mark: #11224D;
-  --logo-accent: #B8923A;
+  --logo-mark: #11224d;
+  --logo-accent: #b8923a;
   --positive: #047857;
   --positive-soft: rgba(4, 120, 87, 0.1);
   --positive-border: rgba(4, 120, 87, 0.28);
-  --negative: #B91C1C;
+  --negative: #b91c1c;
   --negative-soft: rgba(185, 28, 28, 0.1);
   --negative-border: rgba(185, 28, 28, 0.28);
 }
@@ -37,25 +37,25 @@ html.light {
 html.dark {
   --bg-canvas: #060913;
   --bg-surface: rgba(14, 21, 38, 0.78);
-  --bg-elevated: #121B31;
+  --bg-elevated: #121b31;
   --border-subtle: rgba(212, 175, 55, 0.14);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #F4F6FA;
-  --text-secondary: #9BA8C2;
-  --text-muted: #8795AE;
-  --brand: #D4AF37;
-  --brand-hover: #E5C76B;
+  --text-primary: #f4f6fa;
+  --text-secondary: #9ba8c2;
+  --text-muted: #8795ae;
+  --brand: #d4af37;
+  --brand-hover: #e5c76b;
   --brand-soft: rgba(212, 175, 55, 0.14);
-  --brand-ink: #10182A;
-  --gold: #E5C76B;
-  --gold-text: #E5C76B;
+  --brand-ink: #10182a;
+  --gold: #e5c76b;
+  --gold-text: #e5c76b;
   --gold-soft: rgba(229, 199, 107, 0.14);
-  --logo-mark: #E5C76B;
-  --logo-accent: #C9A449;
-  --positive: #10B981;
+  --logo-mark: #e5c76b;
+  --logo-accent: #c9a449;
+  --positive: #10b981;
   --positive-soft: rgba(16, 185, 129, 0.12);
   --positive-border: rgba(16, 185, 129, 0.28);
-  --negative: #F43F5E;
+  --negative: #f43f5e;
   --negative-soft: rgba(244, 63, 94, 0.12);
   --negative-border: rgba(244, 63, 94, 0.28);
   color-scheme: dark;
@@ -84,8 +84,11 @@ html.dark {
   --color-negative-soft: var(--negative-soft);
   --color-negative-border: var(--negative-border);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -108,7 +111,10 @@ html {
   overflow-x: clip;
 }
 
-input, textarea, select, button {
+input,
+textarea,
+select,
+button {
   color-scheme: inherit;
 }
 
@@ -129,7 +135,9 @@ body {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
   isolation: isolate;
 }
 
@@ -140,18 +148,50 @@ body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 78% 38% at 50% -6%, rgba(184, 146, 58, 0.11), transparent 72%),
-    radial-gradient(ellipse 66% 56% at 8% 8%, rgba(17, 34, 77, 0.11), transparent 76%),
-    radial-gradient(ellipse 52% 62% at 92% 34%, rgba(166, 124, 30, 0.09), transparent 74%),
-    radial-gradient(ellipse 62% 48% at 48% 100%, rgba(67, 83, 132, 0.07), transparent 76%);
+    radial-gradient(
+      ellipse 78% 38% at 50% -6%,
+      rgba(184, 146, 58, 0.11),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 66% 56% at 8% 8%,
+      rgba(17, 34, 77, 0.11),
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 52% 62% at 92% 34%,
+      rgba(166, 124, 30, 0.09),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 62% 48% at 48% 100%,
+      rgba(67, 83, 132, 0.07),
+      transparent 76%
+    );
 }
 
 html.dark .ambient-backdrop {
   background:
-    radial-gradient(ellipse 76% 36% at 50% -8%, rgba(212, 175, 55, 0.11), transparent 70%),
-    radial-gradient(ellipse 60% 52% at 10% 10%, rgba(30, 58, 138, 0.22), transparent 74%),
-    radial-gradient(ellipse 50% 58% at 92% 30%, rgba(229, 199, 107, 0.08), transparent 74%),
-    radial-gradient(ellipse 62% 48% at 48% 100%, rgba(17, 34, 77, 0.26), transparent 76%);
+    radial-gradient(
+      ellipse 76% 36% at 50% -8%,
+      rgba(212, 175, 55, 0.11),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 52% at 10% 10%,
+      rgba(30, 58, 138, 0.22),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 50% 58% at 92% 30%,
+      rgba(229, 199, 107, 0.08),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 62% 48% at 48% 100%,
+      rgba(17, 34, 77, 0.26),
+      transparent 76%
+    );
 }
 
 .ambient-backdrop::before {
@@ -163,10 +203,22 @@ html.dark .ambient-backdrop {
     linear-gradient(90deg, rgba(17, 34, 77, 0.038) 1px, transparent 1px),
     radial-gradient(circle, rgba(166, 124, 30, 0.34) 1px, transparent 1.5px),
     radial-gradient(circle, rgba(17, 34, 77, 0.03) 0.75px, transparent 0.75px);
-  background-size: 64px 64px, 64px 64px, 128px 128px, 16px 16px;
+  background-size:
+    64px 64px,
+    64px 64px,
+    128px 128px,
+    16px 16px;
   background-position: center center;
-  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 38%, #000 4%, transparent 100%);
-  mask-image: radial-gradient(ellipse 84% 78% at 50% 38%, #000 4%, transparent 100%);
+  -webkit-mask-image: radial-gradient(
+    ellipse 84% 78% at 50% 38%,
+    #000 4%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 84% 78% at 50% 38%,
+    #000 4%,
+    transparent 100%
+  );
 }
 
 html.dark .ambient-backdrop::before {
@@ -174,14 +226,22 @@ html.dark .ambient-backdrop::before {
     linear-gradient(rgba(229, 199, 107, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(229, 199, 107, 0.03) 1px, transparent 1px),
     radial-gradient(circle, rgba(229, 199, 107, 0.28) 1px, transparent 1.5px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.025) 0.75px, transparent 0.75px);
+    radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.025) 0.75px,
+      transparent 0.75px
+    );
 }
 
 .ambient-backdrop::after {
   position: absolute;
   inset: 0;
   content: "";
-  background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--bg-canvas) 66%, transparent) 100%);
+  background: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    color-mix(in srgb, var(--bg-canvas) 66%, transparent) 100%
+  );
 }
 
 .full-bleed {
@@ -217,38 +277,38 @@ html.dark .ambient-backdrop::before {
     /* Soft studio light — upper-left quadrant (Champagne + faint Slate), edge-free */
     radial-gradient(
       ellipse 62% 58% at 12% 8%,
-      rgba(229, 199, 107, 0.10) 0%,
+      rgba(229, 199, 107, 0.1) 0%,
       rgba(17, 34, 77, 0.03) 38%,
       transparent 72%
     ),
     /* Soft, wide upper-right champagne-gold ambient glow */
     radial-gradient(
-      ellipse 68% 58% at 84% 12%,
-      rgba(229, 199, 107, 0.12) 0%,
-      rgba(201, 164, 73, 0.05) 44%,
-      transparent 74%
-    ),
+        ellipse 68% 58% at 84% 12%,
+        rgba(229, 199, 107, 0.12) 0%,
+        rgba(201, 164, 73, 0.05) 44%,
+        transparent 74%
+      ),
     /* Edge-free far-right horizon haze (CSS backup — never a hard rectangle) */
     radial-gradient(
-      ellipse 58% 48% at 88% 62%,
-      rgba(201, 164, 73, 0.09) 0%,
-      rgba(201, 164, 73, 0.03) 42%,
-      transparent 72%
-    ),
+        ellipse 58% 48% at 88% 62%,
+        rgba(201, 164, 73, 0.09) 0%,
+        rgba(201, 164, 73, 0.03) 42%,
+        transparent 72%
+      ),
     /* Subtle cool midnight-slate depth tint toward lower-right horizon */
     radial-gradient(
-      ellipse 66% 52% at 82% 88%,
-      rgba(17, 34, 77, 0.04) 0%,
-      rgba(17, 34, 77, 0.018) 48%,
-      transparent 74%
-    ),
+        ellipse 66% 52% at 82% 88%,
+        rgba(17, 34, 77, 0.04) 0%,
+        rgba(17, 34, 77, 0.018) 48%,
+        transparent 74%
+      ),
     /* Delicate perimeter radial vignette framing the glass HUD cleanly */
     radial-gradient(
-      ellipse 84% 80% at 54% 48%,
-      transparent 46%,
-      rgba(208, 198, 180, 0.24) 84%,
-      rgba(17, 34, 77, 0.065) 100%
-    );
+        ellipse 84% 80% at 54% 48%,
+        transparent 46%,
+        rgba(208, 198, 180, 0.24) 84%,
+        rgba(17, 34, 77, 0.065) 100%
+      );
 }
 
 html.dark .landing-atmosphere-overlay {
@@ -263,31 +323,31 @@ html.dark .landing-atmosphere-overlay {
     ),
     /* Soft champagne-gold far-right horizon haze (edge-free, not a wall) */
     radial-gradient(
-      ellipse 54% 46% at 86% 58%,
-      rgba(229, 199, 107, 0.11) 0%,
-      rgba(201, 164, 73, 0.04) 44%,
-      transparent 74%
-    ),
+        ellipse 54% 46% at 86% 58%,
+        rgba(229, 199, 107, 0.11) 0%,
+        rgba(201, 164, 73, 0.04) 44%,
+        transparent 74%
+      ),
     /* Restrained midnight-navy horizon glow across the 3D vanishing vista */
     radial-gradient(
-      ellipse 76% 54% at 72% 58%,
-      rgba(17, 34, 77, 0.32) 0%,
-      rgba(17, 34, 77, 0.14) 46%,
-      transparent 76%
-    ),
+        ellipse 76% 54% at 72% 58%,
+        rgba(17, 34, 77, 0.32) 0%,
+        rgba(17, 34, 77, 0.14) 46%,
+        transparent 76%
+      ),
     /* Subtle warm champagne-gold zenith aura */
     radial-gradient(
-      ellipse 66% 46% at 62% 6%,
-      rgba(229, 199, 107, 0.08) 0%,
-      rgba(201, 164, 73, 0.03) 48%,
-      transparent 74%
-    ),
+        ellipse 66% 46% at 62% 6%,
+        rgba(229, 199, 107, 0.08) 0%,
+        rgba(201, 164, 73, 0.03) 48%,
+        transparent 74%
+      ),
     /* Subtle deep-navy lower-left anchor */
     radial-gradient(
-      ellipse 56% 46% at 14% 90%,
-      rgba(17, 34, 77, 0.22) 0%,
-      transparent 72%
-    );
+        ellipse 56% 46% at 14% 90%,
+        rgba(17, 34, 77, 0.22) 0%,
+        transparent 72%
+      );
 }
 
 /* Soft radial vignette behind left Hero typography for >= 7:1 contrast */
@@ -309,188 +369,192 @@ html.dark .landing-hero-vignette {
   );
 }
 
-/* Premium Glass HUD surfaces integrated over the 3D financial corridor */
-.landing-hud-panel {
-  position: relative;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.84);
-  border: 1px solid rgba(17, 34, 77, 0.13);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 1px 2px rgba(11, 19, 43, 0.05),
-    0 10px 24px -10px rgba(17, 34, 77, 0.10),
-    0 22px 48px -18px rgba(17, 34, 77, 0.12);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
-html.dark .landing-hud-panel {
-  background: rgba(6, 9, 19, 0.80);
-  border: 1px solid rgba(229, 199, 107, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(229, 199, 107, 0.24),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 12px 28px -12px rgba(0, 0, 0, 0.65),
-    0 24px 56px -18px rgba(0, 0, 0, 0.72);
-}
-
-.landing-hud-interactive {
-  transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    background-color 200ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .landing-hud-interactive::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-      320px circle at var(--hud-spot-x, 50%) var(--hud-spot-y, 0%),
-      rgba(184, 146, 58, 0.15),
-      transparent 68%
-    );
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-
-  html.dark .landing-hud-interactive::before {
-    background: radial-gradient(
-      320px circle at var(--hud-spot-x, 50%) var(--hud-spot-y, 0%),
-      rgba(229, 199, 107, 0.17),
-      transparent 68%
-    );
-  }
-
-  .landing-hud-interactive > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .landing-hud-interactive:hover {
-    transform: translateY(-2px);
-    border-color: rgba(166, 124, 30, 0.42);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      0 2px 4px rgba(11, 19, 43, 0.05),
-      0 14px 30px -12px rgba(17, 34, 77, 0.14),
-      0 26px 54px -20px rgba(166, 124, 30, 0.18);
-  }
-
-  html.dark .landing-hud-interactive:hover {
-    border-color: rgba(229, 199, 107, 0.46);
-    box-shadow:
-      inset 0 1px 0 rgba(229, 199, 107, 0.34),
-      0 2px 6px rgba(0, 0, 0, 0.56),
-      0 16px 36px -14px rgba(0, 0, 0, 0.76),
-      0 0 0 1px rgba(229, 199, 107, 0.08);
-  }
-
-  .landing-hud-interactive[data-hud-spot="true"]::before {
-    opacity: 1;
-  }
-}
-
-.landing-hud-chip {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(17, 34, 77, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 1px 2px rgba(11, 19, 43, 0.045),
-    0 10px 24px -10px rgba(17, 34, 77, 0.11);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-html.dark .landing-hud-chip {
-  background: rgba(6, 9, 19, 0.80);
-  border: 1px solid rgba(229, 199, 107, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(229, 199, 107, 0.22),
-    0 1px 3px rgba(0, 0, 0, 0.46),
-    0 12px 32px -10px rgba(0, 0, 0, 0.58);
-}
-
-.landing-station {
-  will-change: transform, opacity;
-}
-
-@media (max-width: 767px) {
+/* Layered as components so Tailwind utilities (e.g. hover:border-*, hover:bg-*) can refine these surfaces. */
+@layer components {
+  /* Premium Glass HUD surfaces integrated over the 3D financial corridor */
   .landing-hud-panel {
-    background: rgba(255, 255, 255, 0.88);
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(17, 34, 77, 0.13);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 1px 2px rgba(11, 19, 43, 0.05),
+      0 10px 24px -10px rgba(17, 34, 77, 0.1),
+      0 22px 48px -18px rgba(17, 34, 77, 0.12);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
+  html.dark .landing-hud-panel {
+    background: rgba(6, 9, 19, 0.8);
+    border: 1px solid rgba(229, 199, 107, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(229, 199, 107, 0.24),
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 12px 28px -12px rgba(0, 0, 0, 0.65),
+      0 24px 56px -18px rgba(0, 0, 0, 0.72);
+  }
+
+  .landing-hud-interactive {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      box-shadow 200ms ease,
+      background-color 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .landing-hud-interactive::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        320px circle at var(--hud-spot-x, 50%) var(--hud-spot-y, 0%),
+        rgba(184, 146, 58, 0.15),
+        transparent 68%
+      );
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+
+    html.dark .landing-hud-interactive::before {
+      background: radial-gradient(
+        320px circle at var(--hud-spot-x, 50%) var(--hud-spot-y, 0%),
+        rgba(229, 199, 107, 0.17),
+        transparent 68%
+      );
+    }
+
+    .landing-hud-interactive > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .landing-hud-interactive:hover {
+      transform: translateY(-2px);
+      border-color: rgba(166, 124, 30, 0.42);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 2px 4px rgba(11, 19, 43, 0.05),
+        0 14px 30px -12px rgba(17, 34, 77, 0.14),
+        0 26px 54px -20px rgba(166, 124, 30, 0.18);
+    }
+
+    html.dark .landing-hud-interactive:hover {
+      border-color: rgba(229, 199, 107, 0.46);
+      box-shadow:
+        inset 0 1px 0 rgba(229, 199, 107, 0.34),
+        0 2px 6px rgba(0, 0, 0, 0.56),
+        0 16px 36px -14px rgba(0, 0, 0, 0.76),
+        0 0 0 1px rgba(229, 199, 107, 0.08);
+    }
+
+    .landing-hud-interactive[data-hud-spot="true"]::before {
+      opacity: 1;
+    }
+  }
+
+  .landing-hud-chip {
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(17, 34, 77, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 1px 2px rgba(11, 19, 43, 0.045),
+      0 10px 24px -10px rgba(17, 34, 77, 0.11);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }
-  html.dark .landing-hud-panel {
-    background: rgba(6, 9, 19, 0.84);
+
+  html.dark .landing-hud-chip {
+    background: rgba(6, 9, 19, 0.8);
+    border: 1px solid rgba(229, 199, 107, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(229, 199, 107, 0.22),
+      0 1px 3px rgba(0, 0, 0, 0.46),
+      0 12px 32px -10px rgba(0, 0, 0, 0.58);
   }
-  .landing-hud-chip {
+
+  .landing-station {
+    will-change: transform, opacity;
+  }
+
+  @media (max-width: 767px) {
+    .landing-hud-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    html.dark .landing-hud-panel {
+      background: rgba(6, 9, 19, 0.84);
+    }
+    .landing-hud-chip {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing-station {
+      will-change: auto;
+    }
+    .landing-hud-interactive:hover {
+      transform: none;
+    }
+  }
+
+  /* Editorial subpage surfaces, rim-lights, lightweight hover spotlight, scrollbar helper & ticker marquee */
+  .editorial-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 1px 2px rgba(11, 19, 43, 0.04),
+      0 10px 24px -12px rgba(11, 19, 43, 0.1),
+      0 18px 38px -20px rgba(11, 19, 43, 0.12);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .landing-station {
-    will-change: auto;
+  html.dark .editorial-surface {
+    background-color: var(--bg-surface);
+    border: 1px solid rgba(212, 175, 55, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 12px 26px -14px rgba(0, 0, 0, 0.62),
+      0 20px 42px -20px rgba(0, 0, 0, 0.72);
   }
-  .landing-hud-interactive:hover {
-    transform: none;
+
+  .editorial-surface-interactive {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms ease,
+      border-color 200ms ease,
+      background-color 200ms ease;
   }
-}
 
-/* Editorial subpage surfaces, rim-lights, lightweight hover spotlight, scrollbar helper & ticker marquee */
-.editorial-surface {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 1px 2px rgba(11, 19, 43, 0.04),
-    0 10px 24px -12px rgba(11, 19, 43, 0.10),
-    0 18px 38px -20px rgba(11, 19, 43, 0.12);
-}
+  .editorial-surface-interactive:hover {
+    transform: translateY(-2px);
+    border-color: rgba(166, 124, 30, 0.4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 2px 4px rgba(11, 18, 32, 0.05),
+      0 12px 26px -12px rgba(11, 18, 32, 0.12),
+      0 20px 42px -18px rgba(166, 124, 30, 0.16);
+  }
 
-html.dark .editorial-surface {
-  background-color: var(--bg-surface);
-  border: 1px solid rgba(212, 175, 55, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    0 12px 26px -14px rgba(0, 0, 0, 0.62),
-    0 20px 42px -20px rgba(0, 0, 0, 0.72);
-}
-
-.editorial-surface-interactive {
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms ease,
-    border-color 200ms ease,
-    background-color 200ms ease;
-}
-
-.editorial-surface-interactive:hover {
-  transform: translateY(-2px);
-  border-color: rgba(166, 124, 30, 0.40);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 2px 4px rgba(11, 18, 32, 0.05),
-    0 12px 26px -12px rgba(11, 18, 32, 0.12),
-    0 20px 42px -18px rgba(166, 124, 30, 0.16);
-}
-
-html.dark .editorial-surface-interactive:hover {
-  border-color: rgba(229, 199, 107, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(229, 199, 107, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.52),
-    0 16px 36px -16px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(229, 199, 107, 0.08);
+  html.dark .editorial-surface-interactive:hover {
+    border-color: rgba(229, 199, 107, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(229, 199, 107, 0.22),
+      0 2px 6px rgba(0, 0, 0, 0.52),
+      0 16px 36px -16px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(229, 199, 107, 0.08);
+  }
 }
 
 .hairline-divider {
@@ -512,7 +576,10 @@ html.dark .editorial-surface-interactive:hover {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .tilt-glass-card {
-    transition: transform 180ms ease-out, border-color 180ms ease, box-shadow 180ms ease;
+    transition:
+      transform 180ms ease-out,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
 
   .tilt-glass-card::before {
@@ -522,15 +589,22 @@ html.dark .editorial-surface-interactive:hover {
     border-radius: inherit;
     content: "";
     pointer-events: none;
-    background: radial-gradient(280px circle at var(--glare-x, 50%) var(--glare-y, 0%), rgba(229, 199, 107, 0.16), transparent 68%);
+    background: radial-gradient(
+      280px circle at var(--glare-x, 50%) var(--glare-y, 0%),
+      rgba(229, 199, 107, 0.16),
+      transparent 68%
+    );
     opacity: 0;
     transition: opacity 180ms ease;
   }
 
   .tilt-glass-card[data-tilt-active="true"] {
     border-color: color-mix(in srgb, var(--gold) 56%, var(--border-subtle));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 20px 46px -22px rgba(11, 19, 43, 0.34);
-    transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.86),
+      0 20px 46px -22px rgba(11, 19, 43, 0.34);
+    transform: perspective(1200px) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg)) translateY(-2px);
     will-change: transform;
   }
 
@@ -539,7 +613,9 @@ html.dark .editorial-surface-interactive:hover {
   }
 
   html.dark .tilt-glass-card[data-tilt-active="true"] {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 22px 50px -22px rgba(0, 0, 0, 0.8);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 22px 50px -22px rgba(0, 0, 0, 0.8);
   }
 }
 
@@ -667,18 +743,32 @@ html.dark .editorial-surface-interactive:hover {
 }
 
 @keyframes briefing-slide-image {
-  from { transform: scale(1); }
-  to { transform: scale(1.05); }
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
 }
 
 @keyframes briefing-image-crossfade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes briefing-slide-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .briefing-slide-image {
@@ -722,5 +812,3 @@ html.dark .editorial-surface-interactive:hover {
     animation: none;
   }
 }
-
-

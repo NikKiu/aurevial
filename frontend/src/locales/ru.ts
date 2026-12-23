@@ -159,6 +159,16 @@ export const ru: TranslationDictionary = {
       "Пять ключевых индексов, прозрачный скоринг 0–100, отобранные новости и синхронизируемый список избранного.",
     ctaMarket: "Открыть обзор рынка",
     ctaNews: "Перейти к новостям",
+    ctaBriefing: "Слушать брифинг",
+    valueStripAria: "Что даёт Aurevial",
+    valueProps: {
+      signalsTitle: "Сигналы рынка",
+      signalsMeta: "Оценка 0–100",
+      newsTitle: "Новостной хаб",
+      newsMeta: "DE · EN · RU",
+      briefingTitle: "Аудиобрифинг",
+      briefingMeta: "Каждый день",
+    },
     chartPins: {
       news: "Новостной импульс",
       watchlist: "Синхр. портфеля",

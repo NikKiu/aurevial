@@ -22,13 +22,13 @@ export function ThemeToggle() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
   if (!mounted) {
     return (
       <div
-        className="inline-flex h-8 w-[92px] items-center rounded-lg border border-line bg-surface p-0.5"
+        className="inline-flex h-8 w-[88px] items-center rounded-lg border border-line bg-surface p-px"
         aria-hidden="true"
       />
     );
@@ -36,7 +36,7 @@ export function ThemeToggle() {
 
   return (
     <div
-      className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5"
+      className="inline-flex h-8 items-center rounded-lg border border-line bg-surface p-px"
       role="group"
       aria-label={t.theme.groupAria}
     >

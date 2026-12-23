@@ -154,6 +154,16 @@ export interface TranslationDictionary {
     sublineMobile: string;
     ctaMarket: string;
     ctaNews: string;
+    ctaBriefing: string;
+    valueStripAria: string;
+    valueProps: {
+      signalsTitle: string;
+      signalsMeta: string;
+      newsTitle: string;
+      newsMeta: string;
+      briefingTitle: string;
+      briefingMeta: string;
+    };
     chartPins: {
       news: string;
       watchlist: string;

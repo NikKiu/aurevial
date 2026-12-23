@@ -82,7 +82,10 @@ export function TickerAutocomplete({
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
         setOpen(false);
         setActiveIndex(-1);
       }
@@ -229,7 +232,8 @@ export function TickerAutocomplete({
   };
 
   const trimmedLen = query.trim().length;
-  const showDropdown = open && trimmedLen >= 2 && (loading || results.length > 0 || hasSearched);
+  const showDropdown =
+    open && trimmedLen >= 2 && (loading || results.length > 0 || hasSearched);
   const isNavbar = variant === "navbar";
   const isMobileNav = variant === "mobile-nav";
   const isPageLarge = variant === "page";
@@ -237,10 +241,10 @@ export function TickerAutocomplete({
   const inputPadding = isNavbar
     ? "py-1.5 pl-8 pr-7 text-xs"
     : isMobileNav
-    ? "py-2 pl-9 pr-9 text-sm"
-    : isPageLarge
-    ? "py-3.5 pl-11 pr-10 text-sm sm:text-base"
-    : "py-2.5 pl-10 pr-9 text-sm";
+      ? "py-2 pl-9 pr-9 text-sm"
+      : isPageLarge
+        ? "py-3.5 pl-11 pr-10 text-sm sm:text-base"
+        : "py-2.5 pl-10 pr-9 text-sm";
 
   const inputSurface = isMobileNav ? "bg-canvas" : "bg-surface";
   const inputRadius = isNavbar || isMobileNav ? "rounded-lg" : "rounded-xl";
@@ -251,7 +255,11 @@ export function TickerAutocomplete({
   return (
     <div ref={containerRef} className="relative w-full">
       <form onSubmit={(e) => void handleSubmit(e)} role="search" noValidate>
-        <div className={showSubmitButton ? "flex flex-col gap-2 sm:flex-row" : "relative"}>
+        <div
+          className={
+            showSubmitButton ? "flex flex-col gap-2 sm:flex-row" : "relative"
+          }
+        >
           <div className="relative flex-1">
             <Search
               className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted ${iconLeft} ${iconSize}`}
@@ -283,14 +291,19 @@ export function TickerAutocomplete({
                 scheduleSearch(next);
               }}
               onFocus={() => {
-                if (trimmedLen >= 2 && (results.length > 0 || hasSearched || loading)) {
+                if (
+                  trimmedLen >= 2 &&
+                  (results.length > 0 || hasSearched || loading)
+                ) {
                   setOpen(true);
                 }
               }}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
               className={`w-full border text-ink placeholder:text-ink-muted transition focus:outline-none ${inputRadius} ${inputSurface} ${inputPadding} ${
-                error ? "border-negative focus:border-negative" : "border-line focus:border-brand"
+                error
+                  ? "border-negative focus:border-negative"
+                  : "border-line focus:border-brand"
               }`}
             />
 
@@ -315,11 +328,14 @@ export function TickerAutocomplete({
 
             {showDropdown && (
               <div
-                className={`absolute top-full z-40 mt-1.5 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-xl ${dropdownAlign}`}
+                className={`absolute top-full z-40 mt-1.5 overflow-hidden rounded-xl border border-line-strong bg-elevated shadow-xl ${dropdownAlign}`}
               >
                 {loading && results.length === 0 ? (
                   <div className="flex items-center gap-2 px-4 py-3 text-xs text-ink-secondary">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" aria-hidden="true" />
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin text-brand"
+                      aria-hidden="true"
+                    />
                     <span>{t.search.searching}</span>
                   </div>
                 ) : results.length === 0 ? (
@@ -350,7 +366,7 @@ export function TickerAutocomplete({
                               navigateToSymbol(item.symbol);
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${
-                              active ? "bg-brand-soft" : "hover:bg-elevated"
+                              active ? "bg-brand-soft" : "hover:bg-canvas"
                             }`}
                           >
                             <div className="min-w-0 flex-1">
@@ -363,7 +379,7 @@ export function TickerAutocomplete({
                                 {item.name}
                               </p>
                             </div>
-                            <span className="shrink-0 rounded-md border border-line bg-elevated px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-ink-muted">
+                            <span className="shrink-0 rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-ink-muted">
                               {item.exchange} · {item.type}
                             </span>
                           </button>
@@ -395,7 +411,7 @@ export function TickerAutocomplete({
             role="alert"
             className={
               isNavbar
-                ? "absolute left-0 top-full z-40 mt-1 rounded-md border border-negative-border bg-surface px-2.5 py-1 text-[11px] text-negative shadow-sm"
+                ? "absolute left-0 top-full z-40 mt-1 rounded-md border border-negative-border bg-elevated px-2.5 py-1 text-[11px] text-negative shadow-sm"
                 : "mt-1.5 text-xs text-negative"
             }
           >
