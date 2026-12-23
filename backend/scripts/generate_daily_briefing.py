@@ -211,6 +211,30 @@ _ANY_BRACKET_RE = re.compile(r"\[[^\]]*\]")
 _BULLET_PREFIX_RE = re.compile(r"(?m)^\s*(?:[-*•>]+|#{1,6})\s+")
 _TRAILING_PUNCT_RE = re.compile(r"[,;:\-–—]+$")
 _LATIN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9&.\-]*")
+_META_PREAMBLE_RE = re.compile(
+    r"^\s*(?:here\s+(?:is|comes)\s+(?:the\s+)?(?:script|briefing)|"
+    r"here['’]s\s+(?:the\s+)?(?:script|briefing)|here\s+you\s+go|"
+    r"this\s+is\s+(?:the\s+)?(?:script|briefing)|"
+    r"hier\s+(?:ist|kommt|folgt)\s+(?:das\s+)?(?:skript|briefing)|"
+    r"das\s+(?:folgende\s+)?skript|вот\s+(?:сценарий|текст)(?:\s+брифинга)?|"
+    r"(?:sure|certainly|of course|natürlich|gerne|конечно))\b",
+    re.IGNORECASE,
+)
+_SPEAKER_LABEL_RE = re.compile(
+    r"\b(?:moderator(?:in)?|presenter|host|speaker|sprecher(?:in)?|"
+    r"ведущий|ведущая|диктор|модератор)\s*[:：]",
+    re.IGNORECASE,
+)
+_META_INSTRUCTION_RE = re.compile(
+    r"\b(?:read\s+the\s+following|speak\s+like|lies\s+den\s+folgenden|"
+    r"sprich\s+wie|прочитай\s+следующий|говори\s+как)\b",
+    re.IGNORECASE,
+)
+_STAGE_DIRECTION_RE = re.compile(
+    r"\[[^\]]{0,80}\]|\(\s*(?:pause|beat|laughs?|sighs?|пауза|смех)\s*\)|"
+    r"[*_`]{1,3}[^*_`\n]+[*_`]{1,3}",
+    re.IGNORECASE,
+)
 
 _RU_TERM_TRANSLIT: tuple[tuple[str, str], ...] = (
     ("Aurevial", "Ауревиаль"),
@@ -317,6 +341,11 @@ def _format_spoken_date(now: datetime, lang: NewsLanguage) -> str:
 
 BERLIN_TZ = ZoneInfo("Europe/Berlin")
 BriefingEdition = Literal["morning", "noon", "evening"]
+TIME_GREETINGS: dict[NewsLanguage, dict[BriefingEdition, str]] = {
+    "de": {"morning": "Guten Morgen", "noon": "Guten Mittag", "evening": "Guten Abend"},
+    "en": {"morning": "Good morning", "noon": "Good afternoon", "evening": "Good evening"},
+    "ru": {"morning": "Доброе утро", "noon": "Добрый день", "evening": "Добрый вечер"},
+}
 
 
 def get_briefing_edition(now: datetime) -> BriefingEdition:
@@ -331,24 +360,7 @@ def get_briefing_edition(now: datetime) -> BriefingEdition:
 
 def _get_time_greeting(now: datetime, lang: NewsLanguage) -> str:
     edition = get_briefing_edition(now)
-    greetings: dict[NewsLanguage, dict[BriefingEdition, str]] = {
-        "de": {
-            "morning": "Guten Morgen",
-            "noon": "Guten Mittag",
-            "evening": "Guten Abend",
-        },
-        "en": {
-            "morning": "Good morning",
-            "noon": "Good afternoon",
-            "evening": "Good evening",
-        },
-        "ru": {
-            "morning": "Доброе утро",
-            "noon": "Добрый день",
-            "evening": "Добрый вечер",
-        },
-    }
-    return greetings[lang][edition]
+    return TIME_GREETINGS[lang][edition]
 
 
 def _strip_noise_for_speech(text: str, lang: NewsLanguage) -> str:
@@ -379,6 +391,18 @@ def _sanitize_spoken_tts_text(text: str) -> str:
     cleaned = _COLON_RE.sub(" — ", cleaned)
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
     return cleaned
+
+
+def _contains_generated_meta(text: str) -> bool:
+    return any(
+        pattern.search(text)
+        for pattern in (
+            _META_PREAMBLE_RE,
+            _SPEAKER_LABEL_RE,
+            _META_INSTRUCTION_RE,
+            _STAGE_DIRECTION_RE,
+        )
+    )
 
 
 def build_full_briefing_tts_text(segments: list[DraftSegment]) -> str:
@@ -898,7 +922,16 @@ async def smooth_segments_with_gemini(
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.45, "responseMimeType": "application/json"},
+        "generationConfig": {
+            "temperature": 0.45,
+            "responseMimeType": "application/json",
+            "responseJsonSchema": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": len(segments),
+                "maxItems": len(segments),
+            },
+        },
     }
     try:
         resp = await _post_gemini_with_retry(
@@ -933,10 +966,18 @@ async def smooth_segments_with_gemini(
                 return segments
             if re.search(r"(?m)^\s*(?:[-*#>] |\d+[.)] )|```", candidate):
                 return segments
+            if _contains_generated_meta(candidate):
+                logger.warning("Gemini smoothing returned meta text for %s; using deterministic copy.", lang)
+                return segments
             cleaned = _sanitize_spoken_tts_text(candidate)
             orig_words = max(1, len(seg.text.split()))
             new_words = len(cleaned.split())
             if not cleaned:
+                return segments
+            if seg.topic == "overview" and not cleaned.casefold().startswith(
+                TIME_GREETINGS[lang][edition].casefold()
+            ):
+                logger.warning("Gemini intro omitted the expected greeting for %s; using deterministic copy.", lang)
                 return segments
             if seg.topic not in ("overview", "summary"):
                 sentence_count = len(re.findall(r"[.!?](?:\s|$)", cleaned))
@@ -1148,13 +1189,13 @@ async def synthesize_gemini_briefing_mp3(
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     logger.info(
-        "Sending single Gemini TTS request for %s (model=%s, voice=%s, chars=%d, opening=%r)",
+        "Sending single Gemini TTS request for %s (model=%s, voice=%s, chars=%d)",
         lang.upper(),
         model,
         voice_name,
         len(spoken_text),
-        spoken_text[:90],
     )
+    logger.info("Gemini TTS payload opening (first 160 chars): %s", spoken_text[:160])
     response = await _post_gemini_with_retry(
         url=url,
         api_key=api_key,
@@ -1344,6 +1385,11 @@ async def generate_for_language(
                         _sanitize_spoken_tts_text(seg.text),
                         lang=lang,
                         voice=candidate_voice,
+                    )
+                    logger.info(
+                        "edge-tts payload for segment %d (first 160 chars): %s",
+                        seg_idx + 1,
+                        tts_text[:160],
                     )
                     raw_mp3 = await synthesize_segment_mp3(
                         tts_text,
