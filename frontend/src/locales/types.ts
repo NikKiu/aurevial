@@ -437,6 +437,7 @@ export interface TranslationDictionary {
         dateLabel: string;
         generatedAtLabel: string;
         loadingLabel: string;
+        audioLoadError: string;
         unavailableTitle: string;
         unavailableBody: string;
         retryButton: string;
