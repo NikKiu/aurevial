@@ -16,7 +16,7 @@ permissions:
 jobs:
   generate-briefing:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check Europe/Berlin schedule window
         id: schedule_guard
@@ -66,6 +66,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+          ffmpeg -hide_banner -version | head -n 1
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libmp3lame
 
       - name: Generate and upload daily briefings
         if: steps.schedule_guard.outputs.should_run == 'true'
@@ -74,9 +76,25 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          BRIEFING_RETENTION_DAYS: ${{ vars.BRIEFING_RETENTION_DAYS }}
         run: |
           python backend/scripts/generate_daily_briefing.py --langs "${{ inputs.langs || 'de,en,ru' }}"
 
       - name: Verify generated files
         if: steps.schedule_guard.outputs.should_run == 'true'
-        run: ls -lh frontend/public/briefing/
+        run: |
+          ls -lh frontend/public/briefing/
+          python - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path("frontend/public/briefing")
+          failed = False
+          for manifest_path in sorted(root.glob("briefing-*.json")):
+              audio_file = json.loads(manifest_path.read_text(encoding="utf-8"))["audioFile"]
+              head = (root / audio_file).read_bytes()[:12]
+              is_mp3 = head[:3] == b"ID3" or (len(head) >= 2 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0)
+              is_wav = head[:4] == b"RIFF" and head[8:12] == b"WAVE"
+              ok = (audio_file.endswith(".mp3") and is_mp3) or (audio_file.endswith(".wav") and is_wav)
+              print(f"{audio_file}: {head.hex(' ')} -> {'OK' if ok else 'MISMATCH'}")
+              failed |= not ok
+          sys.exit(1 if failed else 0)
+          PY

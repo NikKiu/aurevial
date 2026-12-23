@@ -1,5 +1,6 @@
 from collections import deque
 from dataclasses import dataclass
+import ipaddress
 import logging
 import math
 import os
@@ -263,10 +264,13 @@ def _extract_client_ip(request: Request, trust_proxy_headers: bool) -> str:
     if trust_proxy_headers:
         forwarded_for = request.headers.get("x-forwarded-for")
         if forwarded_for:
-            first_hop = forwarded_for.split(",", 1)[0].strip()
-            cleaned = sanitize_text(first_hop, max_length=64)
-            if cleaned:
-                return cleaned
+            # Leading hops are client-controlled; the trusted proxy appends the real peer last.
+            for hop in reversed(forwarded_for.split(",")):
+                candidate = hop.strip()
+                try:
+                    return str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    continue
     if request.client and request.client.host:
         return sanitize_text(request.client.host, max_length=64) or "unknown"
     return "unknown"

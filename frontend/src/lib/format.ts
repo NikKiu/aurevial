@@ -1,4 +1,8 @@
-import { getIntlLocale, type AppLocale } from "@/locales";
+import {
+  getIntlLocale,
+  type AppLocale,
+  type TranslationDictionary,
+} from "@/locales";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
@@ -12,7 +16,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 export function formatPrice(
   value: number | null | undefined,
   currency = "USD",
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -37,7 +41,7 @@ export function formatPrice(
 
 export function formatIndexPoints(
   value: number | null | undefined,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -52,7 +56,7 @@ export function formatPercent(
   value: number | null | undefined,
   signed = true,
   decimals = 2,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -68,7 +72,7 @@ export function formatPercent(
 export function formatCompactNumber(
   value: number | null | undefined,
   currency?: string,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -86,7 +90,7 @@ export function formatCompactNumber(
 export function formatDecimal(
   value: number | null | undefined,
   decimals = 2,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
@@ -97,7 +101,10 @@ export function formatDecimal(
   });
 }
 
-export function formatDateShort(isoDate: string, locale: AppLocale = "de"): string {
+export function formatDateShort(
+  isoDate: string,
+  locale: AppLocale = "de",
+): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
@@ -108,7 +115,10 @@ export function formatDateShort(isoDate: string, locale: AppLocale = "de"): stri
   }).format(parsed);
 }
 
-export function formatDateFull(isoDate: string, locale: AppLocale = "de"): string {
+export function formatDateFull(
+  isoDate: string,
+  locale: AppLocale = "de",
+): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
@@ -122,7 +132,7 @@ export function formatDateFull(isoDate: string, locale: AppLocale = "de"): strin
 
 export function formatTimestamp(
   isoString: string | null | undefined,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (!isoString) {
     return "—";
@@ -141,7 +151,7 @@ export function formatTimestamp(
 
 export function formatRelativeTime(
   isoString: string | null | undefined,
-  locale: AppLocale = "de"
+  locale: AppLocale = "de",
 ): string {
   if (!isoString) {
     return "";
@@ -152,34 +162,42 @@ export function formatRelativeTime(
   }
   const diffSeconds = Math.floor((Date.now() - parsed.getTime()) / 1000);
   if (diffSeconds < 60) {
-    return locale === "en" ? "just now" : locale === "ru" ? "только что" : "gerade eben";
+    return locale === "en"
+      ? "just now"
+      : locale === "ru"
+        ? "только что"
+        : "gerade eben";
   }
   const diffMinutes = Math.floor(diffSeconds / 60);
   if (diffMinutes < 60) {
     return locale === "en"
       ? `${diffMinutes}m ago`
       : locale === "ru"
-      ? `${diffMinutes} мин. назад`
-      : `vor ${diffMinutes} Min.`;
+        ? `${diffMinutes} мин. назад`
+        : `vor ${diffMinutes} Min.`;
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
     return locale === "en"
       ? `${diffHours}h ago`
       : locale === "ru"
-      ? `${diffHours} ч. назад`
-      : `vor ${diffHours} Std.`;
+        ? `${diffHours} ч. назад`
+        : `vor ${diffHours} Std.`;
   }
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays === 1) {
-    return locale === "en" ? "yesterday" : locale === "ru" ? "вчера" : "gestern";
+    return locale === "en"
+      ? "yesterday"
+      : locale === "ru"
+        ? "вчера"
+        : "gestern";
   }
   if (diffDays < 7) {
     return locale === "en"
       ? `${diffDays}d ago`
       : locale === "ru"
-      ? `${diffDays} дн. назад`
-      : `vor ${diffDays} Tagen`;
+        ? `${diffDays} дн. назад`
+        : `vor ${diffDays} Tagen`;
   }
   return new Intl.DateTimeFormat(getIntlLocale(locale), {
     day: "2-digit",
@@ -187,16 +205,14 @@ export function formatRelativeTime(
   }).format(parsed);
 }
 
-export function translateRecommendationKey(key: string | null | undefined): string {
+export function translateRecommendationKey(
+  key: string | null | undefined,
+  labels: TranslationDictionary["ratings"],
+): string {
   if (!key) return "—";
-  const map: Record<string, string> = {
-    strong_buy: "Strong Buy",
-    buy: "Buy",
-    outperform: "Outperform",
-    hold: "Hold",
-    underperform: "Underperform",
-    sell: "Sell",
-    strong_sell: "Strong Sell",
-  };
-  return map[key.toLowerCase()] || key.replace(/_/g, " ");
+  const normalized =
+    key.toLowerCase() as keyof TranslationDictionary["ratings"];
+  return Object.prototype.hasOwnProperty.call(labels, normalized)
+    ? labels[normalized]
+    : key.replace(/_/g, " ");
 }

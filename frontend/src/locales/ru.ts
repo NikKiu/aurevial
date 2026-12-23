@@ -93,6 +93,21 @@ export const ru: TranslationDictionary = {
     negative: "Негативно",
     risk: "Риск",
   },
+  signals: {
+    strongBuy: "Активно покупать",
+    watch: "Наблюдать",
+    hold: "Держать",
+    avoid: "Избегать",
+  },
+  ratings: {
+    strong_buy: "Активно покупать",
+    buy: "Покупать",
+    outperform: "Лучше рынка",
+    hold: "Держать",
+    underperform: "Хуже рынка",
+    sell: "Продавать",
+    strong_sell: "Активно продавать",
+  },
   feedback: {
     notFoundWithTicker: "Тикер «{ticker}» не найден",
     notFoundGeneric: "Запись не найдена",
@@ -493,6 +508,10 @@ export const ru: TranslationDictionary = {
         webglFallback: "3D-превью в упрощённом режиме",
         canvasAria:
           "Минималистичный 3D-панда-ведущий в костюме для дневного брифинга Aurevial",
+        staleEdition: "Выпуск от {time} – скоро новый",
+        affectsWatchlist: "Касается: {tickers}",
+        watchlistJumpsAria: "Сегменты по вашему списку наблюдения",
+        watchlistJumpAria: "Перейти к сегменту: {headline}",
       },
     },
     guestBanner:

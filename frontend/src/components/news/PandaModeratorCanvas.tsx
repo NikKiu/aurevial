@@ -54,7 +54,9 @@ function detectWebGLSupport(): boolean {
       canvas.getContext("webgl") ||
       canvas.getContext("experimental-webgl");
     if (!gl) return false;
-    const ext = (gl as WebGLRenderingContext).getExtension("WEBGL_lose_context");
+    const ext = (gl as WebGLRenderingContext).getExtension(
+      "WEBGL_lose_context",
+    );
     ext?.loseContext();
     return true;
   } catch {
@@ -79,10 +81,10 @@ function StaticPandaFallback({
   const tie = isDark ? "#D8B75E" : "#C9A84C";
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-3 pt-6 pb-2">
+    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-3 pt-10 pb-2">
       <svg
         viewBox="0 0 220 200"
-        className={`h-full max-h-[172px] w-auto transition-transform duration-700 ${
+        className={`min-h-0 max-h-[200px] w-auto flex-1 transition-transform duration-700 ${
           isPlaying ? "scale-[1.015]" : ""
         }`}
         aria-hidden="true"
@@ -102,7 +104,10 @@ function StaticPandaFallback({
         <path d="M130 134 L110 148 L124 149 Z" fill="#ECEAE3" />
         {/* Champagne-Gold Windsor knot & slender tie */}
         <path d="M104 143 L116 143 L113.5 152 L106.5 152 Z" fill={tie} />
-        <path d="M106.5 152 L113.5 152 L117.5 190 L110 198 L102.5 190 Z" fill={tie} />
+        <path
+          d="M106.5 152 L113.5 152 L117.5 190 L110 198 L102.5 190 Z"
+          fill={tie}
+        />
         {/* Fine Champagne-Gold tie clip */}
         <rect x="104" y="168" width="12" height="1.8" rx="0.9" fill="#E5C76B" />
         {/* Matte charcoal ears */}
@@ -119,17 +124,49 @@ function StaticPandaFallback({
           strokeWidth="1"
         />
         {/* Calm tilted oval eye patches */}
-        <ellipse cx="89" cy="82" rx="14" ry="12" transform="rotate(-12 89 82)" fill={charcoal} />
-        <ellipse cx="131" cy="82" rx="14" ry="12" transform="rotate(12 131 82)" fill={charcoal} />
+        <ellipse
+          cx="89"
+          cy="82"
+          rx="14"
+          ry="12"
+          transform="rotate(-12 89 82)"
+          fill={charcoal}
+        />
+        <ellipse
+          cx="131"
+          cy="82"
+          rx="14"
+          ry="12"
+          transform="rotate(12 131 82)"
+          fill={charcoal}
+        />
         {/* Calm obsidian eyes with ONE soft glint each */}
         <circle cx="91" cy="82" r="4.3" fill="#0E1117" />
-        <circle cx="92.4" cy="80.6" r="1.15" fill="#F5F1E6" fillOpacity="0.52" />
+        <circle
+          cx="92.4"
+          cy="80.6"
+          r="1.15"
+          fill="#F5F1E6"
+          fillOpacity="0.52"
+        />
         <circle cx="129" cy="82" r="4.3" fill="#0E1117" />
-        <circle cx="130.4" cy="80.6" r="1.15" fill="#F5F1E6" fillOpacity="0.52" />
+        <circle
+          cx="130.4"
+          cy="80.6"
+          r="1.15"
+          fill="#F5F1E6"
+          fillOpacity="0.52"
+        />
         {/* Minimalist nose */}
         <ellipse cx="110" cy="99" rx="5.5" ry="3.4" fill={charcoal} />
         {/* Single soft oval mouth */}
-        <ellipse cx="110" cy="109" rx="5" ry={isPlaying ? 3.5 : 1.1} fill={charcoal} />
+        <ellipse
+          cx="110"
+          cy="109"
+          rx="5"
+          ry={isPlaying ? 3.5 : 1.1}
+          fill={charcoal}
+        />
       </svg>
       <span className="mt-1 rounded-full bg-surface/75 px-2 py-0.5 font-mono text-[9px] text-ink-muted">
         {fallbackLabel}
@@ -145,7 +182,17 @@ interface PandaRigProps {
   reducedMotion: boolean;
 }
 
-function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRigProps) {
+// Square stage framing: ears top ~18% below the upper edge, shoulders fully inside, torso runs out at the bottom.
+const RIG_BASE_Y = -0.21;
+const CAMERA_POSITION: [number, number, number] = [0, 0, 4.15];
+const CAMERA_FOV = 28;
+
+function PandaRig({
+  analyserRef,
+  isPlayingRef,
+  isDark,
+  reducedMotion,
+}: PandaRigProps) {
   const rootGroupRef = useRef<THREE.Group | null>(null);
   const torsoGroupRef = useRef<THREE.Group | null>(null);
   const headGroupRef = useRef<THREE.Group | null>(null);
@@ -315,7 +362,10 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
       let rms = 0;
       if (analyser) {
         const needed = analyser.fftSize;
-        if (!audioBufferRef.current || audioBufferRef.current.length !== needed) {
+        if (
+          !audioBufferRef.current ||
+          audioBufferRef.current.length !== needed
+        ) {
           audioBufferRef.current = new Uint8Array(new ArrayBuffer(needed));
         }
         const buf = audioBufferRef.current;
@@ -337,7 +387,9 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
         if (silentFramesRef.current > 15) {
           const cadence = Math.max(
             0,
-            Math.sin(t * 8.6) * 0.5 + Math.sin(t * 13.1) * 0.28 + Math.sin(t * 3.7) * 0.22
+            Math.sin(t * 8.6) * 0.5 +
+              Math.sin(t * 13.1) * 0.28 +
+              Math.sin(t * 3.7) * 0.22,
           );
           targetMouth = Math.min(0.68, cadence * 0.54);
         }
@@ -360,7 +412,7 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
     }
 
     if (reducedMotion) {
-      if (rootGroupRef.current) rootGroupRef.current.position.y = -0.12;
+      if (rootGroupRef.current) rootGroupRef.current.position.y = RIG_BASE_Y;
       if (torsoGroupRef.current) torsoGroupRef.current.scale.set(1, 1, 1);
       if (headGroupRef.current) headGroupRef.current.rotation.set(0, 0, 0);
       if (leftEyeGroupRef.current) leftEyeGroupRef.current.scale.y = 1;
@@ -371,10 +423,14 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
     // Calm, steady breathing
     const breath = Math.sin(t * (playing ? 1.55 : 1.15));
     if (rootGroupRef.current) {
-      rootGroupRef.current.position.y = -0.12 + breath * 0.011;
+      rootGroupRef.current.position.y = RIG_BASE_Y + breath * 0.011;
     }
     if (torsoGroupRef.current) {
-      torsoGroupRef.current.scale.set(1 + breath * 0.004, 1 + breath * 0.008, 1);
+      torsoGroupRef.current.scale.set(
+        1 + breath * 0.004,
+        1 + breath * 0.008,
+        1,
+      );
     }
 
     // Subtle speaking nod & serene idle gaze
@@ -390,9 +446,12 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
         : Math.sin(t * 0.6) * 0.008;
 
       const headLerp = 1 - Math.exp(-4.8 * dt);
-      headGroupRef.current.rotation.x += (targetRotX - headGroupRef.current.rotation.x) * headLerp;
-      headGroupRef.current.rotation.y += (targetRotY - headGroupRef.current.rotation.y) * headLerp;
-      headGroupRef.current.rotation.z += (targetRotZ - headGroupRef.current.rotation.z) * headLerp;
+      headGroupRef.current.rotation.x +=
+        (targetRotX - headGroupRef.current.rotation.x) * headLerp;
+      headGroupRef.current.rotation.y +=
+        (targetRotY - headGroupRef.current.rotation.y) * headLerp;
+      headGroupRef.current.rotation.z +=
+        (targetRotZ - headGroupRef.current.rotation.z) * headLerp;
     }
 
     // Deterministic calm blinking every 4.0–6.2 seconds
@@ -417,7 +476,7 @@ function PandaRig({ analyserRef, isPlayingRef, isDark, reducedMotion }: PandaRig
   });
 
   return (
-    <group ref={rootGroupRef} position={[0, -0.12, 0]}>
+    <group ref={rootGroupRef} position={[0, RIG_BASE_Y, 0]}>
       {/* Tailored Midnight-Navy Suit Bust & Champagne-Gold Tie */}
       <group ref={torsoGroupRef} position={[0, -0.68, 0]}>
         {/* Main suit torso */}
@@ -604,7 +663,11 @@ function PandaModeratorCanvasInner({
   }, []);
 
   const fallback = (
-    <StaticPandaFallback isDark={isDark} isPlaying={isPlaying} fallbackLabel={fallbackLabel} />
+    <StaticPandaFallback
+      isDark={isDark}
+      isPlaying={isPlaying}
+      fallbackLabel={fallbackLabel}
+    />
   );
 
   if (!webglAvailable) {
@@ -616,7 +679,12 @@ function PandaModeratorCanvasInner({
       <div className="h-full w-full" role="img" aria-label={canvasAriaLabel}>
         <Canvas
           dpr={[1, 1.5]}
-          camera={{ position: [0, 0.12, 3.35], fov: 30, near: 0.1, far: 30 }}
+          camera={{
+            position: CAMERA_POSITION,
+            fov: CAMERA_FOV,
+            near: 0.1,
+            far: 30,
+          }}
           gl={{
             antialias: true,
             alpha: true,
@@ -631,22 +699,46 @@ function PandaModeratorCanvasInner({
               <ambientLight intensity={0.42} color="#D4DCEE" />
               <hemisphereLight args={["#ECEEF4", "#0D1528", 0.56]} />
               {/* Key */}
-              <directionalLight position={[2.6, 3.4, 4.0]} intensity={1.38} color="#FFF8EC" />
+              <directionalLight
+                position={[2.6, 3.4, 4.0]}
+                intensity={1.38}
+                color="#FFF8EC"
+              />
               {/* Fill */}
-              <directionalLight position={[-3.2, 1.2, 2.4]} intensity={0.58} color="#9BB0D8" />
+              <directionalLight
+                position={[-3.2, 1.2, 2.4]}
+                intensity={0.58}
+                color="#9BB0D8"
+              />
               {/* Subtle Champagne-Gold Rim */}
-              <directionalLight position={[-0.8, 2.4, -3.4]} intensity={0.85} color="#E5C76B" />
+              <directionalLight
+                position={[-0.8, 2.4, -3.4]}
+                intensity={0.85}
+                color="#E5C76B"
+              />
             </>
           ) : (
             <>
               <ambientLight intensity={0.78} color="#FAF8F3" />
               <hemisphereLight args={["#FFFFFF", "#E6DFD0", 0.72]} />
               {/* Key */}
-              <directionalLight position={[2.5, 3.6, 4.2]} intensity={1.08} color="#FFFBF4" />
+              <directionalLight
+                position={[2.5, 3.6, 4.2]}
+                intensity={1.08}
+                color="#FFFBF4"
+              />
               {/* Fill */}
-              <directionalLight position={[-3.0, 1.4, 2.5]} intensity={0.55} color="#ECE6D8" />
+              <directionalLight
+                position={[-3.0, 1.4, 2.5]}
+                intensity={0.55}
+                color="#ECE6D8"
+              />
               {/* Subtle Rim */}
-              <directionalLight position={[-0.8, 2.2, -3.2]} intensity={0.52} color="#D8BE72" />
+              <directionalLight
+                position={[-0.8, 2.2, -3.2]}
+                intensity={0.52}
+                color="#D8BE72"
+              />
             </>
           )}
           <PandaRig

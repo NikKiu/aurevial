@@ -100,6 +100,21 @@ export interface TranslationDictionary {
     negative: string;
     risk: string;
   };
+  signals: {
+    strongBuy: string;
+    watch: string;
+    hold: string;
+    avoid: string;
+  };
+  ratings: {
+    strong_buy: string;
+    buy: string;
+    outperform: string;
+    hold: string;
+    underperform: string;
+    sell: string;
+    strong_sell: string;
+  };
   feedback: {
     notFoundWithTicker: string;
     notFoundGeneric: string;
@@ -443,6 +458,10 @@ export interface TranslationDictionary {
         retryButton: string;
         webglFallback: string;
         canvasAria: string;
+        staleEdition: string;
+        affectsWatchlist: string;
+        watchlistJumpsAria: string;
+        watchlistJumpAria: string;
       };
     };
     guestBanner: string;

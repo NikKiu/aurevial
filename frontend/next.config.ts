@@ -25,7 +25,10 @@ function resolveOptionalOrigin(rawUrl: string | undefined): string {
   }
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol === "https:" || (!isProduction && parsed.protocol === "http:")) {
+    if (
+      parsed.protocol === "https:" ||
+      (!isProduction && parsed.protocol === "http:")
+    ) {
       return parsed.origin;
     }
   } catch {
@@ -35,12 +38,24 @@ function resolveOptionalOrigin(rawUrl: string | undefined): string {
 }
 
 const apiOrigin = resolveApiOrigin(process.env.NEXT_PUBLIC_API_URL);
-const briefingOrigin = resolveOptionalOrigin(process.env.NEXT_PUBLIC_BRIEFING_BASE_URL);
+const briefingOrigin = resolveOptionalOrigin(
+  process.env.NEXT_PUBLIC_BRIEFING_BASE_URL,
+);
+
+if (isProduction && !(process.env.NEXT_PUBLIC_BRIEFING_BASE_URL || "").trim()) {
+  console.warn(
+    "[aurevial] NEXT_PUBLIC_BRIEFING_BASE_URL is not set: the daily briefing will serve the stale files " +
+      "bundled in /briefing instead of the latest Supabase uploads. " +
+      "Set it to https://<project-ref>.supabase.co/storage/v1/object/public/briefings.",
+  );
+}
 
 function isCoveredBySupabaseWildcard(origin: string): boolean {
   try {
     const parsed = new URL(origin);
-    return parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co");
+    return (
+      parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co")
+    );
   } catch {
     return false;
   }
@@ -52,7 +67,9 @@ if (apiOrigin) {
 }
 connectSrcParts.push("https://*.supabase.co", "wss://*.supabase.co");
 const mediaSrcParts = ["'self'", "blob:", "https://*.supabase.co"];
-const rawSupabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const rawSupabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
 if (rawSupabaseUrl) {
   try {
     const parsedSupabase = new URL(rawSupabaseUrl);
@@ -121,7 +138,8 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=()",
+    value:
+      "camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=()",
   },
   {
     key: "X-DNS-Prefetch-Control",
@@ -134,7 +152,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   env: {
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
   },
   turbopack: {
     rules: {
