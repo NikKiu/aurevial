@@ -1,6 +1,10 @@
 export type AppLocale = "de" | "en" | "ru";
 
-export const SUPPORTED_LOCALES: readonly AppLocale[] = ["de", "en", "ru"] as const;
+export const SUPPORTED_LOCALES: readonly AppLocale[] = [
+  "de",
+  "en",
+  "ru",
+] as const;
 
 export const LOCALE_TO_INTL: Record<AppLocale, string> = {
   de: "de-DE",
@@ -431,6 +435,7 @@ export interface TranslationDictionary {
         captionsShowAria: string;
         captionsHideAria: string;
         dateLabel: string;
+        generatedAtLabel: string;
         loadingLabel: string;
         unavailableTitle: string;
         unavailableBody: string;
