@@ -102,7 +102,8 @@ export const ru: TranslationDictionary = {
     genericError: "Не удалось загрузить данные",
     coldStartHint:
       "Примечание: на бесплатных облачных тарифах (например, Render) сервер засыпает при простое. Холодный старт обычно занимает 20–50 секунд.",
-    deSuffixHintBefore: "Для немецких акций используйте тикер Yahoo Finance с суффиксом биржи",
+    deSuffixHintBefore:
+      "Для немецких акций используйте тикер Yahoo Finance с суффиксом биржи",
     deSuffixHintMiddle: "(например,",
     deSuffixHintAfter: ").",
     backendWakeupHint:
@@ -187,14 +188,16 @@ export const ru: TranslationDictionary = {
       "Каждый рейтинг от 0 до 100 складывается из целевых цен аналитиков, сентимента новостей и импульса цены. При отсутствии части данных веса перераспределяются пропорционально.",
     s2CardTitle: "Структура оценки (0–100 баллов)",
     s2Cta: "Все сигналы",
-    s2RedistributeNote: "Недостающие данные автоматически перевзвешиваются до 100 %.",
+    s2RedistributeNote:
+      "Недостающие данные автоматически перевзвешиваются до 100 %.",
     pillars: {
       analystLabel: "Потенциал и консенсус аналитиков",
       analystDetail: "Отклонение до средней цели и распределение Buy/Hold/Sell",
       sentimentLabel: "Тональность новостей",
       sentimentDetail: "Автоматический анализ свежих заголовков на DE/EN/RU",
       momentumLabel: "Импульс цены",
-      momentumDetail: "Доходность за 30 дней и отклонение от скользящей средней",
+      momentumDetail:
+        "Доходность за 30 дней и отклонение от скользящей средней",
     },
     signalMeanings: {
       strongBuy: "Сильный потенциал",
@@ -210,7 +213,8 @@ export const ru: TranslationDictionary = {
     s3MacroLabel: "Макроновость",
     s3FallbackNews: {
       n1Title: "Спрос на чипы выводит выручку дата-центров на новый рекорд",
-      n2Title: "ЕЦБ сигнализирует о спокойной ставке на фоне замедления инфляции",
+      n2Title:
+        "ЕЦБ сигнализирует о спокойной ставке на фоне замедления инфляции",
       n3Title: "Логистика и пошлины давят на циклический промышленный сектор",
     },
     s4Eyebrow: "Станция 04 · Вершина и старт",
@@ -227,8 +231,10 @@ export const ru: TranslationDictionary = {
     watchlistSyncCloud: "Синхронизация через Supabase",
     watchlistSyncLocal: "Гостевой режим · локально",
     watchlistCustomName: "Пользовательский тикер",
-    watchlistFooterAuth: "Тема оформления и избранное синхронизируются между устройствами.",
-    watchlistFooterGuest: "При входе локальный список автоматически переносится в ваш аккаунт.",
+    watchlistFooterAuth:
+      "Тема оформления и избранное синхронизируются между устройствами.",
+    watchlistFooterGuest:
+      "При входе локальный список автоматически переносится в ваш аккаунт.",
     heroTerminal: {
       badge: "ТЕРМИНАЛ · ПРЕВЬЮ",
       benchmarkLabel: "Динамика индекса",
@@ -246,26 +252,33 @@ export const ru: TranslationDictionary = {
       slidersAria: "Изменить компоненты оценки",
       scoreLabel: "Расчётный итоговый балл",
       formulaLabel: "Взвешенный расчёт",
-      disclaimer: "Примерные значения, не актуальная оценка и не инвестиционная рекомендация.",
+      disclaimer:
+        "Примерные значения, не актуальная оценка и не инвестиционная рекомендация.",
     },
     scoring: {
       formulaTitle: "Пример расчёта · Открытая формула",
-      formulaSubtitle: "Взвешенная итоговая оценка из трёх независимых источников",
+      formulaSubtitle:
+        "Взвешенная итоговая оценка из трёх независимых источников",
       exampleAnalyst: "Аналитики",
       exampleSentiment: "Сентимент",
       exampleMomentum: "Импульс",
       exampleResultLabel: "Итоговый балл",
-      redistributionTitle: "Автоматическое перераспределение при нехватке данных",
+      redistributionTitle:
+        "Автоматическое перераспределение при нехватке данных",
       redistributionBody:
         "Если по бумаге отсутствует часть данных (например, целевые цены аналитиков), оставшиеся компоненты автоматически масштабируются до 100 % — оценка не искажается.",
       matrixTitle: "Матрица решений · Как формируется сигнал",
       matrixDescriptions: {
-        strongBuy: "Сильный потенциал роста, позитивный новостной фон и устойчивый импульс.",
-        watch: "Конструктивная картина — перспективные кандидаты для наблюдения или входа.",
+        strongBuy:
+          "Сильный потенциал роста, позитивный новостной фон и устойчивый импульс.",
+        watch:
+          "Конструктивная картина — перспективные кандидаты для наблюдения или входа.",
         hold: "Сбалансированное соотношение риска и доходности, выжидательная позиция.",
-        avoid: "Слабый импульс, негативный фон или отсутствие поддержки аналитиков.",
+        avoid:
+          "Слабый импульс, негативный фон или отсутствие поддержки аналитиков.",
       },
-      footnote: "Оценка на основе данных — не является индивидуальной инвестиционной рекомендацией.",
+      footnote:
+        "Оценка на основе данных — не является индивидуальной инвестиционной рекомендацией.",
     },
     scrollCue: "Прокрутите для погружения",
     simulatedBadge: "Примерные данные",
@@ -284,7 +297,8 @@ export const ru: TranslationDictionary = {
   },
   market: {
     title: "Обзор рынка",
-    subtitle: "Мировые индексы, дневная сводка, лидеры роста/падения и новостной фон на одном экране.",
+    subtitle:
+      "Мировые индексы, дневная сводка, лидеры роста/падения и новостной фон на одном экране.",
     indicesAria: "Основные индексы",
     lastPriceUpdate: "Последнее обновление котировок",
     moodPrefix: "Настроение",
@@ -308,7 +322,8 @@ export const ru: TranslationDictionary = {
       headline: {
         bullish: "Конструктивный фон: ведущие индексы преимущественно в плюсе",
         neutral: "Смешанная динамика: рынки ищут чёткое направление",
-        bearish: "Осторожность на биржах: давление на ключевые фондовые индексы",
+        bearish:
+          "Осторожность на биржах: давление на ключевые фондовые индексы",
       },
       summaryCore: "В центре внимания сегодня: {indices}.",
       summaryCoreLimited:
@@ -326,7 +341,8 @@ export const ru: TranslationDictionary = {
       highlightTopGainer: "Лидер роста: {name} ({ticker}) — {pct}.",
       highlightTopLoser: "Наибольшее падение: {name} ({ticker}) — {pct}.",
       highlightImpulse: "Значимая новость ({publisher}): «{title}».",
-      highlightLimited: "Сейчас доступно ограниченное количество рыночных данных.",
+      highlightLimited:
+        "Сейчас доступно ограниченное количество рыночных данных.",
       sectionIndicesHeading: "Ключевые индексы и ширина рынка",
       sectionIndicesContent:
         "По всем {count} отслеживаемым индексам среднее дневное изменение составляет {avg}. Относительную силу демонстрирует {bestName} ({bestPct}), а замыкает список {worstName} ({worstPct}).",
@@ -375,7 +391,8 @@ export const ru: TranslationDictionary = {
     reasonNoData:
       "Недостаточно данных для автоматической оценки (нейтральная база 50).",
     analystUnavailable: "Целевые цены и рейтинги аналитиков недоступны.",
-    analystUpsideAndConsensus: "Потенциал {upside} до средней цели · {consensus}",
+    analystUpsideAndConsensus:
+      "Потенциал {upside} до средней цели · {consensus}",
     analystUpsideOnly: "Потенциал {upside} (без распределения рейтингов)",
     analystConsensusOnly: "{consensus} (без целевой цены)",
     analystConsensusPrefix: "Консенсус: {rating}",
@@ -384,7 +401,8 @@ export const ru: TranslationDictionary = {
     sentimentUnavailable: "Нет свежих заголовков для оценки новостного фона.",
     sentimentBreakdown:
       "{count} заголовков: {pos} позитивных, {neu} нейтральных, {neg} негативных",
-    momentumUnavailable: "Недостаточно исторических данных для расчёта импульса.",
+    momentumUnavailable:
+      "Недостаточно исторических данных для расчёта импульса.",
     momentumBoth: "Доходность 30д: {ret} · к {smaLabel}: {smaDist}",
     momentumReturnOnly: "Доходность 30д: {ret}",
     momentumSmaOnly: "Отклонение от {smaLabel}: {smaDist}",
@@ -415,22 +433,26 @@ export const ru: TranslationDictionary = {
         evening: "Добрый вечер",
       },
       headlineSuffix: "Ваш обзор рынков",
-      summaryLine: "В фокусе сегодня: {topics} — спокойно сгруппировано и детерминированно отобрано.",
-      summaryLineFallback: "Актуальные деловые и финансовые новости в одной спокойной сводке.",
+      summaryLine:
+        "В фокусе сегодня: {topics} — спокойно сгруппировано и детерминированно отобрано.",
+      summaryLineFallback:
+        "Актуальные деловые и финансовые новости в одной спокойной сводке.",
       window24h: "За последние 24 ч",
       windowCurrentFeed: "Текущая лента",
       evaluatedStats: "{articles} статей · {sources} источников учтено",
       scopeLabel: "Языки",
       scopeSubscribed: "Подписки",
       sentimentPulseTitle: "Пульс рыночных настроений",
-      sentimentBarAria: "Распределение тона: {positive} % позитивно, {neutral} % нейтрально, {negative} % негативно",
+      sentimentBarAria:
+        "Распределение тона: {positive} % позитивно, {neutral} % нейтрально, {negative} % негативно",
       sentimentIndexLabel: "Ср. балл",
       moodPositive: "Позитивный",
       moodNeutral: "Сбалансированный",
       moodNegative: "Осторожный",
       topEventsEyebrow: "Фокус дня",
       topEventsTitle: "Главные события сегодня",
-      topEventsHint: "Детерминированная приоритизация по темам, свежести и охвату источников — без внешних ИИ-запросов.",
+      topEventsHint:
+        "Детерминированная приоритизация по темам, свежести и охвату источников — без внешних ИИ-запросов.",
       topicsCountBadge: "Тем: {count}",
       sourcesCountBadge: "Источников: {count}",
       relatedCoverageTitle: "Связанные публикации",
@@ -438,10 +460,12 @@ export const ru: TranslationDictionary = {
       readEditorial: "Читать разбор",
       sectorPulseEyebrow: "Радар тем",
       sectorPulseTitle: "Пульс секторов",
-      sectorPulseHint: "Нажмите на плитку, чтобы сразу перейти к отфильтрованной ленте.",
+      sectorPulseHint:
+        "Нажмите на плитку, чтобы сразу перейти к отфильтрованной ленте.",
       sectorArticleCount: "Статей: {count}",
       sectorOpenAria: "Открыть тему {topic} в ленте ({count} статей)",
-      emptyBriefing: "Для выбранного языка сейчас нет статей для формирования брифинга.",
+      emptyBriefing:
+        "Для выбранного языка сейчас нет статей для формирования брифинга.",
       showAllLanguages: "Показать все языки",
       player: {
         eyebrow: "Аудио Aurevial",
@@ -459,13 +483,15 @@ export const ru: TranslationDictionary = {
         captionsShowAria: "Показать субтитры",
         captionsHideAria: "Скрыть субтитры",
         dateLabel: "Выпуск · {date}",
+        generatedAtLabel: "Обновлено: {time}",
         loadingLabel: "Загрузка аудио-брифинга …",
         unavailableTitle: "Аудио-брифинг пока недоступен",
         unavailableBody:
           "Для языка {lang} файл брифинга пока не готов. Выберите другой язык или повторите попытку позже.",
         retryButton: "Повторить",
         webglFallback: "3D-превью в упрощённом режиме",
-        canvasAria: "Минималистичный 3D-панда-ведущий в костюме для дневного брифинга Aurevial",
+        canvasAria:
+          "Минималистичный 3D-панда-ведущий в костюме для дневного брифинга Aurevial",
       },
     },
     guestBanner:
@@ -477,7 +503,8 @@ export const ru: TranslationDictionary = {
     languageFilterLabel: "Язык:",
     topicFilterLabel: "Тема:",
     allTopics: "Все темы",
-    emptyFiltered: "По выбранным параметрам сейчас не найдено подходящих статей.",
+    emptyFiltered:
+      "По выбранным параметрам сейчас не найдено подходящих статей.",
     resetFilters: "Сбросить фильтры",
     filteredArticlesCount: "Найдено: {count}",
     scopedFilterAria: "Быстрые фильтры по вашим подпискам",
@@ -547,7 +574,8 @@ export const ru: TranslationDictionary = {
         "Не удалось сохранить в Supabase. Проверьте соединение и наличие таблицы user_news_preferences.",
       loadFailedMessage:
         "Не удалось загрузить настройки новостей. Показаны подписки по умолчанию.",
-      loginRequiredSave: "Войдите в аккаунт, чтобы сохранять подписки на новости.",
+      loginRequiredSave:
+        "Войдите в аккаунт, чтобы сохранять подписки на новости.",
     },
     detail: {
       backToHub: "Назад к новостям",
@@ -566,7 +594,8 @@ export const ru: TranslationDictionary = {
         takeawayMeta: "Язык: {lang} · Темы: {topics} · Источник: {source}.",
         takeawaySentiment: "Автоматический сентимент: {score}/100 ({tone}).",
         takeawayTickers: "Связанные тикеры: {tickers}.",
-        takeawayMacroFocus: "Фокус на общем рыночном фоне и макроэкономических трендах.",
+        takeawayMacroFocus:
+          "Фокус на общем рыночном фоне и макроэкономических трендах.",
         sectionContextHeading: "Контекст",
         sectionContextBody:
           "Материал от {source} отнесён к разделу «{category}». {summary}",
@@ -594,14 +623,16 @@ export const ru: TranslationDictionary = {
   },
   recommendations: {
     title: "Торговые сигналы",
-    subtitle: "Компании, отсортированные по скорингу (0–100): 45 % аналитики · 30 % новости · 25 % импульс.",
+    subtitle:
+      "Компании, отсортированные по скорингу (0–100): 45 % аналитики · 30 % новости · 25 % импульс.",
     filterAria: "Фильтр по сигналам",
     filterAll: "Все",
     filterWatchlist: "Моё избранное",
     watchlistBanner:
       "Показаны сохранённые тикеры из базовой выборки. Остальные добавленные бумаги доступны в полном списке избранного.",
     toFullWatchlist: "Перейти в избранное →",
-    emptyWatchlist: "В вашем избранном пока нет ни одной бумаги из этого списка.",
+    emptyWatchlist:
+      "В вашем избранном пока нет ни одной бумаги из этого списка.",
     emptySignal: "По фильтру «{filter}» сейчас нет подходящих акций.",
     showAll: "Показать все",
     openWatchlist: "Открыть избранное",
@@ -627,7 +658,8 @@ export const ru: TranslationDictionary = {
   },
   stock: {
     searchPageTitle: "Поиск тикера и анализ",
-    searchPageIntroBefore: "Введите любой символ Yahoo Finance для загрузки графика (",
+    searchPageIntroBefore:
+      "Введите любой символ Yahoo Finance для загрузки графика (",
     searchPageIntroMiddle:
       "), целевых цен аналитиков, распределения рейтингов, сентимента и подробного скоринга. Для акций XETRA добавьте суффикс",
     searchPageIntroAfter: "(например,",
@@ -681,12 +713,15 @@ export const ru: TranslationDictionary = {
   },
   watchlist: {
     title: "Личный список избранного",
-    subtitle: "Следите за выбранными акциями: котировки, статус рынка, скоринг и валюта.",
+    subtitle:
+      "Следите за выбранными акциями: котировки, статус рынка, скоринг и валюта.",
     syncedSupabase: "Синхронизировано в Supabase",
     storedLocally: "Локально · Войти",
     refreshPrices: "Обновить котировки",
-    migratedOne: "1 локально сохранённый тикер автоматически перенесён в ваш аккаунт Supabase.",
-    migratedMany: "{count} локально сохранённых тикера автоматически перенесены в ваш аккаунт Supabase.",
+    migratedOne:
+      "1 локально сохранённый тикер автоматически перенесён в ваш аккаунт Supabase.",
+    migratedMany:
+      "{count} локально сохранённых тикера автоматически перенесены в ваш аккаунт Supabase.",
     addPlaceholder: "Добавить тикер (напр. AAPL, SAP.DE, NVDA)",
     addButton: "Добавить",
     emptyTitle: "Список избранного пока пуст",
@@ -713,7 +748,8 @@ export const ru: TranslationDictionary = {
     eyebrow: "Аккаунт и избранное",
     loginTitle: "Вход",
     signupTitle: "Создать аккаунт",
-    subtitle: "Синхронизируйте избранное и настройки безопасности на всех устройствах.",
+    subtitle:
+      "Синхронизируйте избранное и настройки безопасности на всех устройствах.",
     notConfiguredBefore: "Supabase ещё не настроен в этом окружении (",
     notConfiguredLink: "Вы по-прежнему можете использовать гостевое избранное",
     notConfiguredAfter: "локально в браузере.",
@@ -748,7 +784,8 @@ export const ru: TranslationDictionary = {
     submitLoading: "Подождите …",
     submitLogin: "Войти",
     submitSignup: "Создать аккаунт",
-    securityNoteBefore: "Аутентификация выполняется исключительно в зашифрованном виде через",
+    securityNoteBefore:
+      "Аутентификация выполняется исключительно в зашифрованном виде через",
     securityNoteAfter: ". Пароли не хранятся в таблицах Aurevial.",
     signedInBadge: "Вход выполнен через Supabase Auth",
     defaultAccountName: "Аккаунт Aurevial",
@@ -759,7 +796,8 @@ export const ru: TranslationDictionary = {
     syncLocal: "Локально",
     goToWatchlist: "К избранному",
     errorMissingFields: "Введите электронную почту и пароль.",
-    errorInvalidEmailSubmit: "Введите корректный email, например name@example.com.",
+    errorInvalidEmailSubmit:
+      "Введите корректный email, например name@example.com.",
     errorPasswordCriteria: "Сначала выполните все требования к паролю.",
     errorPasswordMismatch: "Пароли не совпадают.",
     errorSupabaseUnreachable:
@@ -774,28 +812,35 @@ export const ru: TranslationDictionary = {
       emailNotConfirmed: "Сначала подтвердите ваш email по ссылке из письма.",
       alreadyRegistered: "Аккаунт с таким email уже существует.",
       passwordMin: "Пароль должен содержать минимум 6 символов.",
-      rateLimit: "Слишком много запросов. Подождите немного и повторите попытку.",
-      network: "Supabase временно недоступен. Проверьте соединение и повторите попытку.",
-      fallback: "Не удалось выполнить вход или регистрацию. Проверьте введённые данные.",
+      rateLimit:
+        "Слишком много запросов. Подождите немного и повторите попытку.",
+      network:
+        "Supabase временно недоступен. Проверьте соединение и повторите попытку.",
+      fallback:
+        "Не удалось выполнить вход или регистрацию. Проверьте введённые данные.",
     },
   },
   legal: {
     eyebrow: "Правовая информация",
-    germanPrevailsNote: "В случае расхождений преимущественную силу имеет немецкая версия.",
+    germanPrevailsNote:
+      "В случае расхождений преимущественную силу имеет немецкая версия.",
     imprint: {
       title: "Правовая информация (Импрессум)",
-      subtitle: "Сведения о частном и некоммерческом характере данного проекта.",
+      subtitle:
+        "Сведения о частном и некоммерческом характере данного проекта.",
       projectHeading: "Описание проекта",
       projectParagraph1:
         "Aurevial — это сугубо частный, некоммерческий хобби-проект, созданный для личного использования и узкого круга друзей. Товары и услуги не предлагаются, реклама не размещается, цель извлечения прибыли отсутствует.",
       projectParagraph2:
         "Если в будущем проект будет публично продвигаться или использоваться в коммерческих целях, в этом разделе будут размещены полные сведения в соответствии с § 5 DDG и § 18 абз. 2 MStV.",
       contactHeading: "Контакты",
-      contactBeforeEmail: "По вопросам и замечаниям вы можете связаться с проектом по адресу:",
+      contactBeforeEmail:
+        "По вопросам и замечаниям вы можете связаться с проектом по адресу:",
       disclaimerHeading: "Отказ от ответственности и конфиденциальность",
       disclaimerParagraph1:
         "Все рыночные данные, аналитические материалы, обзоры новостей и автоматически рассчитанные сигналы на Aurevial предназначены исключительно для информационных и образовательных целей и не являются инвестиционной, финансовой или юридической консультацией.",
-      privacyBefore: "Подробная информация об обработке персональных данных приведена в",
+      privacyBefore:
+        "Подробная информация об обработке персональных данных приведена в",
       privacyLink: "Политике конфиденциальности",
       privacyAfter: ".",
     },
@@ -810,16 +855,20 @@ export const ru: TranslationDictionary = {
       hostingPart2: ", а REST API — на",
       hostingPart3:
         " При посещении сайта обрабатываются технически необходимые серверные журналы (например, IP-адрес, временная метка, запрошенный маршрут) для обеспечения доставки контента, безопасности работы и ограничения частоты запросов (ст. 6 п. 1 лит. f GDPR / DSGVO).",
-      accountHeading: "2. Добровольный аккаунт и избранное (Supabase Auth и база данных)",
+      accountHeading:
+        "2. Добровольный аккаунт и избранное (Supabase Auth и база данных)",
       accountPart1:
         "Aurevial можно полностью использовать без регистрации. Если вы добровольно создаёте аккаунт, ваш адрес электронной почты, зашифрованные учётные данные (исключительно через",
-      accountPart2: "), необязательное отображаемое имя, настройки оформления и языка (",
+      accountPart2:
+        "), необязательное отображаемое имя, настройки оформления и языка (",
       accountPart3: "), а также сохранённые тикеры избранного (",
       accountPart4:
         ") хранятся в базе данных Supabase PostgreSQL (ст. 6 п. 1 лит. b GDPR / DSGVO). Доступ строго ограничен вашим аккаунтом с помощью Row Level Security (RLS).",
-      storageHeading: "3. Локальное хранилище (localStorage) и отсутствие трекинговых cookie",
+      storageHeading:
+        "3. Локальное хранилище (localStorage) и отсутствие трекинговых cookie",
       storagePart1: "Aurevial",
-      storageNoCookiesStrong: "не использует трекинговые, аналитические или маркетинговые файлы cookie",
+      storageNoCookiesStrong:
+        "не использует трекинговые, аналитические или маркетинговые файлы cookie",
       storagePart2: ". Локальное хранилище браузера (",
       storagePart3:
         ") применяется исключительно для сохранения выбранной темы оформления (Системная/Светлая/Тёмная), языка интерфейса и — если вы не вошли в аккаунт — локального гостевого списка избранного. При входе в аккаунт гостевой список может быть однократно перенесён в ваш аккаунт Supabase и затем очищен локально.",
