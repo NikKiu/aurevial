@@ -1504,26 +1504,90 @@ def test_mp3_frame_parser_and_supabase_upload() -> None:
             captured["content"] = content
             return FakeResponse()
 
-    asyncio.run(
+    public_url, status_code = asyncio.run(
         upload_to_supabase_storage(
             client=FakeClient(),  # type: ignore[arg-type]
             supabase_url="https://demo.supabase.co/",
             service_role_key="fake-service-role-key",
             bucket="briefings",
-            object_name="briefing-de.mp3",
+            object_name="briefing-de-20261223T060000000000Z.mp3",
             content=b"mp3data",
             content_type="audio/mpeg",
+            cache_control="no-cache, no-store, max-age=0",
         )
     )
-    assert captured["url"] == "https://demo.supabase.co/storage/v1/object/briefings/briefing-de.mp3"
+    assert captured["url"] == "https://demo.supabase.co/storage/v1/object/briefings/briefing-de-20261223T060000000000Z.mp3"
+    assert public_url == "https://demo.supabase.co/storage/v1/object/public/briefings/briefing-de-20261223T060000000000Z.mp3"
+    assert status_code == 200
     hdrs = captured["headers"]
     assert isinstance(hdrs, dict)
     assert hdrs["x-upsert"] == "true"
     assert hdrs["Authorization"] == "Bearer fake-service-role-key"
     assert hdrs["apikey"] == "fake-service-role-key"
     assert hdrs["Content-Type"] == "audio/mpeg"
-    assert hdrs["cache-control"] == "300"
+    assert hdrs["cache-control"] == "no-cache, no-store, max-age=0"
     assert captured["content"] == b"mp3data"
+
+
+def test_github_actions_fails_when_supabase_credentials_are_missing(monkeypatch, tmp_path) -> None:
+    import asyncio
+    from scripts import generate_daily_briefing as gdb
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    async def fail_if_news_fetch_runs():
+        raise AssertionError("news fetching must not run without CI upload credentials")
+
+    monkeypatch.setattr(gdb, "fetch_aggregated_news_async", fail_if_news_fetch_runs)
+    result = asyncio.run(
+        gdb.run_pipeline(
+            langs=["de"],
+            output_dir=tmp_path,
+            bucket="briefings",
+            skip_upload=False,
+        )
+    )
+
+    assert result != 0
+
+
+def test_github_actions_fails_when_supabase_upload_throws(monkeypatch, tmp_path) -> None:
+    import asyncio
+    from scripts import generate_daily_briefing as gdb
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-role-key")
+
+    async def fake_fetch_news():
+        return [(object(), [])]
+
+    async def fake_generate_for_language(**kwargs):
+        lang = kwargs["lang"]
+        audio_path = tmp_path / f"briefing-{lang}-test.mp3"
+        json_path = tmp_path / f"briefing-{lang}.json"
+        audio_path.write_bytes(b"audio")
+        json_path.write_text("{}", encoding="utf-8")
+        return audio_path, json_path, {}
+
+    async def fail_upload(**kwargs):
+        raise RuntimeError("Supabase unavailable")
+
+    monkeypatch.setattr(gdb, "fetch_aggregated_news_async", fake_fetch_news)
+    monkeypatch.setattr(gdb, "generate_for_language", fake_generate_for_language)
+    monkeypatch.setattr(gdb, "upload_to_supabase_storage", fail_upload)
+    result = asyncio.run(
+        gdb.run_pipeline(
+            langs=["de"],
+            output_dir=tmp_path,
+            bucket="briefings",
+            skip_upload=False,
+        )
+    )
+
+    assert result != 0
 
 
 def _make_synthetic_mp3(frame_count: int) -> bytes:
@@ -1579,6 +1643,9 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
         '- [Pause] "Let\'s review" **22. Dezember** `updates` [links](https://example.com)!'
     )
     assert sanitized_sample == "Let's review 22. Dezember updates links!"
+    assert gdb.sanitize_for_tts(
+        "Moderator: Regieanweisung.\nHier ist das Skript: Guten **Morgen** [Pause] (ruhig)."
+    ) == "Guten Morgen."
 
     now = datetime(2026, 12, 22, 18, 30, tzinfo=timezone.utc)
     expected_greetings = {
@@ -1773,6 +1840,7 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
             )
         )
         assert mp3_path.exists() and mp3_path.read_bytes() == synthetic_mp3
+        assert (tmp_path / lang / f"briefing-{lang}.mp3").read_bytes() == synthetic_mp3
         assert json_path.exists()
 
         text_calls = [(u, p) for u, p in recorded_calls if "tts" not in u.lower()]
@@ -1791,7 +1859,10 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
         assert "systemInstruction" not in tts_payload
         tts_text = tts_payload["contents"][0]["parts"][0]["text"]
         assert tts_payload["contents"] == [{"parts": [{"text": tts_text}]}]
-        assert f"Gemini TTS payload opening (first 160 chars): {tts_text[:160]}" in caplog.text
+        assert f"Gemini TTS first sentence for {lang.upper()}: {gdb._first_spoken_sentence(tts_text)}" in caplog.text
+        assert manifest["audioFile"] == mp3_path.name
+        assert mp3_path.name.startswith(f"briefing-{lang}-")
+        assert mp3_path.name.endswith(".mp3")
         assert tts_text.startswith(expected_greetings[lang])
         for forbidden in forbidden_substrings:
             assert forbidden not in tts_text
@@ -1883,6 +1954,20 @@ def test_gemini_smoothing_rejects_meta_preface_and_enforces_json_schema(monkeypa
         "minItems": 1,
         "maxItems": 1,
     }
+
+
+def test_first_tts_sentence_respects_localized_date_punctuation() -> None:
+    from scripts.generate_daily_briefing import _first_spoken_sentence
+
+    assert _first_spoken_sentence("Guten Morgen zum 23. Dezember. Heute starten wir.") == (
+        "Guten Morgen zum 23. Dezember."
+    )
+    assert _first_spoken_sentence("Good morning for December 23. Today we begin.") == (
+        "Good morning for December 23."
+    )
+    assert _first_spoken_sentence("Доброе утро, выпуск за 23 декабря. Сегодня обзор.") == (
+        "Доброе утро, выпуск за 23 декабря."
+    )
 
 
 def test_gemini_pacing_and_429_retry_backoff_and_edge_fallback(
@@ -1998,7 +2083,13 @@ def test_gemini_pacing_and_429_retry_backoff_and_edge_fallback(
     edge_calls: list[str] = []
     synthetic_seg_mp3 = _make_synthetic_mp3(100)  # 2.40 s per segment
 
-    async def fake_edge_synth(text: str, voice: str, rate: str = "+4%", pitch: str = "+0Hz") -> bytes:
+    async def fake_edge_synth(
+        text: str,
+        voice: str,
+        rate: str = "+4%",
+        pitch: str = "+0Hz",
+        **_kwargs,
+    ) -> bytes:
         edge_calls.append(text)
         return synthetic_seg_mp3
 
