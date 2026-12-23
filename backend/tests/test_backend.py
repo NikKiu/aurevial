@@ -1535,6 +1535,7 @@ def _make_synthetic_mp3(frame_count: int) -> bytes:
 def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings(
     monkeypatch,
     tmp_path,
+    caplog,
 ) -> None:
     import asyncio
     import base64
@@ -1544,6 +1545,7 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
     import httpx
     from scripts import generate_daily_briefing as gdb
 
+    caplog.set_level("INFO", logger="daily_briefing")
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "0")
     monkeypatch.delenv("GEMINI_TTS_MODEL", raising=False)
@@ -1777,10 +1779,19 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
         tts_calls = [(u, p) for u, p in recorded_calls if "tts" in u.lower()]
         assert len(text_calls) == 1
         assert len(tts_calls) == 1
+        text_schema = text_calls[0][1]["generationConfig"]["responseJsonSchema"]
+        assert text_schema == {
+            "type": "array",
+            "items": {"type": "string"},
+            "minItems": 5,
+            "maxItems": 5,
+        }
 
         tts_payload = tts_calls[0][1]
         assert "systemInstruction" not in tts_payload
         tts_text = tts_payload["contents"][0]["parts"][0]["text"]
+        assert tts_payload["contents"] == [{"parts": [{"text": tts_text}]}]
+        assert f"Gemini TTS payload opening (first 160 chars): {tts_text[:160]}" in caplog.text
         assert tts_text.startswith(expected_greetings[lang])
         for forbidden in forbidden_substrings:
             assert forbidden not in tts_text
@@ -1798,6 +1809,80 @@ def test_gemini_tts_single_request_no_meta_instructions_and_proportional_timings
         intro_dur = segs[0]["endSec"] - segs[0]["startSec"]
         story_dur = segs[1]["endSec"] - segs[1]["startSec"]
         assert story_dur > intro_dur
+
+
+def test_gemini_smoothing_rejects_meta_preface_and_enforces_json_schema(monkeypatch) -> None:
+    import asyncio
+    import json as json_module
+    import httpx
+    from scripts import generate_daily_briefing as gdb
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_CALL_DELAY_SEC", "0")
+    segment = gdb.DraftSegment(
+        text="Guten Morgen und willkommen zum Markt-Briefing.",
+        headline="Markt-Briefing",
+        topic="overview",
+        sentiment="neutral",
+        source="Aurevial Briefing",
+        url="",
+        image_url=None,
+        lead="",
+    )
+    pulse = gdb.SentimentPulse(
+        positive_count=0,
+        neutral_count=1,
+        negative_count=0,
+        positive_pct=0,
+        neutral_pct=100,
+        negative_pct=0,
+        total=1,
+        unique_sources=1,
+        avg_score=50,
+        mood="neutral",
+    )
+    captured_payloads: list[dict] = []
+
+    async def fake_post(self, url, headers=None, json=None):  # noqa: A002
+        captured_payloads.append(json)
+        request = httpx.Request("POST", url)
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json_module.dumps(
+                                        ["Guten Morgen. Moderator: Hier ist das Skript: Guten Morgen."]
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    result = asyncio.run(
+        gdb.smooth_segments_with_gemini(
+            [segment],
+            lang="de",
+            edition="morning",
+            pulse=pulse,
+        )
+    )
+
+    assert result == [segment]
+    assert captured_payloads[0]["generationConfig"]["responseJsonSchema"] == {
+        "type": "array",
+        "items": {"type": "string"},
+        "minItems": 1,
+        "maxItems": 1,
+    }
 
 
 def test_gemini_pacing_and_429_retry_backoff_and_edge_fallback(
