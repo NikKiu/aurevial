@@ -102,7 +102,8 @@ export const en: TranslationDictionary = {
     genericError: "Could not load data",
     coldStartHint:
       "Note: On free cloud instances (e.g. Render), the backend goes to sleep after inactivity. A cold start typically takes 20–50 seconds.",
-    deSuffixHintBefore: "For German equities, use the Yahoo Finance symbol with exchange suffix",
+    deSuffixHintBefore:
+      "For German equities, use the Yahoo Finance symbol with exchange suffix",
     deSuffixHintMiddle: "(e.g.",
     deSuffixHintAfter: ").",
     backendWakeupHint:
@@ -187,7 +188,8 @@ export const en: TranslationDictionary = {
       "Every score from 0 to 100 is openly built from analyst price targets, news sentiment, and price momentum. If a component is missing, weights are automatically redistributed proportionally.",
     s2CardTitle: "Score Breakdown (0–100 points)",
     s2Cta: "View all picks",
-    s2RedistributeNote: "Missing data points are automatically reweighted proportionally to 100%.",
+    s2RedistributeNote:
+      "Missing data points are automatically reweighted proportionally to 100%.",
     pillars: {
       analystLabel: "Analyst Upside & Consensus",
       analystDetail: "Gap to mean price target plus Buy/Hold/Sell distribution",
@@ -211,7 +213,8 @@ export const en: TranslationDictionary = {
     s3FallbackNews: {
       n1Title: "Chip demand lifts data-center revenues to a new record high",
       n2Title: "ECB signals steady rate policy as inflation pressures ease",
-      n3Title: "Supply chains and tariffs weigh on cyclical industrials this quarter",
+      n3Title:
+        "Supply chains and tariffs weigh on cyclical industrials this quarter",
     },
     s4Eyebrow: "Station 04 · Summit & Launch",
     s4Title: "Ready for today's trading session?",
@@ -227,8 +230,10 @@ export const en: TranslationDictionary = {
     watchlistSyncCloud: "Synced via Supabase",
     watchlistSyncLocal: "Guest mode · stored locally",
     watchlistCustomName: "Custom watchlist ticker",
-    watchlistFooterAuth: "Theme preference and favorites sync automatically across devices.",
-    watchlistFooterGuest: "When you sign in, locally saved favorites migrate once to your account.",
+    watchlistFooterAuth:
+      "Theme preference and favorites sync automatically across devices.",
+    watchlistFooterGuest:
+      "When you sign in, locally saved favorites migrate once to your account.",
     heroTerminal: {
       badge: "LIVE TERMINAL · PREVIEW",
       benchmarkLabel: "Benchmark trajectory",
@@ -246,11 +251,13 @@ export const en: TranslationDictionary = {
       slidersAria: "Adjust score components",
       scoreLabel: "Simulated total score",
       formulaLabel: "Weighted calculation",
-      disclaimer: "Illustrative sample values, not live valuations or investment advice.",
+      disclaimer:
+        "Illustrative sample values, not live valuations or investment advice.",
     },
     scoring: {
       formulaTitle: "Worked Example · Open Formula",
-      formulaSubtitle: "Weighted composite score from three independent sources",
+      formulaSubtitle:
+        "Weighted composite score from three independent sources",
       exampleAnalyst: "Analysts",
       exampleSentiment: "Sentiment",
       exampleMomentum: "Momentum",
@@ -260,19 +267,23 @@ export const en: TranslationDictionary = {
         "If a data source is unavailable for a ticker (e.g., missing analyst price targets), the remaining pillars are automatically scaled proportionally to 100% so no stock is artificially penalized.",
       matrixTitle: "Decision Matrix · How Signals Are Derived",
       matrixDescriptions: {
-        strongBuy: "Strong upside potential, constructive sentiment, and intact momentum.",
+        strongBuy:
+          "Strong upside potential, constructive sentiment, and intact momentum.",
         watch: "Constructive setup, attractive entry or watchlist candidates.",
         hold: "Balanced risk-reward profile, wait-and-see stance.",
-        avoid: "Weak momentum, negative sentiment, or lack of analyst conviction.",
+        avoid:
+          "Weak momentum, negative sentiment, or lack of analyst conviction.",
       },
-      footnote: "Data-driven classification — not individualized investment advice.",
+      footnote:
+        "Data-driven classification — not individualized investment advice.",
     },
     scrollCue: "Scroll to explore",
     simulatedBadge: "Illustrative Preview",
     sampleBadge: "Sample",
     s4CreateAccount: "Create Account",
     s4SignIn: "Sign In",
-    s4ConvergenceSummary: "Markets · 0–100 Scoring · News Sentiment · Watchlist",
+    s4ConvergenceSummary:
+      "Markets · 0–100 Scoring · News Sentiment · Watchlist",
     s4BenchmarkLabel: "Main Curve (Illustrative)",
     s3CurveLinkLabel: "Curve anchor",
     s3SampleSources: {
@@ -284,7 +295,8 @@ export const en: TranslationDictionary = {
   },
   market: {
     title: "Market Report",
-    subtitle: "Global benchmark indices, daily overview, top movers, and news sentiment at a glance.",
+    subtitle:
+      "Global benchmark indices, daily overview, top movers, and news sentiment at a glance.",
     indicesAria: "Major benchmark indices",
     lastPriceUpdate: "Last quote update",
     moodPrefix: "Sentiment",
@@ -326,14 +338,16 @@ export const en: TranslationDictionary = {
       highlightTopGainer: "Top gainer: {name} ({ticker}) at {pct}.",
       highlightTopLoser: "Weakest mover: {name} ({ticker}) at {pct}.",
       highlightImpulse: "Key market-moving headline ({publisher}): “{title}”.",
-      highlightLimited: "Only limited real-time market data is currently available.",
+      highlightLimited:
+        "Only limited real-time market data is currently available.",
       sectionIndicesHeading: "Benchmark Indices & Breadth",
       sectionIndicesContent:
         "Across all {count} tracked benchmark indices, the average daily move stands at {avg}. Relative strength is led by {bestName} ({bestPct}), while {worstName} ({worstPct}) trails at the bottom.",
       sectionIndicesFallback:
         "Index quotes could not be retrieved completely right now. Please refresh again shortly.",
       sectionMoversHeading: "Top Movers in Focus",
-      sectionMoversGainers: "On the upside, {items} stand out across the watchlist.",
+      sectionMoversGainers:
+        "On the upside, {items} stand out across the watchlist.",
       sectionMoversLosers: "Selling pressure is most visible in {items}.",
       sectionMoversFallback:
         "No notable intraday moves could be determined across the watchlist right now.",
@@ -348,7 +362,8 @@ export const en: TranslationDictionary = {
         cautious: "noticeably cautious",
       },
       warnings: {
-        indices_unavailable: "Benchmark indices could not be retrieved right now.",
+        indices_unavailable:
+          "Benchmark indices could not be retrieved right now.",
         movers_unavailable: "Watchlist movers are temporarily unavailable.",
         news_unavailable: "Latest market headlines could not be loaded.",
       },
@@ -381,9 +396,12 @@ export const en: TranslationDictionary = {
     analystConsensusPrefix: "Consensus: {rating}",
     analystConsensusFallback: "Analyst consensus",
     analystBuyRatio: "{bullish}/{total} Buy/Strong Buy",
-    sentimentUnavailable: "No recent headlines available for sentiment scoring.",
-    sentimentBreakdown: "{count} headlines: {pos} positive, {neu} neutral, {neg} negative",
-    momentumUnavailable: "Insufficient historical price data for momentum scoring.",
+    sentimentUnavailable:
+      "No recent headlines available for sentiment scoring.",
+    sentimentBreakdown:
+      "{count} headlines: {pos} positive, {neu} neutral, {neg} negative",
+    momentumUnavailable:
+      "Insufficient historical price data for momentum scoring.",
     momentumBoth: "30D return {ret} · vs. {smaLabel}: {smaDist}",
     momentumReturnOnly: "30D return {ret}",
     momentumSmaOnly: "vs. {smaLabel}: {smaDist}",
@@ -414,22 +432,26 @@ export const en: TranslationDictionary = {
         evening: "Good evening",
       },
       headlineSuffix: "Your market digest",
-      summaryLine: "In focus today: {topics} — calmly clustered and deterministically prioritized.",
-      summaryLineFallback: "Current business and finance headlines distilled into one calm overview.",
+      summaryLine:
+        "In focus today: {topics} — calmly clustered and deterministically prioritized.",
+      summaryLineFallback:
+        "Current business and finance headlines distilled into one calm overview.",
       window24h: "Last 24h",
       windowCurrentFeed: "Current feed",
       evaluatedStats: "{articles} articles · {sources} sources evaluated",
       scopeLabel: "Language scope",
       scopeSubscribed: "Subscribed",
       sentimentPulseTitle: "Market Sentiment Pulse",
-      sentimentBarAria: "Sentiment distribution: {positive}% positive, {neutral}% neutral, {negative}% negative",
+      sentimentBarAria:
+        "Sentiment distribution: {positive}% positive, {neutral}% neutral, {negative}% negative",
       sentimentIndexLabel: "Avg score",
       moodPositive: "Constructive",
       moodNeutral: "Balanced",
       moodNegative: "Cautious",
       topEventsEyebrow: "Today's focus",
       topEventsTitle: "Top events today",
-      topEventsHint: "Deterministically prioritized by topic, recency, and multi-source coverage — no external AI calls.",
+      topEventsHint:
+        "Deterministically prioritized by topic, recency, and multi-source coverage — no external AI calls.",
       topicsCountBadge: "{count} topics",
       sourcesCountBadge: "{count} sources",
       relatedCoverageTitle: "Related coverage",
@@ -440,7 +462,8 @@ export const en: TranslationDictionary = {
       sectorPulseHint: "Select a tile to jump directly into the filtered feed.",
       sectorArticleCount: "{count} articles",
       sectorOpenAria: "Open {topic} in feed ({count} articles)",
-      emptyBriefing: "No articles are currently available for the selected language scope.",
+      emptyBriefing:
+        "No articles are currently available for the selected language scope.",
       showAllLanguages: "Show all languages",
       player: {
         eyebrow: "Aurevial Audio",
@@ -458,13 +481,15 @@ export const en: TranslationDictionary = {
         captionsShowAria: "Show live captions",
         captionsHideAria: "Hide live captions",
         dateLabel: "Edition · {date}",
+        generatedAtLabel: "As of {time}",
         loadingLabel: "Loading audio briefing …",
         unavailableTitle: "No audio briefing available yet",
         unavailableBody:
           "No briefing file is available for {lang} yet. Try another language or check back shortly.",
         retryButton: "Try again",
         webglFallback: "3D preview in fallback mode",
-        canvasAria: "Minimalist 3D panda moderator in a suit for the Aurevial Daily Brief",
+        canvasAria:
+          "Minimalist 3D panda moderator in a suit for the Aurevial Daily Brief",
       },
     },
     guestBanner:
@@ -531,7 +556,8 @@ export const en: TranslationDictionary = {
     },
     drawer: {
       title: "Customize feed",
-      subtitle: "Pick your languages and topics for your personalized “For you” feed.",
+      subtitle:
+        "Pick your languages and topics for your personalized “For you” feed.",
       closeAria: "Close dialog",
       languagesHeading: "Languages",
       minOneLanguage: "At least 1 active",
@@ -539,14 +565,16 @@ export const en: TranslationDictionary = {
       selectAll: "Select all",
       resetDefault: "Default",
       errorMinLanguage: "Please select at least one language.",
-      errorMinTopic: "Please select at least one topic for your “For you” feed.",
+      errorMinTopic:
+        "Please select at least one topic for your “For you” feed.",
       saveButton: "Save preferences",
       savedMessage: "Your news preferences have been saved.",
       saveFailedMessage:
         "Saving to Supabase failed. Please check your connection and confirm the user_news_preferences table exists.",
       loadFailedMessage:
         "Could not load your news preferences. Showing default subscriptions.",
-      loginRequiredSave: "Please sign in to save your news subscriptions permanently.",
+      loginRequiredSave:
+        "Please sign in to save your news subscriptions permanently.",
     },
     detail: {
       backToHub: "Back to News Hub",
@@ -565,7 +593,8 @@ export const en: TranslationDictionary = {
         takeawayMeta: "Language: {lang} · Topics: {topics} · Source: {source}.",
         takeawaySentiment: "Automated sentiment: {score}/100 ({tone}).",
         takeawayTickers: "Directly linked symbols: {tickers}.",
-        takeawayMacroFocus: "Focus is on the broader market backdrop and macro trends.",
+        takeawayMacroFocus:
+          "Focus is on the broader market backdrop and macro trends.",
         sectionContextHeading: "Context",
         sectionContextBody:
           "This article from {source} is categorized under “{category}”. {summary}",
@@ -593,14 +622,16 @@ export const en: TranslationDictionary = {
   },
   recommendations: {
     title: "Top Picks",
-    subtitle: "Watchlist ranked by total score (0–100): 45% analysts · 30% news sentiment · 25% momentum.",
+    subtitle:
+      "Watchlist ranked by total score (0–100): 45% analysts · 30% news sentiment · 25% momentum.",
     filterAria: "Signal filter",
     filterAll: "All",
     filterWatchlist: "My Watchlist",
     watchlistBanner:
       "Shows saved tickers from the default universe. Custom symbols outside this list appear in your full personal watchlist.",
     toFullWatchlist: "Open full watchlist →",
-    emptyWatchlist: "You haven't saved any stocks from this overview to your watchlist yet.",
+    emptyWatchlist:
+      "You haven't saved any stocks from this overview to your watchlist yet.",
     emptySignal: "No stocks currently match the “{filter}” filter.",
     showAll: "Show all stocks",
     openWatchlist: "Open watchlist",
@@ -626,7 +657,8 @@ export const en: TranslationDictionary = {
   },
   stock: {
     searchPageTitle: "Ticker Search & Deep Analysis",
-    searchPageIntroBefore: "Enter any Yahoo Finance symbol to load price history (",
+    searchPageIntroBefore:
+      "Enter any Yahoo Finance symbol to load price history (",
     searchPageIntroMiddle:
       "), analyst target range, rating distribution, news sentiment, and full score breakdown. For XETRA listings use the suffix",
     searchPageIntroAfter: "(e.g.",
@@ -650,7 +682,8 @@ export const en: TranslationDictionary = {
     chartTitle: "Price History",
     chartClose: "Close",
     chartRangeAria: "Chart range",
-    chartNotEnoughData: "Not enough historical price data available for this range.",
+    chartNotEnoughData:
+      "Not enough historical price data available for this range.",
     tooltipClose: "Close",
     tooltipDayRange: "Day range",
     targetsTitle: "Analyst Targets & Ratings",
@@ -680,12 +713,15 @@ export const en: TranslationDictionary = {
   },
   watchlist: {
     title: "Personal Watchlist",
-    subtitle: "Track your favorite stocks with live quotes, market status, scores, and currency.",
+    subtitle:
+      "Track your favorite stocks with live quotes, market status, scores, and currency.",
     syncedSupabase: "Synced via Supabase",
     storedLocally: "Stored locally · Sign in",
     refreshPrices: "Refresh quotes",
-    migratedOne: "1 locally saved ticker was automatically migrated to your Supabase account.",
-    migratedMany: "{count} locally saved tickers were automatically migrated to your Supabase account.",
+    migratedOne:
+      "1 locally saved ticker was automatically migrated to your Supabase account.",
+    migratedMany:
+      "{count} locally saved tickers were automatically migrated to your Supabase account.",
     addPlaceholder: "Add ticker (e.g. AAPL, SAP.DE, NVDA)",
     addButton: "Add",
     emptyTitle: "Your watchlist is empty",
@@ -712,7 +748,8 @@ export const en: TranslationDictionary = {
     eyebrow: "Account & Watchlist",
     loginTitle: "Sign in",
     signupTitle: "Create account",
-    subtitle: "Sync your favorites and preferences securely across all devices.",
+    subtitle:
+      "Sync your favorites and preferences securely across all devices.",
     notConfiguredBefore: "Supabase is not configured in this environment yet (",
     notConfiguredLink: "You can still use the guest watchlist",
     notConfiguredAfter: "locally in your browser.",
@@ -747,7 +784,8 @@ export const en: TranslationDictionary = {
     submitLoading: "Please wait …",
     submitLogin: "Sign in",
     submitSignup: "Create account",
-    securityNoteBefore: "Authentication is handled exclusively and securely via",
+    securityNoteBefore:
+      "Authentication is handled exclusively and securely via",
     securityNoteAfter: ". No passwords are stored in Aurevial tables.",
     signedInBadge: "Signed in via Supabase Auth",
     defaultAccountName: "Aurevial Account",
@@ -758,7 +796,8 @@ export const en: TranslationDictionary = {
     syncLocal: "Local",
     goToWatchlist: "Open Watchlist",
     errorMissingFields: "Please enter both email address and password.",
-    errorInvalidEmailSubmit: "Please enter a valid email address, e.g. name@example.com.",
+    errorInvalidEmailSubmit:
+      "Please enter a valid email address, e.g. name@example.com.",
     errorPasswordCriteria: "Please satisfy all password requirements first.",
     errorPasswordMismatch: "Passwords do not match.",
     errorSupabaseUnreachable:
@@ -770,31 +809,37 @@ export const en: TranslationDictionary = {
     errors: {
       notConfigured: "Supabase is currently not configured.",
       invalidCredentials: "Email or password is incorrect.",
-      emailNotConfirmed: "Please confirm your email address via the sent link first.",
+      emailNotConfirmed:
+        "Please confirm your email address via the sent link first.",
       alreadyRegistered: "An account with this email address already exists.",
       passwordMin: "Password must be at least 6 characters long.",
       rateLimit: "Too many requests. Please wait a moment and try again.",
-      network: "Supabase is currently unreachable. Please check your connection and try again.",
+      network:
+        "Supabase is currently unreachable. Please check your connection and try again.",
       fallback: "Sign in or registration failed. Please check your input.",
     },
   },
   legal: {
     eyebrow: "Legal",
-    germanPrevailsNote: "In the event of discrepancies, the German version shall prevail.",
+    germanPrevailsNote:
+      "In the event of discrepancies, the German version shall prevail.",
     imprint: {
       title: "Legal Notice",
-      subtitle: "Information regarding the private and non-commercial nature of this project.",
+      subtitle:
+        "Information regarding the private and non-commercial nature of this project.",
       projectHeading: "Project Description",
       projectParagraph1:
         "Aurevial is a purely private, non-commercial hobby project created for personal use and a closed circle of friends. No goods or services are offered, no advertising is displayed, and there is no commercial intent.",
       projectParagraph2:
         "Should this project ever be publicly promoted or used commercially in the future, full disclosures pursuant to § 5 DDG and § 18(2) MStV will be provided here.",
       contactHeading: "Contact",
-      contactBeforeEmail: "For questions or notices, you can reach the project at:",
+      contactBeforeEmail:
+        "For questions or notices, you can reach the project at:",
       disclaimerHeading: "Disclaimer & Privacy",
       disclaimerParagraph1:
         "All market data, analyses, news summaries, and automated signals provided on Aurevial are strictly for informational and educational purposes and do not constitute investment, financial, or legal advice.",
-      privacyBefore: "For details on how personal data is processed, please refer to the",
+      privacyBefore:
+        "For details on how personal data is processed, please refer to the",
       privacyLink: "Privacy Policy",
       privacyAfter: ".",
     },
@@ -809,10 +854,12 @@ export const en: TranslationDictionary = {
       hostingPart2: " and the REST API by",
       hostingPart3:
         " When accessing the website, technically necessary server logs (e.g., IP address, timestamp, requested route) are processed to ensure delivery, operational security, and rate limiting (Art. 6(1)(f) GDPR).",
-      accountHeading: "2. Optional Account & Watchlist (Supabase Auth & Database)",
+      accountHeading:
+        "2. Optional Account & Watchlist (Supabase Auth & Database)",
       accountPart1:
         "Aurevial can be used completely without registration. If you optionally create an account, your email address, encrypted credentials (handled exclusively via",
-      accountPart2: "), optional display name, appearance and language preferences (",
+      accountPart2:
+        "), optional display name, appearance and language preferences (",
       accountPart3: "), and your saved watchlist tickers (",
       accountPart4:
         ") are stored in a Supabase PostgreSQL database (Art. 6(1)(b) GDPR). Access is strictly restricted to your own account via Row Level Security (RLS).",
